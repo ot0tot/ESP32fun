@@ -1,5 +1,8 @@
 /* SPDX-License-Identifier: MIT */
 #include "esp32fun.h"
+#if FUN_USE_WATCHDOG_BOOT
+#include "fun_watchdog_boot.h"
+#endif
 #ifdef ESP32FUN_ESP32
 #include "fun_clock_esp32.h"
 #endif
@@ -49,6 +52,19 @@ int fun_putchar(uint8_t character)
 }
 static void fun_usb_print_character(char character) { (void)fun_putchar((uint8_t)character); }
 int fun_getchar(uint8_t *character) { return fun_usb_getchar(character); }
+#elif defined(ESP32FUN_ESP32C6)
+/* C6 UART0 console: after a ROM USB download boot (esptool load_ram over the
+ * native USB port) the ROM uart_rx_one_char reads the USB-Serial-JTAG
+ * channel, so a RAM image never sees bytes typed on UART0. Read the UART0
+ * RX FIFO directly instead; same return convention as the ROM (0 = byte).
+ * UART0 base 0x60000000: FIFO_REG +0x00, STATUS_REG +0x1C with RXFIFO_CNT
+ * in bits 7:0 (ESP32-C6 TRM, UART registers). */
+int fun_getchar(uint8_t *character)
+{
+    if (!(FUN_REG(0x6000001Cu) & 0xffu)) return 1;
+    *character = (uint8_t)FUN_REG(0x60000000u);
+    return 0;
+}
 #endif
 
 void __attribute__((noreturn)) fun_runtime_start(void)
@@ -64,6 +80,9 @@ void __cxa_pure_virtual(void) { for (;;) __asm__ volatile ("nop"); }
 
 void SystemInit(void)
 {
+#if FUN_USE_WATCHDOG_BOOT
+    fun_watchdog_boot_capture();
+#endif
 #ifdef ESP32FUN_ESP32
     /* Direct flash/RAM ROM entry can retain 13 MHz delay metadata at XTAL40.
      * Unsupported clock modes retain ROM behavior; no clock registers change.
@@ -80,17 +99,31 @@ void SystemInit(void)
 
     /* Super watchdog: hardware auto-feed, as used during IDF startup. */
 #if FUN_SWD_CONFIG
+#if defined(ESP32FUN_ESP32C5) || defined(ESP32FUN_ESP32C6) || defined(ESP32FUN_ESP32H2) || defined(ESP32FUN_ESP32P4)
+    /* LP_WDT chips use the LP watchdog key, unlike the older RTC_CNTL SWD.
+     * Numeric fact: LP_WDT_SWD_WKEY_VALUE in lpwdt_ll.h (C5: SDK6.0.2
+     * esp_hal_wdt; C6/H2/P4: IDF v5.3.1 components/hal). With the old key
+     * the C6 cold-boots into LP_SWDT_SYS resets every ~3.2 s. */
+    FUN_REG(FUN_SWD_PROTECT) = 0x50d83aa1;
+#else
     FUN_REG(FUN_SWD_PROTECT) = 0x8f1d312a;
+#endif
     FUN_REG(FUN_SWD_CONFIG) |= FUN_SWD_AUTO_FEED_MASK;
     FUN_REG(FUN_SWD_PROTECT) = 0;
 #endif
 
     for (unsigned group = 0; group < FUN_TIMER_GROUPS; ++group) {
+#if FUN_USE_WATCHDOG_BOOT
+        if(fun_watchdog_boot_preserve(group))continue;
+#endif
         uintptr_t base = FUN_TIMER_BASE + group * 0x1000;
         FUN_REG(base + FUN_TIMER_WDT_PROTECT_OFFSET) = 0x50d83aa1;
         FUN_REG(base + FUN_TIMER_WDT_CONFIG_OFFSET) &= ~(FUN_BIT(31) | FUN_TIMER_WDT_FLASH_MASK);
         FUN_REG(base + FUN_TIMER_WDT_PROTECT_OFFSET) = 0;
     }
+#if FUN_USE_WATCHDOG_BOOT
+    fun_watchdog_boot_enter();
+#endif
 #if FUN_GPIO_CLOCK_GATE_ADDRESS
     FUN_REG(FUN_GPIO_CLOCK_GATE_ADDRESS) |= FUN_BIT(0);
 #endif

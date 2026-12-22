@@ -1,0 +1,41 @@
+{
+  "repository": "https://github.com/FreeRTOS/FreeRTOS-Kernel",
+  "tag": "V11.1.0",
+  "commit": "dbf70559b27d39c1fdb68dfb9a32140b6a6777a0",
+  "license": "MIT",
+  "source_sha256_lf": {
+    "FreeRTOS.h": "189d9626143b76b1a948a612c051617052f16b3e193324cc96b20e0eb4b8a103",
+    "LICENSE.md": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1",
+    "StackMacros.h": "129a0acee3ad207d64127e536ce87a9a3566e9268e05a108790a0c51b0e49891",
+    "atomic.h": "499c8e2d4adec5c1f92d243be90b31f4ff9b74dffda2e9ab02ca47fcae9b96d6",
+    "croutine.h": "2bb704db1951c9e97b3f3342d191038cb918aac8fee4f06f3ef35c4a651686d0",
+    "deprecated_definitions.h": "157c9b113297981d1944d37826e10955be95ae4158483ddfaf2f287d0e02e024",
+    "event_groups.c": "b163f5ccf86f49a43f684b1dc96b710ae39d39eb40579a936d5c9796b73c8127",
+    "event_groups.h": "fb936e87b90f351b9db324b917ed51c7c45ac9d53a585ad2b255351ab975762f",
+    "list.c": "e0a4d7a061e86ccb8ee4e08b0c1229c51d8c0a7a6f1c51c45083314f2e42b297",
+    "list.h": "e18c1bd8dffddc0608112f3e47f28962dc8df916984e68286bbc9a9fa4f83d7c",
+    "message_buffer.h": "e9a981c053ca946041adf3777eef48a8a79513efd4f2fb26d712d72c72ac25a0",
+    "mpu_prototypes.h": "c2e3bb81be1bc582717a652d7a06e4de90ff947376d0bc8d3c1030be35fe82af",
+    "mpu_syscall_numbers.h": "6701d2eac55e478e90d62ff2947b0d2c7f5157f3b344bcfec47ac80186c57816",
+    "mpu_wrappers.h": "b2dd748823dce76d42a15a7a00e1bad3140eaaf615487716d3eca4763e0ac9bc",
+    "newlib-freertos.h": "fe93d3f7609f3897b8d429b7a2c335f03c4b96a47614973880c490a1c6a5152c",
+    "picolibc-freertos.h": "7c0640a34b316f53c6b59f97248474bc06f1d543165db9871889a0fd2c4b62b1",
+    "portable.h": "973c26ded2da7465cc843cf888d88bfc4e5bf9bb4099b48b131082eb95d35222",
+    "projdefs.h": "05308062697b6093618d4b7110dbf125c5b4839072680d3b7239bc2644082347",
+    "queue.c": "e66b73eb6dd7e6b2ccd121ab8d7345ab9698cd655b32171476643284e6dc4f4a",
+    "queue.h": "acaf6a17c7eb7106cbf4f0c6ba1438fb881127f9f4dae8085582dea8467659c0",
+    "semphr.h": "454fae279911c48b3636b341c77ecd18a00abc8c50206b9e83cf7d4ae2bccd7f",
+    "stack_macros.h": "022a341340eee8fbc21fc7fac1aafa3e6a9a720a24e91ea718af0b46fe843052",
+    "stream_buffer.c": "f2041618919a475c1438309013149105e5145acac4cdc57f79ee1a6dbe3b98a4",
+    "stream_buffer.h": "7c9b13d0f5c52f3b797a791dfb2ef3573a145063b675925397122a056e7c9c44",
+    "task.h": "f3a76f99198a537ffce4b7876566502e7156a4fbd5b57b56f213bb7884b772c9",
+    "tasks.c": "6a54883765441f12b45b7f2e36838727e8e0aa872054df30c814c473ee3e4149",
+    "timers.c": "7f91da3b57555aa016c8bc91f90edd348268a8bca42d035d9d53c0e9cbdc40b3",
+    "timers.h": "14c35d6830037b75612ad1f60367bd7a8e80122d9c8612ff4eaebaf5917b9924"
+  },
+  "local_files": {
+    "FreeRTOSConfig.h": "ESP32fun configuration (MIT, written for ESP32fun)",
+    "portmacro.h": "ESP32fun RISC-V port definitions (MIT, written for ESP32fun); the port code lives in esp32fun/fun_freertos.h"
+  },
+  "policy": "Kernel sources and include/*.h vendored unchanged and flattened into one folder, with original headers and the complete license. Only static allocation is used; no portable/ layer or heap_*.c is vendored."
+}

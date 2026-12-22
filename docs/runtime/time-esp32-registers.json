@@ -1,0 +1,141 @@
+{
+  "sdk_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+  "sources": [
+    {
+      "upstream": "components/soc/esp32/include/soc/reg_base.h",
+      "upstream_sha256": "ae2fca720aed27ba11b2ed95e687e0f652da1067d9597afe62f09e6514fc9353",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32/include/soc/timer_group_reg.h",
+      "upstream_sha256": "87fcbaaa7d998d901bd38eb9a26fbb54a979ed524fe831aa64974b93208ab8dc",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2021-2023 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32/include/soc/timer_group_struct.h",
+      "upstream_sha256": "8c0aa4c09350ab9c7d1c886642c41627e7d33235dc12b0dc05f04b13129ef233",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2021-2022 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32/include/soc/dport_reg.h",
+      "upstream_sha256": "bb2d1ac829d3878086c0f5bb0cb9c9dc5310b637d505f3eade29ef64d99756b6",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2015-2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32/include/soc/rtc_cntl_reg.h",
+      "upstream_sha256": "5a0fc26e82dc1192cf88c155c2b657747c86d3b7526afa42e7cdb4b8c5b1eeff",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2015-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32/include/soc/apb_ctrl_reg.h",
+      "upstream_sha256": "852a7ea07baff28edf266a8e58d9cb75c880e2e48715d43810bf6deaa994a373",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2015-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32/include/soc/soc_caps.h",
+      "upstream_sha256": "3077948a7a0653f720d5572a1e54d7c493df39c563e222c994fd85edb76c59ca",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2020-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */\n\n/*\n * Soc capabilities file, describing the following chip attributes:\n * - Peripheral or feature supported or not\n * - Number of resources (peripheral, channel, etc.)\n * - Maximum / Minimum value of HW, including: buffer/fifo size, length of transaction, frequency\n *   supported, etc.\n *\n * For boolean definitions:\n * - if true: `#define MODULE_[SUBMODULE_]SUPPORT_FEATURE 1`.\n *   (`#define` blank string causes error when checking by `#if x`)\n * - if false: not define anything at all.\n *   (`#ifdef x` is true even when `#define 0` is defined before.)\n *\n * The code depending on this file uses these boolean definitions as `#if x` or `#if !x`.\n * (`#ifdef/ifndef x` is not compatible with `#define x 0`. Though we don't suggest to use `#define\n * x 0`, it's still a risk.)\n *\n * ECO & exceptions:\n * For ECO-ed booleans, `#define x \"Not determined\"` for them. This will cause error when used by\n * `#if x` and `#if !x`, making these missing definitions more obvious.\n *\n * These defines are parsed and imported as kconfig variables via the script\n * `tools/gen_soc_caps_kconfig/gen_soc_caps_kconfig.py`\n *\n * If this file is changed the script will automatically run the script\n * and generate the kconfig variables as part of the pre-commit hooks.\n *\n * It can also be run manually. For more information, see `${IDF_PATH}/tools/gen_soc_caps_kconfig/README.md`\n */"
+    },
+    {
+      "upstream": "components/hal/esp32/include/hal/timer_ll.h",
+      "upstream_sha256": "75d7c3f48fc21a802672601ecacc644abf78acc1bccfdc56de6a0f68a6ae1099",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2021-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */\n\n// Attention: Timer Group has 3 independent functions: General Purpose Timer, Watchdog Timer and Clock calibration.\n//            This Low Level driver only serve the General Purpose Timer function."
+    },
+    {
+      "upstream": "components/hal/esp32/include/hal/clk_tree_ll.h",
+      "upstream_sha256": "24b9013e4188f0a0e0fb54088ef33ddea74cfd58f34fac35c4ce206ea07f7981",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2015-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/esp_hw_support/port/esp32/rtc_clk.c",
+      "upstream_sha256": "75256df4aa13454cda1e58a6439ce1bc645c9b6211d97541ff3e3e6d92405ba3",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2015-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/esp_rom/include/esp32/rom/rtc.h",
+      "upstream_sha256": "9d65eb20879503a5d3ecc855861fb4d36d824c0c7938f0f768d3585d4da4361a",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2010-2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32/include/soc/dport_access.h",
+      "upstream_sha256": "35cd04dd7004eba8f026fefbd43ec0d0ac914f75cbe97595f964aaabf7bf91b8",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2010-2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32/dport_access.c",
+      "upstream_sha256": "d23d29741976a0ff903b1d2ca3737686c3e057e18c52c58159ada7ba30a0166b",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2010-2021 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32/include/soc/clk_tree_defs.h",
+      "upstream_sha256": "ea8b6ec2cd52ff4da03457d83d535d9cecf2ba8f3adabae5222a6dc67d415d04",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    }
+  ],
+  "time": {
+    "BASE": 1073082368,
+    "CONFIG": 1073082368,
+    "OTHER_CONFIG": 1073082404,
+    "LACT_CONFIG": 1073082480,
+    "LOW": 1073082372,
+    "HIGH": 1073082376,
+    "UPDATE": 1073082380,
+    "ALARM_LOW": 1073082384,
+    "ALARM_HIGH": 1073082388,
+    "LOAD_LOW": 1073082392,
+    "LOAD_HIGH": 1073082396,
+    "LOAD": 1073082400,
+    "INT_ENABLE": 1073082520,
+    "INT_RAW": 1073082524,
+    "INT_CLEAR": 1073082532,
+    "WDT_CONFIG": 1073082440,
+    "REGISTER_CLOCK": 1073082620,
+    "ALARM_ENABLE": 1024,
+    "INCREASE": 1073741824,
+    "ENABLE": 2147483648,
+    "CONFIG_FIXED": 2048,
+    "LATCH": 2147483648,
+    "XTAL": 0,
+    "CLOCK": 1072693440,
+    "RESET": 1072693444,
+    "CLOCK_MASK": 8192,
+    "RESET_MASK": 8192,
+    "DIVIDER_SHIFT": 13,
+    "DIVIDER_RESET": 0,
+    "REGISTER_CLOCK_MASK": 2147483648,
+    "COUNTER_BITS": 64,
+    "BUSY_INTERRUPTS": 15,
+    "COUNTER_MASK": 18446744073709551615,
+    "APB_CLOCK": 1,
+    "XTAL_HZ_PRIMARY": 40000000,
+    "XTAL_HZ_SECONDARY": 26000000,
+    "CPU_CLOCK": 1072988272,
+    "CPU_PERIOD": 1072693308,
+    "XTAL_STORE": 1072988336,
+    "APB_DIVIDER": 1073111040,
+    "OTHER_CORE_CLOCK": 1072693296,
+    "APB_PRE_READ": 1072955512,
+    "CPU_SOURCE_SHIFT": 27,
+    "CPU_SOURCE_MASK": 402653184,
+    "CPU_PERIOD_MASK": 3,
+    "APB_DIVIDER_MASK": 1023,
+    "XTAL_ROM_LOG_MASK": 65537,
+    "OTHER_CORE_MASK": 1,
+    "APB_PLL_HZ": 80000000
+  },
+  "crystal_scope": "40 MHz default and 26 MHz capability declarations; explicit 24 MHz follows the legacy clock enum/LL path. All three have host/build controls; no new crystal-mode hardware qualification."
+}

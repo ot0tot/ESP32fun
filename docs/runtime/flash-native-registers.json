@@ -1,0 +1,92 @@
+{
+  "sdk_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+  "sources": [
+    {
+      "upstream": "components/soc/esp32c3/include/soc/spi_mem_reg.h",
+      "upstream_sha256": "deca653298c1a517004b930bd5d7937778cb3127a7eac73c8452688b9ae271cb",
+      "sha256_normalization": "LF",
+      "original_header": "// Copyright 2020 Espressif Systems (Shanghai) PTE LTD\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License."
+    },
+    {
+      "upstream": "components/soc/esp32c3/include/soc/reg_base.h",
+      "upstream_sha256": "f20cd6bef30cd530349b238c923674e073cd4132811ddd764106fbd2bf7f6906",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c3/include/soc/extmem_reg.h",
+      "upstream_sha256": "80f25fe40bb63899c3588858c416bef99fd0e9c2c49ee4e94d78d99d3df46c34",
+      "sha256_normalization": "LF",
+      "original_header": "// Copyright 2020 Espressif Systems (Shanghai) PTE LTD\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License."
+    },
+    {
+      "upstream": "components/soc/esp32c3/include/soc/efuse_reg.h",
+      "upstream_sha256": "071f60c80c798cc615ed9ecafda2861bbc1514466ef14159c64e9398b02b1cd4",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2023 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32s3/include/soc/spi_mem_reg.h",
+      "upstream_sha256": "5d41d07a06b85ce25708911d0b1f8af9299c493ab3ebdf77dc38e8e1ce6e02f2",
+      "sha256_normalization": "LF",
+      "original_header": "// Copyright 2017-2021 Espressif Systems (Shanghai) PTE LTD\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License."
+    },
+    {
+      "upstream": "components/soc/esp32s3/include/soc/reg_base.h",
+      "upstream_sha256": "802685ed7862544287fa1abf87e4864220d4a086f72f6636dde9ee555d297f66",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2021-2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32s3/include/soc/extmem_reg.h",
+      "upstream_sha256": "1ee297bb8422cc5bebcc4ff5c0493225ffc93cf591001eeba5d2f06261125c6c",
+      "sha256_normalization": "LF",
+      "original_header": "// Copyright 2017-2021 Espressif Systems (Shanghai) PTE LTD\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License."
+    },
+    {
+      "upstream": "components/soc/esp32s3/include/soc/efuse_reg.h",
+      "upstream_sha256": "5d4bea6fe09cf85fee8e0cf449c5fb5c613ab0ad5e4339ad715ffedc3727cf39",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2023 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32s3/include/soc/system_reg.h",
+      "upstream_sha256": "460c434def16a11d73363accd1a5096f6719e0405c24c55096c340139c878df1",
+      "sha256_normalization": "LF",
+      "original_header": "// Copyright 2017-2021 Espressif Systems (Shanghai) PTE LTD\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License."
+    },
+    {
+      "upstream": "components/hal/esp32c3/include/hal/spimem_flash_ll.h",
+      "upstream_sha256": "5f71fa2b3eb66fa457ef3073280e0ff0f22d20e665bef53cb5f65e682074356f",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2020-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/hal/esp32s3/include/hal/spimem_flash_ll.h",
+      "upstream_sha256": "ec8c3aca6e0903668e7d62f1d05d13c9eb43ac35a6b5f6cdcaed03abe28857dd",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2015-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    }
+  ],
+  "external_sources": [
+    {
+      "url": "https://raw.githubusercontent.com/zephyrproject-rtos/zephyr/v4.0.0/drivers/flash/jesd216.h",
+      "sha256": "74acc92a971df1ff45770bc09896ba974b6405aecd99d1360e8f0e9efc1eda4b",
+      "license": "Apache-2.0",
+      "original_header": "/*\n * Copyright (c) 2020 Peter Bigot Consulting, LLC\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/zephyrproject-rtos/zephyr/v4.0.0/drivers/flash/jesd216.c",
+      "sha256": "c2c93480dfae418fdc95619b3a1a7c8141000066c5644467ade95aeb77cd7127",
+      "license": "Apache-2.0",
+      "original_header": "/*\n * Copyright (c) 2020 Peter Bigot Consulting, LLC\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    }
+  ],
+  "constraints": [
+    "SPI1 registers/data restored only after successful sync/close",
+    "Controller ownership retained after timeout",
+    "No flash status-register/configuration writes",
+    "Unknown SFDP/sector map/addressing/DDR/security states refused",
+    "RAM buffer bounds follow current target profiles; custom memory layouts need independent review"
+  ]
+}

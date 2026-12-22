@@ -1,0 +1,37 @@
+{
+  "version": "4.0.3",
+  "tag_object": "ab2b16dd619ad5f6979a4fbe69cfa324a6fcc35f",
+  "source": "https://github.com/LoupVaillant/Monocypher",
+  "archive": "https://monocypher.org/download/monocypher-4.0.3.tar.gz",
+  "archive_sha512": "40904ada5c7ee4f7741733e38b69a30a4b0561cbffba5ffe7c2dce16136d540251ec0d9056ff606510d3b5b708fb8a40db7e0870d4a0b2dc17ba2bfb880f8965",
+  "files": [
+    {
+      "path": "esp32fun/third_party/monocypher/monocypher.c",
+      "upstream": "src/monocypher.c",
+      "sha256": "57eb914fc88136119bd41655cccb8c250048bf54d470540625186f8ab16f64be"
+    },
+    {
+      "path": "esp32fun/third_party/monocypher/monocypher.h",
+      "upstream": "src/monocypher.h",
+      "sha256": "c494da712122da7ff679fdcf318a5317e84972b6c950fe9d896212947797facd"
+    },
+    {
+      "path": "esp32fun/third_party/monocypher/monocypher-ed25519.c",
+      "upstream": "src/optional/monocypher-ed25519.c",
+      "sha256": "60fce3578fb00b00da96490653d993c4cb427b1e1be38183285c66e04d22cc18"
+    },
+    {
+      "path": "esp32fun/third_party/monocypher/monocypher-ed25519.h",
+      "upstream": "src/optional/monocypher-ed25519.h",
+      "sha256": "abc4fad381879f5c29176ebe014b9189956b3dfe0a3e36459b6990bc57212380"
+    },
+    {
+      "path": "esp32fun/third_party/monocypher/LICENCE.md",
+      "upstream": "LICENCE.md",
+      "sha256": "5f8360e4c06ddcc584bdb4b210c6af824c4bb301e6a9a521869b6d90795ca4b3"
+    }
+  ],
+  "modifications": "None. Optional Ed25519 files flattened alongside the main files; exact official release archive bytes and notices preserved. The archive is the canonical byte reference, not the Git tag with its __git__ version placeholder.",
+  "selected_license": "BSD-2-Clause",
+  "known_upstream_issue": "4.0.3 comparison timing can expose its public return value. Boot verification uses no secret comparison or target signing/key generation; firmware links verification and SHA512 only. See https://monocypher.org/bugs ."
+}

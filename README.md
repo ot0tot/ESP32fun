@@ -2,8 +2,9 @@
 
 ESP32fun is a small C/C++ environment for ESP32 chips, inspired by
 [ch32fun](https://github.com/cnlohr/ch32fun). It uses direct register access,
-the ROM bootloader, fixed memory and Python/Make builds. The included firmware
-builds without Arduino, an ESP-IDF installation, FreeRTOS or Rust.
+the ROM bootloader, fixed memory and Python/Make builds. The default build needs no Arduino, ESP-IDF, FreeRTOS or Rust.
+[Runtime services](docs/runtime.md) add interrupts, scheduling, storage and
+signed updates. Enable just the services your application uses.
 A few drivers adapt ESP-IDF source; those files retain their Apache-2.0
 notices. No ESP-IDF libraries are linked. See [source attribution](THIRD_PARTY_NOTICES.md).
 

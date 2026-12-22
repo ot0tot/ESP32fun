@@ -3,8 +3,9 @@
 The mask ROM loads a checksummed image into fixed instruction/data SRAM.
 Assembly startup establishes a stack and the selected ABI, masks ordinary
 interrupts and enters a small C runtime. The runtime initializes BSS and C++
-constructors, disables boot watchdog modes and calls `main`. It provides no
-heap, scheduler, second-core startup or interrupt dispatcher.
+constructors, disables boot watchdog modes and calls `main`. The default build uses no heap.
+[Optional services](runtime.md) provide interrupt dispatch, two scheduling
+options and explicit secondary-core startup on dual-core targets.
 
 `esp32fun/startup_riscv.S` is shared by the RISC-V profiles;
 `esp32fun/startup_xtensa.S` serves the Xtensa profiles. The build selects the

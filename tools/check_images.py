@@ -2,13 +2,13 @@
 import hashlib
 from pathlib import Path
 import struct
-from targets import TARGETS
+from targets import TARGETS,memory_target
 
 CHIP_IDS = {"esp32": 0, "esp32s2": 2, "esp32s3": 9, "esp32c2": 12,
             "esp32c3": 5, "esp32c6": 13, "esp32c5": 23, "esp32h2": 16, "esp32p4": 18}
 
 
-def validate_image(path, chip):
+def validate_image(path, chip, memory_profile='direct', ram_boot=False):
     data = Path(path).read_bytes()
     def require(condition, message):
         if not condition: raise ValueError(f"{path}: {message}")
@@ -17,7 +17,7 @@ def validate_image(path, chip):
     require(magic == 0xe9 and mode == 2 and 0 < count <= 16, "invalid ROM header")
     require(struct.unpack_from("<H", data, 12)[0] == CHIP_IDS[chip], "wrong chip ID")
     require(data[23] == 1, "missing SHA256 marker")
-    target = TARGETS[chip]
+    target=memory_target(chip,ram_boot,memory_profile)
     require(struct.unpack_from('<H', data, 15)[0] >= target.get('minimum_chip_revision', 0),
             'unsupported minimum chip revision')
     cursor, checksum, ranges, entry_found = 24, 0xef, [], False

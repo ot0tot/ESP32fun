@@ -1,0 +1,11 @@
+{
+  "sdk_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+  "normalization": "LF",
+  "files": {
+    "components/soc/esp32c3/include/soc/gpio_reg.h": "b489baeabeafbd2df1bf1c27a0cc86b68170d35c7f7b0055f9ce7adcea833361",
+    "components/hal/esp32c3/include/hal/gpio_ll.h": "30831e63c9444597fb20f187a3e054fbd6658fec8df085df6ae0eb602928533c",
+    "components/hal/include/hal/gpio_types.h": "f3985a6bb7bf427b9a4d08a6df5ba162c1dd4b16bb0f3e061f3eee32e9738d48",
+    "components/soc/esp32c3/include/soc/ledc_reg.h": "277c9a75fa239fb30918230735e1075229e7113ccbf3895157b48f33083a3cf6"
+  },
+  "license": "Apache-2.0"
+}

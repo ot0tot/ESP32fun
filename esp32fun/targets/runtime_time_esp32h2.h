@@ -1,0 +1,61 @@
+/*
+ * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/**
+ * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD
+ *
+ *  SPDX-License-Identifier: Apache-2.0
+ */
+/**
+ * SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD
+ *
+ *  SPDX-License-Identifier: Apache-2.0
+ */
+/*
+ * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/* Pinned esp32h2 time facts; no SDK build dependency. */
+#ifndef FUN_RUNTIME_TIME_ESP32H2_H
+#define FUN_RUNTIME_TIME_ESP32H2_H
+#include <stdint.h>
+#define FUN_TIME_BASE 0x60009000u
+#define FUN_TIME_CONFIG 0x60009000u
+#define FUN_TIME_LOW 0x60009004u
+#define FUN_TIME_HIGH 0x60009008u
+#define FUN_TIME_UPDATE 0x6000900cu
+#define FUN_TIME_ALARM_LOW 0x60009010u
+#define FUN_TIME_ALARM_HIGH 0x60009014u
+#define FUN_TIME_LOAD_LOW 0x60009018u
+#define FUN_TIME_LOAD_HIGH 0x6000901cu
+#define FUN_TIME_LOAD 0x60009020u
+#define FUN_TIME_INT_ENABLE 0x60009070u
+#define FUN_TIME_INT_RAW 0x60009074u
+#define FUN_TIME_INT_CLEAR 0x6000907cu
+#define FUN_TIME_WDT_CONFIG 0x60009048u
+#define FUN_TIME_REGISTER_CLOCK 0x600090fcu
+#define FUN_TIME_ALARM_ENABLE 0x400u
+#define FUN_TIME_INCREASE 0x40000000u
+#define FUN_TIME_ENABLE 0x80000000u
+#define FUN_TIME_LATCH 0x80000000u
+#define FUN_TIME_DIVIDER_RESET 0x1000u
+#define FUN_TIME_DIVIDER_SHIFT 0xdu
+#define FUN_TIME_REGISTER_CLOCK_MASK 0xc0000000u
+#define FUN_TIME_COUNTER_BITS 0x36u
+#define FUN_TIME_BUSY_INTERRUPTS 0x3u
+#define FUN_TIME_COUNTER_MASK ((UINT64_C(1)<<FUN_TIME_COUNTER_BITS)-1u)
+#define FUN_TIME_XTAL_HZ_PRIMARY 0x1e84800u
+#define FUN_TIME_XTAL_HZ_SECONDARY 0x1e84800u
+#define FUN_TIME_CLOCK 0x60096044u
+#define FUN_TIME_RESET 0x60096044u
+#define FUN_TIME_CLOCK_MASK 0x1u
+#define FUN_TIME_RESET_MASK 0x2u
+#define FUN_TIME_FUNCTION_CLOCK 0x60096048u
+#define FUN_TIME_FUNCTION_CLOCK_MASK 0x700000u
+#define FUN_TIME_FUNCTION_CLOCK_VALUE 0x400000u
+#define FUN_TIME_REGISTER_ISOLATE_MASK 0x10000000u
+#define FUN_TIME_XTAL 0x0u
+#endif

@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "policy": "Reference layouts for the optional boot selector. Direct ROM images do not reserve these partitions.",
+  "layouts": {
+    "1MB": {
+      "capacity_bytes": 1048576,
+      "partitions": [
+        {
+          "name": "boot",
+          "offset": 0,
+          "size": 65536
+        },
+        {
+          "name": "app_a",
+          "offset": 65536,
+          "size": 393216
+        },
+        {
+          "name": "app_b",
+          "offset": 458752,
+          "size": 393216
+        },
+        {
+          "name": "boot_metadata",
+          "offset": 851968,
+          "size": 8192
+        },
+        {
+          "name": "settings",
+          "offset": 860160,
+          "size": 16384
+        },
+        {
+          "name": "littlefs",
+          "offset": 876544,
+          "size": 131072
+        },
+        {
+          "name": "scratch",
+          "offset": 1007616,
+          "size": 40960
+        }
+      ]
+    },
+    "2MB": {
+      "capacity_bytes": 2097152,
+      "partitions": [
+        {
+          "name": "boot",
+          "offset": 0,
+          "size": 65536
+        },
+        {
+          "name": "app_a",
+          "offset": 65536,
+          "size": 655360
+        },
+        {
+          "name": "app_b",
+          "offset": 720896,
+          "size": 655360
+        },
+        {
+          "name": "boot_metadata",
+          "offset": 1376256,
+          "size": 8192
+        },
+        {
+          "name": "settings",
+          "offset": 1384448,
+          "size": 16384
+        },
+        {
+          "name": "littlefs",
+          "offset": 1400832,
+          "size": 524288
+        },
+        {
+          "name": "scratch",
+          "offset": 1925120,
+          "size": 172032
+        }
+      ]
+    },
+    "4MB": {
+      "capacity_bytes": 4194304,
+      "partitions": [
+        {
+          "name": "boot",
+          "offset": 0,
+          "size": 65536
+        },
+        {
+          "name": "app_a",
+          "offset": 65536,
+          "size": 1572864
+        },
+        {
+          "name": "app_b",
+          "offset": 1638400,
+          "size": 1572864
+        },
+        {
+          "name": "boot_metadata",
+          "offset": 3211264,
+          "size": 8192
+        },
+        {
+          "name": "settings",
+          "offset": 3219456,
+          "size": 16384
+        },
+        {
+          "name": "littlefs",
+          "offset": 3235840,
+          "size": 786432
+        },
+        {
+          "name": "scratch",
+          "offset": 4022272,
+          "size": 172032
+        }
+      ]
+    }
+  },
+  "targets": {
+    "esp32": {
+      "rom_flash_offset": 4096,
+      "layouts": [
+        "1MB",
+        "2MB",
+        "4MB"
+      ]
+    },
+    "esp32s2": {
+      "rom_flash_offset": 4096,
+      "layouts": [
+        "1MB",
+        "2MB",
+        "4MB"
+      ]
+    },
+    "esp32s3": {
+      "rom_flash_offset": 0,
+      "layouts": [
+        "1MB",
+        "2MB",
+        "4MB"
+      ]
+    },
+    "esp32c2": {
+      "rom_flash_offset": 0,
+      "layouts": [
+        "1MB",
+        "2MB",
+        "4MB"
+      ]
+    },
+    "esp32c3": {
+      "rom_flash_offset": 0,
+      "layouts": [
+        "1MB",
+        "2MB",
+        "4MB"
+      ]
+    },
+    "esp32c6": {
+      "rom_flash_offset": 0,
+      "layouts": [
+        "1MB",
+        "2MB",
+        "4MB"
+      ]
+    },
+    "esp32h2": {
+      "rom_flash_offset": 0,
+      "layouts": [
+        "1MB",
+        "2MB",
+        "4MB"
+      ]
+    },
+    "esp32p4": {
+      "rom_flash_offset": 8192,
+      "layouts": [
+        "1MB",
+        "2MB",
+        "4MB"
+      ]
+    },
+    "esp32c5": {
+      "rom_flash_offset": 8192,
+      "layouts": [
+        "1MB",
+        "2MB",
+        "4MB"
+      ]
+    }
+  }
+}

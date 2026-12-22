@@ -96,7 +96,7 @@ def generate(idf, chips=None):
         xtensa = chip in {"esp32", "esp32s2", "esp32s3"}
         t = dict(architecture="xtensa" if xtensa else "riscv",
                  compiler=f"xtensa-{chip}-elf-gcc" if xtensa else "riscv32-esp-elf-gcc",
-                 flash_offset=0x2000 if chip == 'esp32c5' else 0x1000 if chip in {"esp32", "esp32s2"} else 0,
+                 flash_offset=0x2000 if chip in {'esp32c5', 'esp32p4'} else 0x1000 if chip in {"esp32", "esp32s2"} else 0,
                  flash_frequency="30m" if chip == "esp32c2" else "24m" if chip == "esp32h2" else "40m",
                  iram=iram, iram_length=iram_len, dram=dram, dram_length=dram_len,
                  stack=stack, stack_length=0x2000, alias=alias,

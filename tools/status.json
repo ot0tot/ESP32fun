@@ -1,6 +1,8 @@
 {
   "policy": "Maintained distribution tools.",
   "tools": {
+    "boot_image.py": "maintained",
+    "boot_upload.py": "maintained",
     "capabilities.py": "maintained",
     "catalog.py": "maintained",
     "check_examples.py": "maintained",
@@ -9,7 +11,10 @@
     "check_release.py": "maintained",
     "esp32fun.py": "maintained",
     "import_idf_targets.py": "maintained",
+    "runtime_features.py": "maintained",
+    "runtime_manifest.py": "maintained",
     "setup.py": "maintained",
-    "targets.py": "maintained"
+    "targets.py": "maintained",
+    "update.py": "maintained"
   }
 }

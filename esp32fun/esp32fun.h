@@ -4,6 +4,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "fun_features.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -103,7 +104,9 @@ int fun_reset_reason(int cpu);
 void fun_delay_cycles(uint32_t cycles);
 uint32_t fun_crc32(const void *data, size_t length);
 
-/* Called by startup before main; safe to call again. Disables boot watchdogs. */
+/* Called by startup before main. Normally disables boot watchdogs. With
+ * FUN_USE_WATCHDOG_BOOT, preserves an inherited guard or starts a fresh one;
+ * that mode is startup-only and must not be called again from main. */
 void SystemInit(void);
 
 /* On an unexpected trap, startup records these values and stops. */

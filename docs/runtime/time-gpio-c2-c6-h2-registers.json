@@ -1,0 +1,289 @@
+{
+  "sdk_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+  "sources": [
+    {
+      "upstream": "components/soc/esp32c2/include/soc/reg_base.h",
+      "upstream_sha256": "d64c1674b221aeb35356934f67298f380eba3725f7eec44e916ca51e9ba5ca9a",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2021-2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c2/include/soc/timer_group_reg.h",
+      "upstream_sha256": "6b00ae90f999adb59719b9d87ec3502961da6a9b9f5aefab602a51e973c3aeb1",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2021-2023 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c2/include/soc/system_reg.h",
+      "upstream_sha256": "1aa9710d7e5efe247a86c5c972368447510ed309f950040ec4f4f0c76d43faeb",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2021-2022 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c2/include/soc/soc_caps.h",
+      "upstream_sha256": "e23fd0921d5fd6f5e2f468475ac7bdcd8b7423ef58d334a165be3e0271bc8cd0",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2021-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/hal/esp32c2/include/hal/timer_ll.h",
+      "upstream_sha256": "df1ce18a0836970975ae452af58c8a66e4e043340fcdebd27c2221cb19e5fe66",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2021-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c2/include/soc/gpio_reg.h",
+      "upstream_sha256": "80bfd6d4074930b951b27bd703371ad12ecd8e6c1a5dd732eb4a4df5100e2e46",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2021-2022 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/hal/esp32c2/include/hal/gpio_ll.h",
+      "upstream_sha256": "cf6284ac5ac69b5bed2e73ade806563017cdb36e62cc9472bcfd1ba2df1de6bf",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2020-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c6/include/soc/reg_base.h",
+      "upstream_sha256": "66d8fd4956664338aea81be14def9508b9fb4ee0ef33f5a85685934ddbe2f3fb",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c6/include/soc/timer_group_reg.h",
+      "upstream_sha256": "cd796b0e8280b68060d8e3dfb0e0f2f55c74067a447f29439be1245cbb78adfb",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c6/include/soc/pcr_reg.h",
+      "upstream_sha256": "3e2f0a1393eb19f58c0722b8f32ac109fc115fa79f9d33b78e92e7a4999bb3d8",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c6/include/soc/soc_caps.h",
+      "upstream_sha256": "97a351ee64635e3f648c9e4cfd8cb54983ed2b1c25593f60de7fa404fafeb578",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/hal/esp32c6/include/hal/timer_ll.h",
+      "upstream_sha256": "23da177be2ca3e2a5fd99a1c95e30068fc98c580a01f83c13a380994a877b054",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c6/include/soc/gpio_reg.h",
+      "upstream_sha256": "cdfd68565fd88be714a14748d02395acf5fbe98261568460a442a76aafe574b0",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/hal/esp32c6/include/hal/gpio_ll.h",
+      "upstream_sha256": "54acd9f913415c88bede231c01089cbb2b33dff7befdd93e1bc161631cfa84d5",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32h2/include/soc/reg_base.h",
+      "upstream_sha256": "96f0a62151b1c0dec6db297d27caff99f0a7e7185fe54fe8e1a2e96ada06a74f",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32h2/include/soc/timer_group_reg.h",
+      "upstream_sha256": "cd796b0e8280b68060d8e3dfb0e0f2f55c74067a447f29439be1245cbb78adfb",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32h2/include/soc/pcr_reg.h",
+      "upstream_sha256": "31603845eb5c3da3cc2882c84605b2fba9bd7f2334f47467e324b9ea1090fa79",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32h2/include/soc/soc_caps.h",
+      "upstream_sha256": "c5b774762b4325f64bcf5b2987d4e3556030eb857487d08ad36d1ef918116985",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/hal/esp32h2/include/hal/timer_ll.h",
+      "upstream_sha256": "ce9c28bc6f08ba31773e8cf4e6cf84a35477695816972acc114c164e2bbc9b07",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32h2/include/soc/gpio_reg.h",
+      "upstream_sha256": "30afd1fd350c5942fc19b25aceaab7debcbd1ac862e5b6932d34bfc953968f7e",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/hal/esp32h2/include/hal/gpio_ll.h",
+      "upstream_sha256": "ff9155f52b296e3089a6320b17086ed96c6e4ac82471cb3ddb59a0e4c38aa659",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    }
+  ],
+  "targets": {
+    "esp32c2": {
+      "time": {
+        "BASE": 1610739712,
+        "CONFIG": 1610739712,
+        "LOW": 1610739716,
+        "HIGH": 1610739720,
+        "UPDATE": 1610739724,
+        "ALARM_LOW": 1610739728,
+        "ALARM_HIGH": 1610739732,
+        "LOAD_LOW": 1610739736,
+        "LOAD_HIGH": 1610739740,
+        "LOAD": 1610739744,
+        "INT_ENABLE": 1610739824,
+        "INT_RAW": 1610739828,
+        "INT_CLEAR": 1610739836,
+        "WDT_CONFIG": 1610739784,
+        "REGISTER_CLOCK": 1610739964,
+        "ALARM_ENABLE": 1024,
+        "INCREASE": 1073741824,
+        "ENABLE": 2147483648,
+        "LATCH": 2147483648,
+        "DIVIDER_RESET": 4096,
+        "DIVIDER_SHIFT": 13,
+        "REGISTER_CLOCK_MASK": 3221225472,
+        "COUNTER_BITS": 54,
+        "BUSY_INTERRUPTS": 3,
+        "COUNTER_MASK": 18014398509481983,
+        "XTAL_HZ_PRIMARY": 26000000,
+        "XTAL_HZ_SECONDARY": 40000000,
+        "CLOCK": 1611399184,
+        "RESET": 1611399192,
+        "CLOCK_MASK": 8192,
+        "RESET_MASK": 8192,
+        "XTAL": 512
+      },
+      "gpio": {
+        "PINS": 21,
+        "PIN_BASE": 1610629236,
+        "STATUS": 1610629212,
+        "CLEAR": 1610629196,
+        "ENABLE_MASK": 253952,
+        "NORMAL_ENABLE": 8192,
+        "TYPE_SHIFT": 7,
+        "FIELDS": 254848
+      },
+      "crystal_hz": [
+        26000000,
+        40000000
+      ]
+    },
+    "esp32c6": {
+      "time": {
+        "BASE": 1610645504,
+        "CONFIG": 1610645504,
+        "LOW": 1610645508,
+        "HIGH": 1610645512,
+        "UPDATE": 1610645516,
+        "ALARM_LOW": 1610645520,
+        "ALARM_HIGH": 1610645524,
+        "LOAD_LOW": 1610645528,
+        "LOAD_HIGH": 1610645532,
+        "LOAD": 1610645536,
+        "INT_ENABLE": 1610645616,
+        "INT_RAW": 1610645620,
+        "INT_CLEAR": 1610645628,
+        "WDT_CONFIG": 1610645576,
+        "REGISTER_CLOCK": 1610645756,
+        "ALARM_ENABLE": 1024,
+        "INCREASE": 1073741824,
+        "ENABLE": 2147483648,
+        "LATCH": 2147483648,
+        "DIVIDER_RESET": 4096,
+        "DIVIDER_SHIFT": 13,
+        "REGISTER_CLOCK_MASK": 3221225472,
+        "COUNTER_BITS": 54,
+        "BUSY_INTERRUPTS": 3,
+        "COUNTER_MASK": 18014398509481983,
+        "XTAL_HZ_PRIMARY": 40000000,
+        "XTAL_HZ_SECONDARY": 40000000,
+        "CLOCK": 1611227196,
+        "RESET": 1611227196,
+        "CLOCK_MASK": 1,
+        "RESET_MASK": 2,
+        "FUNCTION_CLOCK": 1611227200,
+        "FUNCTION_CLOCK_MASK": 7340032,
+        "FUNCTION_CLOCK_VALUE": 4194304,
+        "REGISTER_ISOLATE_MASK": 268435456,
+        "XTAL": 0
+      },
+      "gpio": {
+        "PINS": 31,
+        "PIN_BASE": 1611206772,
+        "STATUS": 1611206748,
+        "CLEAR": 1611206732,
+        "ENABLE_MASK": 253952,
+        "NORMAL_ENABLE": 8192,
+        "TYPE_SHIFT": 7,
+        "FIELDS": 254848
+      },
+      "crystal_hz": [
+        40000000
+      ]
+    },
+    "esp32h2": {
+      "time": {
+        "BASE": 1610649600,
+        "CONFIG": 1610649600,
+        "LOW": 1610649604,
+        "HIGH": 1610649608,
+        "UPDATE": 1610649612,
+        "ALARM_LOW": 1610649616,
+        "ALARM_HIGH": 1610649620,
+        "LOAD_LOW": 1610649624,
+        "LOAD_HIGH": 1610649628,
+        "LOAD": 1610649632,
+        "INT_ENABLE": 1610649712,
+        "INT_RAW": 1610649716,
+        "INT_CLEAR": 1610649724,
+        "WDT_CONFIG": 1610649672,
+        "REGISTER_CLOCK": 1610649852,
+        "ALARM_ENABLE": 1024,
+        "INCREASE": 1073741824,
+        "ENABLE": 2147483648,
+        "LATCH": 2147483648,
+        "DIVIDER_RESET": 4096,
+        "DIVIDER_SHIFT": 13,
+        "REGISTER_CLOCK_MASK": 3221225472,
+        "COUNTER_BITS": 54,
+        "BUSY_INTERRUPTS": 3,
+        "COUNTER_MASK": 18014398509481983,
+        "XTAL_HZ_PRIMARY": 32000000,
+        "XTAL_HZ_SECONDARY": 32000000,
+        "CLOCK": 1611227204,
+        "RESET": 1611227204,
+        "CLOCK_MASK": 1,
+        "RESET_MASK": 2,
+        "FUNCTION_CLOCK": 1611227208,
+        "FUNCTION_CLOCK_MASK": 7340032,
+        "FUNCTION_CLOCK_VALUE": 4194304,
+        "REGISTER_ISOLATE_MASK": 268435456,
+        "XTAL": 0
+      },
+      "gpio": {
+        "PINS": 28,
+        "PIN_BASE": 1611206772,
+        "STATUS": 1611206748,
+        "CLEAR": 1611206732,
+        "ENABLE_MASK": 253952,
+        "NORMAL_ENABLE": 8192,
+        "TYPE_SHIFT": 7,
+        "FIELDS": 254848
+      },
+      "crystal_hz": [
+        32000000
+      ]
+    }
+  }
+}
