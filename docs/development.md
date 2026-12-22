@@ -1,9 +1,14 @@
 # Development
 
 Python 3.12+, esptool 4.8.1 and pyserial 3.5 are the host requirements. Firmware
-uses Espressif GCC `esp-13.2.0_20240530`; download URLs and SHA-256 values are
-pinned in `tools/toolchains.json`. `python tools/setup.py --all` installs both
-compiler families. Portable host C tests additionally require GCC or Clang.
+uses Espressif GCC `esp-16.2.0_20261109`. Download URLs and SHA-256 values are
+pinned in `tools/toolchains.json`. Portable host C tests also need GCC or Clang.
+
+Run `python tools/setup.py --all` to update both toolchains. Older versions can
+stay in place. The build looks for the pinned release in `.tools/`, then in
+the Espressif tools directory (`IDF_TOOLS_PATH` or `~/.espressif`), then on
+`PATH`. To try another version, pass `--cc` to the build command or set
+`ESP32FUN_CC` to the GCC driver for that chip. The command line takes precedence.
 
 Use the checkout's virtual-environment Python for these commands:
 
