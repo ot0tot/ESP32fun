@@ -80,7 +80,15 @@ void SystemInit(void)
 
     /* Super watchdog: hardware auto-feed, as used during IDF startup. */
 #if FUN_SWD_CONFIG
+#if defined(ESP32FUN_ESP32C5) || defined(ESP32FUN_ESP32C6) || defined(ESP32FUN_ESP32H2) || defined(ESP32FUN_ESP32P4)
+    /* LP_WDT chips use the LP watchdog key, unlike the older RTC_CNTL SWD.
+     * Numeric fact: LP_WDT_SWD_WKEY_VALUE in lpwdt_ll.h (C5: SDK6.0.2
+     * esp_hal_wdt; C6/H2/P4: IDF v5.3.1 components/hal). With the old key
+     * the C6 cold-boots into LP_SWDT_SYS resets every ~3.2 s. */
+    FUN_REG(FUN_SWD_PROTECT) = 0x50d83aa1;
+#else
     FUN_REG(FUN_SWD_PROTECT) = 0x8f1d312a;
+#endif
     FUN_REG(FUN_SWD_CONFIG) |= FUN_SWD_AUTO_FEED_MASK;
     FUN_REG(FUN_SWD_PROTECT) = 0;
 #endif

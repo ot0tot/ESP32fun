@@ -15,6 +15,7 @@ and test conditions used so far; remaining backend work is listed separately.
 - GPIO, software SPI/I2C and chip-specific PWM, hardware I2C, DMA and AES drivers.
 - Python build, flash, RAM-load and monitor tools, with an optional Make wrapper.
 - Compiler downloads with pinned versions and SHA-256 checks.
+- [Radio libraries](docs/radio.md) for Wi-Fi, ESP-NOW, BLE and CSI.
 - An [example index](docs/examples-index.md) with build targets and wiring instructions.
 
 The [project manifest](examples/projects.json) defines the included examples and

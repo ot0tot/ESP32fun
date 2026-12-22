@@ -76,6 +76,7 @@ analog accuracy or external devices.
 ## Documentation
 
 - [Documentation](docs/index.md)
+- [Wi-Fi, ESP-NOW, BLE and CSI libraries](docs/radio.md)
 - [Driver behavior and limits](docs/drivers.md)
 - [Design](docs/design.md), [limits](docs/limits.md) and [development](docs/development.md)
 - [Release contents](RELEASE.md) and [third-party notices](THIRD_PARTY_NOTICES.md)

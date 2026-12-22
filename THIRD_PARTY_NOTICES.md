@@ -6,6 +6,20 @@ Pinned paths, revisions, source hashes and required notices are recorded in
 are in [licenses/Apache-2.0.txt](licenses/Apache-2.0.txt); MIT terms are
 carried in the source headers and [LICENSE](LICENSE).
 
+## Radio
+
+The [radio headers](esp32fun/radio/) include Espressif adaptations under
+Apache-2.0. The individual copyright and license headers are retained.
+The [source inventory](docs/upstream-files.json) identifies the files and
+input hashes. [Radio references](docs/radio-sources.json) record the source
+revisions and library hashes used for register and packet formats.
+No Espressif radio archive is distributed or linked.
+
+The [open-MAC project](https://github.com/esp32-open-mac/esp32-open-mac/tree/20ce43d595be914b4d3f553b28352bc07e003fa1)
+(MIT, copyright 2023 The esp32-open-mac project) served as a reference.
+
+## Drivers and examples
+
 | File | Source | License |
 |---|---|---|
 | `examples/breathe/main.c` | [cnlohr/ch32fun](https://github.com/cnlohr/ch32fun/blob/6b247c7c10f1a96c1f0117edc47a695e9b0ab538/examples/breathe/breathe.c) | MIT |
