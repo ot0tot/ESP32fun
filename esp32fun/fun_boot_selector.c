@@ -8,6 +8,8 @@
 #include "targets/boot_sram.h"
 #include "targets/boot_selector_startup.h"
 #define BUDGET 2000000u
+#define BOOT_IO_BUDGET_BASE 4000000u
+#define BOOT_IO_POLLS_PER_BYTE 64u
 static fun_boot_update updater;
 static fun_flash_native native;
 static fun_flash_backend backend;
@@ -62,22 +64,29 @@ static void settle_command(int result)
     if(fun_boot_sram_sync(&budget))await_watchdog();
     if(native.opened && (!backend.sync || backend.sync(backend.context,&budget)))await_watchdog();
 }
+static uint32_t boot_io_budget(void)
+{
+    uint64_t scaled=(uint64_t)BOOT_IO_BUDGET_BASE+(uint64_t)policy.max_image_bytes*BOOT_IO_POLLS_PER_BYTE;
+    return scaled>UINT32_MAX ? UINT32_MAX:(uint32_t)scaled;
+}
 static int boot(void)
 {
     fun_boot_handoff_invalidate(&fun_boot_mailbox);
     fun_boot_choice ticket={0};uint32_t budget=BUDGET;
     int r=fun_boot_sram_sync(&budget);
-    if(!r)r=fun_boot_update_select(&updater,&ticket,&budget);
+    if(!r){budget=boot_io_budget();r=fun_boot_update_select(&updater,&ticket,&budget);}
     fun_boot_writer writer={fun_boot_sram_write,0};
-    if(!r)r=fun_boot_update_load(&updater,&ticket,&writer,&budget);
+    if(!r){budget=boot_io_budget();r=fun_boot_update_load(&updater,&ticket,&writer,&budget);}
     if(!r)r=fun_boot_handoff_publish(&fun_boot_mailbox,&ticket,policy.memory_id);
     if(!r)r=close_updater();
-    if(r)return r;
+    if(r){fun_boot_handoff_invalidate(&fun_boot_mailbox);return r;}
+    /* Print before switching from the 60 s command guard to the signed trial
+     * timeout so serial latency cannot consume a short trial window. */
+    fun_printf("UPD ENTER slot=%u trial=%u seq_lo=%u seq_hi=%u entry=%u epoch=%u\n",(unsigned)ticket.slot,(unsigned)ticket.trial,
+        (unsigned)ticket.sequence,(unsigned)(ticket.sequence>>32),(unsigned)ticket.entry,(unsigned)fun_boot_epoch[0]);
     /* Stop the command guard only after all flash work settled and closed.
      * Start the exact signed trial period; application startup must adopt it. */
     stop_guard();r=arm(configuration->trial_timeout_us);if(r)fatal();
-    fun_printf("UPD ENTER slot=%u trial=%u seq_lo=%u seq_hi=%u entry=%u epoch=%u\n",(unsigned)ticket.slot,(unsigned)ticket.trial,
-        (unsigned)ticket.sequence,(unsigned)(ticket.sequence>>32),(unsigned)ticket.entry,(unsigned)fun_boot_epoch[0]);
 #if FUN_ARCH_XTENSA
     __asm__ volatile("memw;isync;rsync":::"memory");
 #else
@@ -102,7 +111,8 @@ static int execute(const char *line)
     case 'X':return *p ? FUN_RUNTIME_INVALID:close_updater();
     case 'Q':return *p ? FUN_RUNTIME_INVALID:fun_boot_update_rescan(&updater,&budget);
     case 'A':return *p ? FUN_RUNTIME_INVALID:fun_boot_update_abort(&updater,&budget);
-    case 'F':return *p ? FUN_RUNTIME_INVALID:fun_boot_update_finish(&updater,&budget);
+    case 'F':if(*p)return FUN_RUNTIME_INVALID;
+        budget=boot_io_budget();return fun_boot_update_finish(&updater,&budget);
     case 'J':return *p ? FUN_RUNTIME_INVALID:boot();
     case 'R':
         if(*p)return FUN_RUNTIME_INVALID;
@@ -110,6 +120,7 @@ static int execute(const char *line)
     case 'I':
         if(*p++!=' ' || !number(&p,&at) || *p++!=' ' || !number(&p,&n) || *p++!=' ' || !number(&p,&factory) || *p)
             return FUN_RUNTIME_INVALID;
+        budget=boot_io_budget();
         return fun_boot_update_begin(&updater,at,n,factory,&budget);
     case 'W':
         if(*p++!=' ' || !number(&p,&at) || *p++!=' ' || !number(&p,&crc) || *p++!=' ')return FUN_RUNTIME_INVALID;

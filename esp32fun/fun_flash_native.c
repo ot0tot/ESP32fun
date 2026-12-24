@@ -59,6 +59,7 @@ static void native_restore(uintptr_t token)
 #define FUN_NATIVE_RESTORE(t) native_restore(t)
 #endif
 static fun_flash_native *owner;
+static unsigned char owner_mfg;
 #ifndef FUN_NATIVE_BARRIER
 #if defined(__XTENSA__)
 #define FUN_NATIVE_BARRIER() __asm__ volatile("memw":::"memory")
@@ -172,7 +173,7 @@ static int command(fun_flash_native *n,unsigned opcode,uint32_t address,unsigned
     int result=controller_idle(n,budget);if(result)return result;
     result=consume(n,budget);if(result)return result;
     uintptr_t token=FUN_NATIVE_SAVE();
-    uint32_t user=(n->saved[3]&0xc0u)|FUN_FLASH_USER_COMMAND;
+    uint32_t user=(n->saved[3]&FUN_FLASH_USER_CS_MASK)|FUN_FLASH_USER_COMMAND;
     if(address_bits)user|=FUN_FLASH_USER_ADDRESS;
     if(dummy)user|=FUN_FLASH_USER_DUMMY;
     if(out)user|=FUN_FLASH_USER_MOSI;
@@ -254,20 +255,17 @@ static int identify(void *context,fun_flash_geometry *geometry,uint32_t *budget)
            n->protected_size>capacity-n->protected_offset)result=FUN_RUNTIME_STATE;
     }
     if(!result){
-        n->capacity=capacity;n->page_size=page;n->identified=1;
+        n->capacity=capacity;n->page_size=page;n->identified=1;owner_mfg=id[0];
         *geometry=(fun_flash_geometry){(uint32_t)id[0]<<16|(uint32_t)id[1]<<8|id[2],
             capacity,page,4096,1,1,n->protected_offset,n->protected_size};
     }
     return end(n,result);
 }
 #ifndef FUN_NATIVE_BUFFER_SAFE
-#if FUN_USE_BOOT_MANAGER
 extern char __fun_data_start[],__noinit_end[],__stack_bottom[],__stack_top[];
-#endif
 static int buffer_safe(const void *buffer,uint32_t length)
 {
     uintptr_t p=(uintptr_t)buffer;
-#if FUN_USE_BOOT_MANAGER
     uintptr_t begin,end,stack_begin,stack_end;
 #ifdef __riscv
     __asm__ volatile(".option push\n.option norelax\nla %0,__fun_data_start\nla %1,__noinit_end\nla %2,__stack_bottom\nla %3,__stack_top\n.option pop"
@@ -278,9 +276,6 @@ static int buffer_safe(const void *buffer,uint32_t length)
 #endif
     return (p>=begin && p<=end && length<=end-p) ||
            (p>=stack_begin && p<=stack_end && length<=stack_end-p);
-#else
-    return p>=FUN_FLASH_RAM_BEGIN && p<=FUN_FLASH_RAM_END && length<=FUN_FLASH_RAM_END-p;
-#endif
 }
 #define FUN_NATIVE_BUFFER_SAFE(p,n) buffer_safe(p,n)
 #endif
@@ -340,7 +335,10 @@ static int write_enable(fun_flash_native *n,uint32_t *budget)
 {
     unsigned char value=0;int result=flash_idle(n,budget);
     if(!result)result=status(n,&value,budget);
-    if(!result && (value&0x7cu))return FUN_FLASH_PROTECTED;
+    /* Macronix (0xc2) and ISSI (0x9d) keep non-volatile QE in SR1 bit 6 (0x40),
+     * not a block-protection bit. */
+    uint32_t protect_mask=(owner_mfg==0xc2u || owner_mfg==0x9du) ? 0x3cu : 0x7cu;
+    if(!result && (value&protect_mask))return FUN_FLASH_PROTECTED;
     if(!result)result=command(n,0x06,0,0,0,0,0,0,0,budget);
     if(!result)result=status(n,&value,budget);
     if(!result && !(value&2u))result=FUN_FLASH_PROTECTED;
@@ -435,7 +433,7 @@ int fun_flash_native_open(fun_flash_native *n,uint32_t protected_offset,uint32_t
             FUN_NATIVE_BARRIER();FUN_NATIVE_RESTORE(token);return FUN_RUNTIME_BUSY;
         }
 #endif
-        owner=n;n->opened=1;
+        owner=n;owner_mfg=0;n->opened=1;
         FUN_NATIVE_WRITE(FUN_FLASH_SPI1+FUN_FLASH_CTRL,n->saved[1]&(1u<<21));
         FUN_NATIVE_WRITE(FUN_FLASH_SPI1+FUN_FLASH_CLOCK,FUN_FLASH_CLOCK_VALUE);
         FUN_NATIVE_WRITE(FUN_FLASH_SPI1+FUN_FLASH_MISC,(n->saved[8]&~1u)|FUN_FLASH_CS_DISABLE_MASK);
@@ -456,5 +454,5 @@ int fun_flash_native_close(fun_flash_native *n,uint32_t budget)
 #ifdef FUN_FLASH_CACHE_BUS
     FUN_NATIVE_BARRIER();FUN_NATIVE_WRITE(FUN_FLASH_CACHE_BUS,n->saved_cache_bus);
 #endif
-    FUN_NATIVE_BARRIER();n->opened=0;n->busy=0;owner=0;FUN_NATIVE_RESTORE(token);return 0;
+    FUN_NATIVE_BARRIER();n->opened=0;n->busy=0;owner=0;owner_mfg=0;FUN_NATIVE_RESTORE(token);return 0;
 }

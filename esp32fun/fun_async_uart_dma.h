@@ -50,14 +50,15 @@ static inline int fun_async_uart_dma_check_(fun_async_uart_dma *t)
 #ifdef ESP32FUN_ESP32
         if (t->rx_capacity < 8) return FUN_DMA_INVALID;
 #endif
-        if (fun_dma_descriptor(&t->rx_desc, t->rx, t->rx_capacity, 0, 1)) return FUN_DMA_INVALID;
+        if (fun_dma_overlap((uintptr_t)t, sizeof(*t), (uintptr_t)t->rx, t->rx_capacity) ||
+            fun_dma_descriptor(&t->rx_desc, t->rx, t->rx_capacity, 0, 1)) return FUN_DMA_INVALID;
     }
     if (t->tx) {
         unsigned capacity = (t->tx_length + 3u) & ~3u;
         if (!t->tx_length || t->tx_length > FUN_DMA_MAX_BYTES || !fun_dma_ram((void *)t->tx, capacity) ||
-            fun_dma_overlap((uint32_t)(uintptr_t)t, sizeof(*t), (uint32_t)(uintptr_t)t->tx, capacity) ||
-            (t->rx && fun_dma_overlap((uint32_t)(uintptr_t)t->rx, t->rx_capacity,
-                                      (uint32_t)(uintptr_t)t->tx, capacity))) return FUN_DMA_INVALID;
+            fun_dma_overlap((uintptr_t)t, sizeof(*t), (uintptr_t)t->tx, capacity) ||
+            (t->rx && fun_dma_overlap((uintptr_t)t->rx, t->rx_capacity,
+                                      (uintptr_t)t->tx, capacity))) return FUN_DMA_INVALID;
         t->tx_desc.control = FUN_DMA_OWNER | FUN_DMA_EOF | (t->tx_length << 12) | capacity;
         t->tx_desc.buffer = (uint32_t)(uintptr_t)t->tx;
         t->tx_desc.next = 0;

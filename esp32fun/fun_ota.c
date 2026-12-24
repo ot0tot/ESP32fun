@@ -114,9 +114,8 @@ int fun_ota_handle_packet(fun_ota_session *ota,
         packet[0] != 'O' || packet[1] != 'T' || packet[2] != 'A' || packet[3] != '1' ||
         packet[4] != (uint8_t)FUN_OTA_VERSION) {
         ++ota->stats.corrupt_packets;
-        int rc = record_error(ota, FUN_OTA_BAD_FRAME, budget);
-        write_reply(ota, 0u, ota->session_id, 0u, rc, reply_out, reply_len);
-        return rc;
+        write_reply(ota, 0u, ota->session_id, 0u, FUN_OTA_BAD_FRAME, reply_out, reply_len);
+        return FUN_OTA_BAD_FRAME;
     }
 
     uint8_t op = packet[5];
@@ -131,9 +130,8 @@ int fun_ota_handle_packet(fun_ota_session *ota,
     if (reserved != 0u || (size_t)payload_len + FUN_OTA_REQ_OVERHEAD != packet_len ||
         payload_len > ota->max_payload) {
         ++ota->stats.corrupt_packets;
-        int rc = record_error(ota, FUN_OTA_BAD_FRAME, budget);
-        write_reply(ota, op, session_id, seq, rc, reply_out, reply_len);
-        return rc;
+        write_reply(ota, op, session_id, seq, FUN_OTA_BAD_FRAME, reply_out, reply_len);
+        return FUN_OTA_BAD_FRAME;
     }
 
     const uint8_t *payload = packet + FUN_OTA_REQ_HEADER_BYTES;
@@ -141,18 +139,16 @@ int fun_ota_handle_packet(fun_ota_session *ota,
     uint32_t actual_pkt_crc = fun_ota_crc32(packet, packet_len - 4u);
     if (expected_pkt_crc != actual_pkt_crc) {
         ++ota->stats.corrupt_packets;
-        int rc = record_error(ota, FUN_BOOT_CHUNK_CRC, budget);
-        write_reply(ota, op, session_id, seq, rc, reply_out, reply_len);
-        return rc;
+        write_reply(ota, op, session_id, seq, FUN_BOOT_CHUNK_CRC, reply_out, reply_len);
+        return FUN_BOOT_CHUNK_CRC;
     }
 
     uint32_t payload_crc = rd32(packet + packet_len - 8u);
     uint32_t expected_payload_crc = payload_len ? fun_ota_crc32(payload, payload_len) : 0u;
     if (payload_crc != expected_payload_crc) {
         ++ota->stats.corrupt_packets;
-        int rc = record_error(ota, FUN_BOOT_CHUNK_CRC, budget);
-        write_reply(ota, op, session_id, seq, rc, reply_out, reply_len);
-        return rc;
+        write_reply(ota, op, session_id, seq, FUN_BOOT_CHUNK_CRC, reply_out, reply_len);
+        return FUN_BOOT_CHUNK_CRC;
     }
 
     int rc = FUN_RUNTIME_INVALID;
@@ -172,9 +168,19 @@ int fun_ota_handle_packet(fun_ota_session *ota,
             rc = FUN_RUNTIME_INVALID;
             break;
         }
+        fun_boot_update_status st = {0};
+        rc = fun_boot_update_get_status(ota->engine, &st);
+        if (rc != FUN_RUNTIME_OK)
+            break;
+        if (!st.active)
+            ota->session_active = 0u;
         if (ota->session_active) {
+            if (ota->session_id != session_id) {
+                rc = (flags & FUN_OTA_FLAG_FORCE_RESTART) ? FUN_OTA_BAD_SESSION : FUN_RUNTIME_BUSY;
+                break;
+            }
             if (!(flags & FUN_OTA_FLAG_FORCE_RESTART) &&
-                ota->session_id == session_id &&
+                st.ready &&
                 ota->slot == slot &&
                 ota->total_bytes == offset) {
                 /* Idempotent resume for the same active session. */
@@ -189,7 +195,19 @@ int fun_ota_handle_packet(fun_ota_session *ota,
             }
             (void)fun_boot_update_abort(ota->engine, budget);
             ota->session_active = 0u;
+            ota->session_id = 0u;
+            ota->total_bytes = 0u;
             ++ota->stats.sessions_aborted;
+            st.active = 0u;
+            st.ready = 0u;
+            (void)fun_boot_update_get_status(ota->engine, &st);
+        }
+        if (!st.ready && !st.active) {
+            int scan_rc = fun_boot_update_rescan(ota->engine, budget);
+            if (scan_rc != FUN_RUNTIME_OK && scan_rc != FUN_BOOT_META_EMPTY) {
+                rc = scan_rc;
+                break;
+            }
         }
         unsigned factory = (flags & FUN_OTA_FLAG_FACTORY) ? 1u : 0u;
         rc = fun_boot_update_begin(ota->engine, slot, offset, factory, budget);
@@ -207,7 +225,7 @@ int fun_ota_handle_packet(fun_ota_session *ota,
 
     case FUN_OTA_OP_CHUNK: {
         if (!ota->session_active || session_id != ota->session_id) {
-            rc = record_error(ota, FUN_OTA_BAD_SESSION, budget);
+            rc = FUN_OTA_BAD_SESSION;
             break;
         }
         if (!payload_len) {
@@ -218,6 +236,8 @@ int fun_ota_handle_packet(fun_ota_session *ota,
         (void)fun_boot_update_get_status(ota->engine, &st);
         if (!st.active) {
             ota->session_active = 0u;
+            ota->session_id = 0u;
+            ota->total_bytes = 0u;
             rc = FUN_RUNTIME_STATE;
             break;
         }
@@ -240,7 +260,15 @@ int fun_ota_handle_packet(fun_ota_session *ota,
             ota->consecutive_errors = 0u;
             ota->last_seq = seq;
         } else {
-            rc = record_error(ota, rc, budget);
+            fun_boot_update_status after = {0};
+            (void)fun_boot_update_get_status(ota->engine, &after);
+            if (!after.active) {
+                ota->session_active = 0u;
+                ota->session_id = 0u;
+                ota->total_bytes = 0u;
+            } else {
+                rc = record_error(ota, rc, budget);
+            }
         }
         break;
     }
@@ -262,13 +290,16 @@ int fun_ota_handle_packet(fun_ota_session *ota,
             ++ota->stats.sessions_finished;
         } else {
             /* Signature/image rejection or incomplete transfer: keep active
-             * slot untouched; abort dirty session if finish failed permanently. */
+             * slot untouched; clear session state if engine left active. */
             fun_boot_update_status st = {0};
             (void)fun_boot_update_get_status(ota->engine, &st);
-            if (!st.active)
+            if (!st.active) {
                 ota->session_active = 0u;
-            else
+                ota->session_id = 0u;
+                ota->total_bytes = 0u;
+            } else {
                 rc = record_error(ota, rc, budget);
+            }
         }
         break;
     }
@@ -278,7 +309,7 @@ int fun_ota_handle_packet(fun_ota_session *ota,
             rc = FUN_OTA_BAD_FRAME;
             break;
         }
-        if (ota->session_active && session_id && session_id != ota->session_id) {
+        if (ota->session_active && session_id != ota->session_id) {
             rc = FUN_OTA_BAD_SESSION;
             break;
         }
@@ -293,7 +324,7 @@ int fun_ota_handle_packet(fun_ota_session *ota,
 
     default:
         ++ota->stats.corrupt_packets;
-        rc = record_error(ota, FUN_OTA_BAD_FRAME, budget);
+        rc = FUN_OTA_BAD_FRAME;
         break;
     }
 

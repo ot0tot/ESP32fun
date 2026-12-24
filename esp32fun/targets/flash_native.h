@@ -33,4 +33,7 @@
 #ifndef FUN_FLASH_ADDR_MSB
 #define FUN_FLASH_ADDR_MSB 0
 #endif
+#ifndef FUN_FLASH_USER_CS_MASK
+#define FUN_FLASH_USER_CS_MASK 0xc0u
+#endif
 #endif

@@ -120,19 +120,24 @@ static int scan(fun_settings *s,uint32_t budget)
 }
 static int mount(fun_settings *s,uint32_t expected,uint32_t budget)
 {
-    uint32_t gen[2]={0,0},schema[2]={0,0};uint8_t *p=(uint8_t *)s->words;
+    uint32_t gen[2]={0,0},schema[2]={0,0};int bank_err=0;uint8_t *p=(uint8_t *)s->words;
     s->mounted=0;
     for(unsigned bank=0;bank<2;++bank){
         int r=rd(s,bank*s->bank_bytes,p,BANK_HEADER,budget);if(r)return r;
         if(get32(p)!=0 || get32(p+32)!=UINT32_MAX)continue;
-        if(get32(p+4)!=BANK_MAGIC || get32(p+28)!=~crc(~0u,p+4,24))
-            return FUN_SETTINGS_CORRUPT;
-        if(get32(p+8)!=1 || get32(p+24)!=((FUN_SETTINGS_KEY_MAX<<16)|FUN_SETTINGS_VALUE_MAX))
-            return FUN_SETTINGS_VERSION;
-        if(get32(p+20)!=s->bank_bytes || !get32(p+16))return FUN_SETTINGS_CORRUPT;
+        if(get32(p+4)!=BANK_MAGIC || get32(p+28)!=~crc(~0u,p+4,24)){
+            bank_err=FUN_SETTINGS_CORRUPT;continue;
+        }
+        if(get32(p+8)!=1 || get32(p+24)!=((FUN_SETTINGS_KEY_MAX<<16)|FUN_SETTINGS_VALUE_MAX)){
+            if(!bank_err)bank_err=FUN_SETTINGS_VERSION;
+            continue;
+        }
+        if(get32(p+20)!=s->bank_bytes || !get32(p+16)){
+            bank_err=FUN_SETTINGS_CORRUPT;continue;
+        }
         gen[bank]=get32(p+16);schema[bank]=get32(p+12);
     }
-    if(!gen[0] && !gen[1])return FUN_RUNTIME_EMPTY;
+    if(!gen[0] && !gen[1])return bank_err ? bank_err : FUN_RUNTIME_EMPTY;
     if(gen[0]==gen[1])return FUN_SETTINGS_CORRUPT;
     s->active=gen[1]>gen[0];s->generation=gen[s->active];s->schema=schema[s->active];
     if(s->schema!=expected)return FUN_SETTINGS_VERSION;
