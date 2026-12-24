@@ -62,6 +62,9 @@ static inline int fun_csi_register_plan(fun_csi_hardware *h,const fun_wifi_csi_c
             filter|=(uint32_t)c->he_stbc<<9;
         }else if(c->he_stbc!=2u)filter|=0x200u;
         (void)fun_csi_plan_add(h,h->target==FUN_CSI_C5?0x600a411cu:0x600a4118u,mask,filter);
+        /* C5 0x600a790cu currently encodes only 1 scale bit (bit 3) without
+         * overlapping 0x10u (bit 4). Reject >1 instead of silently truncating. */
+        if(h->target==FUN_CSI_C5 && c->scale>1u)return FUN_CSI_UNSUPPORTED;
         uint32_t control=((uint32_t)(c->scale&1u)<<3)|0x10u;
         uint32_t pmask=0xfcu;
         if(h->target==FUN_CSI_C5){

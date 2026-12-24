@@ -89,8 +89,13 @@ static inline unsigned legacy_c3_tx_duration(const uint8_t *frame,unsigned bytes
         duration=FUN_C3_RADIO_RATE>=8u?ofdm_ack_us[FUN_C3_RADIO_RATE-8u]:314u;
     return duration;
 }
-static inline int legacy_c3_mac_tx_queue_backoff_duration(unsigned slot,uint32_t descriptor,
-    unsigned bytes,unsigned rate,unsigned aifsn,unsigned backoff,unsigned duration)
+/* Request RTS only for long unicast frames (Address 1 bit 0 clear). */
+static inline unsigned legacy_c3_tx_plcp_policy(const uint8_t *frame,unsigned bytes)
+{
+    return (frame && bytes>=500u && !(frame[4]&1u))?9u:1u;
+}
+static inline int legacy_c3_mac_tx_queue_backoff_duration_rts(unsigned slot,uint32_t descriptor,
+    unsigned bytes,unsigned rate,unsigned aifsn,unsigned backoff,unsigned duration,unsigned allow_rts)
 {
     if(slot>=4u || !legacy_c3_rx_dma_address(descriptor,12) || bytes<24u ||
        bytes>1596u || rate>15u || (rate>3u&&rate<8u) || !aifsn || aifsn>15u || backoff>1023u||duration>65535u)return -2;
@@ -106,8 +111,8 @@ static inline int legacy_c3_mac_tx_queue_backoff_duration(unsigned slot,uint32_t
      * observed on the S3 SDK control; C3 independently shares this setter
      * and lifetime arithmetic (docs/radio-sources.json). */
     LEGACY_WRITE(plcp-4u,(aifsn<<24)|(backoff<<12)|0x3ffu);
-    /* Request RTS for long unicast frames. */
-    LEGACY_WRITE(plcp,(descriptor&0xfffffu)|0x00600000u|((uint32_t)(bytes>=500u?9u:1u)<<24));
+    /* Request RTS only when caller confirms unicast RA and bytes>=500. */
+    LEGACY_WRITE(plcp,(descriptor&0xfffffu)|0x00600000u|((uint32_t)((allow_rts&&bytes>=500u)?9u:1u)<<24));
     LEGACY_WRITE(0x600342f8u-76u*slot,(bytes+4u)|(rate<<12));
     LEGACY_WRITE(0x600342fcu-76u*slot,0);
     /* Rate codes 0-3 long CCK, 8-15 legacy OFDM (0xb 6, 0xf 9, 0xa 12, 0xe 18,
@@ -122,6 +127,11 @@ static inline int legacy_c3_mac_tx_queue_backoff_duration(unsigned slot,uint32_t
     LEGACY_WRITE(0x60034308u-76u*slot,0); /* HTSIG unused for legacy */
     LEGACY_MAC_FENCE();fun_c3_radio_update(plcp,0xc0000000u,0xc0000000u);return 0;
 }
+/* Raw callers without frame RA default to policy 1 (no RTS) so broadcast/multicast
+ * frames are never stalled waiting for CTS. */
+static inline int legacy_c3_mac_tx_queue_backoff_duration(unsigned slot,uint32_t descriptor,
+    unsigned bytes,unsigned rate,unsigned aifsn,unsigned backoff,unsigned duration)
+{ return legacy_c3_mac_tx_queue_backoff_duration_rts(slot,descriptor,bytes,rate,aifsn,backoff,duration,0u); }
 /* Native mac_tx_set_duration duplicates the header Duration into both halves
  * of the queue duration register. Legacy raw callers retain duration0. */
 static inline int legacy_c3_mac_tx_queue_backoff(unsigned slot,uint32_t descriptor,
@@ -149,13 +159,16 @@ static inline void legacy_c3_mac_tx_stop(void)
     for(unsigned slot=0;slot<4;++slot)fun_c3_radio_update(0x60033d08u-8u*slot,0xc0000000u,0);
     legacy_c3_mac_rx_stop();
 }
-/* Source port of the inspected ROM gain entry packer. Neutral DC/IQ and an
- * explicit attenuated PA control are a bring-up control, not measured power.
+/* Source port of the inspected ROM gain entry packer. Neutral DC/IQ, zero
+ * channel-edge backoff, and an explicit attenuated PA control are a bring-up
+ * baseline only, not measured or regulatory-qualified power. Assumes 40 MHz XTAL.
  * The library initializes the TX table at BBGEN bits18..25, distinct from RX. */
 static inline int legacy_c3_tx_uncalibrated_gain(unsigned pa)
 {
     if(pa>127u)return -2;
     unsigned base=(LEGACY_READ(0x60006000u)>>18)&255u;
+    /* C3 RX occupies 0..159; reject an unknown TX partition (match ble_c3/tx_gain.h). */
+    if(base<160u || base>224u)return -2;
     for(unsigned i=0;i<14;++i){
         LEGACY_WRITE(0x600060ccu,0x02000000u|((pa&127u)<<10));
         LEGACY_WRITE(0x600060c8u,0x100f0u+(((base+i)&255u)<<8));

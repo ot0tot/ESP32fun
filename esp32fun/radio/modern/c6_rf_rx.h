@@ -48,7 +48,6 @@ typedef struct {
     uint32_t saved_lpcon_clk;
     uint32_t saved_lpcon_pwr;
     uint32_t saved_pmu_xpd;
-    uint32_t saved_pmu_hpck;
     uint32_t saved_ana_conf0;
     uint8_t clocks_saved;
     uint8_t bbpll_started;
@@ -132,7 +131,7 @@ static inline int fun_c6_clocks_start(fun_c6_clock_state *st, uint32_t cur_mhz,
     st->saved_lpcon_clk = FUN_MODERN_READ32(0x600af018u);
     st->saved_lpcon_pwr = FUN_MODERN_READ32(0x600af020u);
     st->saved_pmu_xpd = FUN_MODERN_READ32(0x600b0154u);
-    st->saved_pmu_hpck = FUN_MODERN_READ32(0x600b00ccu);
+    /* 0x600b00cc (PMU_IMM_HP_CK_POWER_REG) is write-one immediate; reads return 0. */
     st->saved_ana_conf0 = FUN_MODERN_READ32(0x600af818u);
     st->clocks_saved = 1u;
 
@@ -147,8 +146,8 @@ static inline int fun_c6_clocks_start(fun_c6_clock_state *st, uint32_t cur_mhz,
     if (((st->saved_sysclk >> 16) & 3u) != 1u) {
         const unsigned polls = 200000u;
         fun_c6_reg_update(0x6009601cu, 255u << 8, 5u << 8);
-        fun_c6_reg_update(0x600b00ccu, 0u, (1u << 28) | (1u << 29) | (1u << 30));
-        fun_c6_reg_update(0x600b00ccu, 0u, 1u << 25);
+        FUN_MODERN_WRITE32(0x600b00ccu, (1u << 28) | (1u << 29) | (1u << 30));
+        FUN_MODERN_WRITE32(0x600b00ccu, 1u << 25);
         fun_c6_reg_update(0x600af818u, 1u << 2, 1u << 3);
         int r = fun_c6_bbpll_i2c_write(2u, 7u, 0u, (uint8_t)((5u << 4) | 0u), polls);
         if (!r) r = fun_c6_bbpll_i2c_write(3u, 7u, 0u, 8u, polls);
@@ -195,6 +194,7 @@ static inline void fun_c6_clocks_restore(fun_c6_clock_state *st, void (*set_mhz)
 {
     if (!st->clocks_saved) return;
     /* Switch CPU back to its original clock BEFORE restoring PMU/BBPLL state. */
+    uint8_t bbpll_was_started = st->bbpll_started;
     if (st->bbpll_started) {
         FUN_MODERN_WRITE32(0x60096110u, st->saved_sysclk);
         FUN_MODERN_WRITE32(0x60096118u, st->saved_cpufreq);
@@ -205,7 +205,8 @@ static inline void fun_c6_clocks_restore(fun_c6_clock_state *st, void (*set_mhz)
     FUN_MODERN_WRITE32(0x600a981cu, st->saved_syscon_bb);
     FUN_MODERN_WRITE32(0x600af818u, st->saved_ana_conf0);
     FUN_MODERN_WRITE32(0x600b0154u, st->saved_pmu_xpd);
-    FUN_MODERN_WRITE32(0x600b00ccu, st->saved_pmu_hpck);
+    if (bbpll_was_started)
+        FUN_MODERN_WRITE32(0x600b00ccu, (1u << 0) | (1u << 3) | (1u << 4) | (1u << 5));
     FUN_MODERN_WRITE32(0x600a9814u, st->saved_syscon_clk1);
     FUN_MODERN_WRITE32(0x600af018u, st->saved_lpcon_clk);
     FUN_MODERN_WRITE32(0x600af010u, st->saved_lpcon_i2c);
@@ -455,6 +456,9 @@ static inline void fun_c6_write_rx_gain_table(const uint16_t dc_codes[4])
             uint32_t w0 = (fine_q << 13) | (coarse_q << 22) | ((fine_i & 1u) << 31);
             uint32_t w1 = (fine_i >> 1) | (coarse_i << 8) | ((bb_fine & 7u) << 17) |
                           ((bb_coarse & 0x7fu) << 20) | ((pbus_0_2 & 7u) << 29);
+            /* 72-bit C6 gain-RAM layout: matches C5 convention where bit 6 of
+             * rf_code is hardware-implied (64u | rf[5:0]) so w2[7:2] holds
+             * rf_code[5:0] and w1[31:29]/w2[1:0] hold pbus_0_2[2:0]/[7:6]. */
             uint32_t w2 = (pbus_0_2 >> 6) | ((rf_code & 0x3fu) << 2);
             FUN_MODERN_WRITE32(0x600a08ccu, w0);
             FUN_MODERN_WRITE32(0x600a08d0u, w1);
@@ -560,7 +564,14 @@ static inline int fun_c6_rfpll_tune_khz(fun_c6_rf_rx_ctx *ctx, uint32_t freq_khz
             }
         }
     }
-    uint16_t sel_cap = count ? (uint16_t)(sum / count) : auto_cap;
+    if (!count) {
+        (void)fun_c6_rfpll_set_cap(&ctx->bus, (int)auto_cap, budget);
+        fun_c6_reg_update(0x600af818u, 0x0cu, 0x04u); /* phy_bbpll_cal(0) */
+        ctx->last_auto_cap = auto_cap;
+        ctx->last_valid_caps = 0u;
+        return -4;
+    }
+    uint16_t sel_cap = (uint16_t)(sum / count);
     r = fun_c6_rfpll_set_cap(&ctx->bus, (int)sel_cap, budget);
     fun_c6_reg_update(0x600af818u, 0x0cu, 0x04u); /* phy_bbpll_cal(0) */
     if (r) return r;
@@ -618,10 +629,10 @@ static inline int fun_c6_rf_rx_init_hw(fun_c6_rf_rx_ctx *ctx, uint32_t cur_mhz,
     if (r) return r;
 
     fun_c6_reg_update(0x600b0154u, 0xf0000000u, 0u);
-    fun_c6_reg_update(0x600b00ccu, 0x10000000u, 0u);
+    FUN_MODERN_WRITE32(0x600b00ccu, 1u << 3); /* TIE_LOW_XPD_BBPLL_I2C */
     FUN_MODERN_DELAY_US(100);
     fun_c6_reg_update(0x600b0154u, 0u, 0xf0000000u);
-    fun_c6_reg_update(0x600b00ccu, 0u, 0x10000000u);
+    FUN_MODERN_WRITE32(0x600b00ccu, 1u << 28); /* TIE_HIGH_XPD_BBPLL_I2C */
     if (!(FUN_MODERN_READ32(0x600b0154u) & 0x08000000u)) {
         fun_c6_reg_update(0x600b0154u, 0u, 0x08000000u);
         fun_c6_reg_update(0x600b0154u, 0x04000000u, 0u);
@@ -736,6 +747,7 @@ static inline int fun_c6_rf_rx_init_hw(fun_c6_rf_rx_ctx *ctx, uint32_t cur_mhz,
     if (!r) r = fun_modern_phy_write_field(&ctx->bus, 0x62u, 15u, 5u, 5u, 0u, budget);
     if (!r) r = fun_modern_phy_write_field(&ctx->bus, 0x62u, 15u, 5u, 5u, 1u, budget);
     if (r) return r;
+    unsigned chgp_done = 0u;
     for (unsigned n = 0; n < 100u; ++n) {
         FUN_MODERN_DELAY_US(20);
         uint8_t r14 = 0u;
@@ -746,10 +758,12 @@ static inline int fun_c6_rf_rx_init_hw(fun_c6_rf_rx_ctx *ctx, uint32_t cur_mhz,
             if (v > 31u) v = 31u;
             r = fun_modern_phy_write_field(&ctx->bus, 0x62u, 15u, 6u, 6u, 1u, budget);
             if (!r) r = fun_modern_phy_write_field(&ctx->bus, 0x62u, 15u, 4u, 0u, v, budget);
+            chgp_done = 1u;
             break;
         }
     }
     if (r) return r;
+    if (!chgp_done) return FUN_MODERN_TIMEOUT;
     {
         uint8_t sar_hi = 0u;
         r = fun_modern_phy_read(&ctx->bus, 0x69u, 4u, &sar_hi, budget);

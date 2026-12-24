@@ -46,9 +46,15 @@ static inline volatile uint32_t *fun_c3_radio_reg(uintptr_t address)
 
 static inline void fun_c3_radio_update(uintptr_t address, uint32_t mask, uint32_t value)
 {
+#if defined(LEGACY_READ) && defined(LEGACY_WRITE)
+    LEGACY_WRITE((uint32_t)address, (LEGACY_READ((uint32_t)address) & ~mask) | (value & mask));
+#else
     volatile uint32_t *reg = fun_c3_radio_reg(address);
     *reg = (*reg & ~mask) | (value & mask);
+#ifdef __riscv
     __asm__ volatile ("fence iorw, iorw" ::: "memory");
+#endif
+#endif
 }
 
 static inline fun_c3_radio_power_state fun_c3_radio_power_snapshot(void)

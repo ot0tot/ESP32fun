@@ -38,6 +38,9 @@ static inline int fun_s3_rf_analog_start(unsigned frequency_mhz, fun_s3_rf_analo
 {
     if (!out || frequency_mhz<2400u || frequency_mhz>2500u) return -2;
     typedef uintptr_t (*getter)(void);
+    /* Silicon-revision gate: these 8 immutable ROM PHY helpers are verified
+     * only against ESP32-S3 v0.2 (table 0x3fcef3d8). Other revisions return -4
+     * rather than jumping into mismatched ROM entries. */
     uintptr_t address=((getter)(uintptr_t)0x40005c58u)();
     if (address!=0x3fcef3d8u) return -4;
     const uint32_t *rom=(const uint32_t *)address;
@@ -50,7 +53,7 @@ static inline int fun_s3_rf_analog_start(unsigned frequency_mhz, fun_s3_rf_analo
     int error;
 #define FX_RF_STEP(number, expression) do { \
     result.stage=(number); *out=result; FX_RF_STAGE(number); \
-    error=(expression); *out=result; if (error) return error; \
+    error=(expression); *out=result; if (error) { fun_xtensa_power_off(); return error; } \
 } while (0)
     fun_xtensa_power_off(); FX_DELAY_US(10);
     FX_RF_STEP(1,fun_xtensa_power_on() ? 0 : -5);
@@ -102,7 +105,8 @@ static inline int fun_s3_rf_analog_start(unsigned frequency_mhz, fun_s3_rf_analo
     result.usb_enabled=(usb>>7)&1u;
     result.stage=18;*out=result;FX_RF_STAGE(18);
 #undef FX_RF_STEP
-    return result.usb_enabled ? 0 : -6;
+    if (!result.usb_enabled) { fun_xtensa_power_off(); return -6; }
+    return 0;
 }
 #endif
 #endif

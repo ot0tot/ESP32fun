@@ -33,17 +33,18 @@ Files in this repository are Copyright (C) 2015-2021 Espressif Systems.
 #error "S3 1Mbps diagnostic gain must stay within observed bounded codes0xf0..0xfc"
 #endif
 #include <stdint.h>
-/* Source equivalent of the four 9-bit DC / 11-bit IQ / 14-bit baseband /
- * 7-bit PA packer. All outputs are unchanged on invalid input. */
+/* Source equivalent of the four 9-bit DC / 11-bit IQ / 9-bit baseband /
+ * 7-bit PA packer (matches classic esp32/tx_cold.h and C3 legacy/mac_tx.h).
+ * All outputs are unchanged on invalid input. */
 static inline int fun_s3_tx_gain_words(unsigned pa,unsigned baseband,unsigned iq,
     const uint16_t dc[4],uint32_t *low,uint32_t *high)
 {
-    if(!dc||!low||!high||low==high||pa>127u||baseband>16383u||iq>2047u)return -2;
+    if(!dc||!low||!high||low==high||pa>127u||baseband>511u||iq>2047u)return -2;
     for(unsigned i=0;i<4;++i)if(dc[i]>511u)return -2;
     uint32_t l=((uint32_t)dc[0]<<12)|((uint32_t)dc[1]<<3)|
                ((uint32_t)dc[2]>>6)|((uint32_t)iq<<21);
     uint32_t h=((uint32_t)dc[3]<<17)|((uint32_t)dc[2]<<26)|(pa<<10)|
-               ((baseband>>6)&255u)|((baseband&63u)<<3);
+               ((baseband>>6)&7u)|((baseband&63u)<<3);
     *low=l;*high=h;return 0;
 }
 #ifdef ESP32FUN_ESP32S3
@@ -129,8 +130,13 @@ static inline unsigned fun_s3_tx_duration(const uint8_t *frame,unsigned bytes)
         duration=FUN_S3_RADIO_RATE>=8u?ofdm_ack_us[FUN_S3_RADIO_RATE-8u]:314u;
     return duration;
 }
-static inline int fun_s3_mac_tx_queue_backoff_duration(unsigned slot,uint32_t descriptor,
-    unsigned bytes,unsigned rate,unsigned aifsn,unsigned backoff,unsigned duration)
+/* Request RTS only for long unicast frames (Address 1 bit 0 clear). */
+static inline unsigned fun_s3_tx_plcp_policy(const uint8_t *frame,unsigned bytes)
+{
+    return (frame && bytes>=500u && !(frame[4]&1u))?9u:1u;
+}
+static inline int fun_s3_mac_tx_queue_backoff_duration_rts(unsigned slot,uint32_t descriptor,
+    unsigned bytes,unsigned rate,unsigned aifsn,unsigned backoff,unsigned duration,unsigned allow_rts)
 {
     if(slot>=FUN_S3_TX_SLOTS||!fun_s3_rx_dma_address(descriptor,12)||
        bytes<24u||bytes>1596u||rate>15u||(rate>3u&&rate<8u)||!aifsn||aifsn>15u||backoff>1023u||duration>65535u)return -2;
@@ -142,8 +148,8 @@ static inline int fun_s3_mac_tx_queue_backoff_duration(unsigned slot,uint32_t de
      * 11b SDK control uses0x3ff. Ten units caused kind1 queue expiry while
      * carrier sense/backoff deferred transmission (docs/radio-sources.json). */
     FX_WRITE(plcp-4u,(aifsn<<24)|(backoff<<12)|0x3ffu);
-    /* Request RTS for long unicast frames. */
-    FX_WRITE(plcp,(descriptor&0xfffffu)|0x00600000u|((uint32_t)(bytes>=500u?9u:1u)<<24));
+    /* Request RTS only when caller confirms unicast RA and bytes>=500. */
+    FX_WRITE(plcp,(descriptor&0xfffffu)|0x00600000u|((uint32_t)((allow_rts&&bytes>=500u)?9u:1u)<<24));
     FX_WRITE(0x600342f8u-76u*slot,(bytes+4u)|(rate<<12));
     FX_WRITE(0x600342fcu-76u*slot,0);
     /* Rate codes 0-3 long CCK, 8-15 legacy OFDM; the
@@ -158,6 +164,11 @@ static inline int fun_s3_mac_tx_queue_backoff_duration(unsigned slot,uint32_t de
     FX_WRITE(0x60034300u-76u*slot,0); /* HTSIG unused by legacy */
     FXMAC_FENCE();fun_xtensa_update(plcp,0xc0000000u,0xc0000000u);return 0;
 }
+/* Raw callers without frame RA default to policy 1 (no RTS) so broadcast/multicast
+ * frames are never stalled waiting for CTS. */
+static inline int fun_s3_mac_tx_queue_backoff_duration(unsigned slot,uint32_t descriptor,
+    unsigned bytes,unsigned rate,unsigned aifsn,unsigned backoff,unsigned duration)
+{ return fun_s3_mac_tx_queue_backoff_duration_rts(slot,descriptor,bytes,rate,aifsn,backoff,duration,0u); }
 /* Native mac_tx_set_duration duplicates the header Duration into both halves
  * of the queue duration register. Legacy raw callers retain duration0. */
 static inline int fun_s3_mac_tx_queue_backoff(unsigned slot,uint32_t descriptor,
@@ -185,9 +196,10 @@ static inline void fun_s3_mac_tx_stop(void)
     for(unsigned slot=0;slot<FUN_S3_TX_SLOTS;++slot)
         fun_xtensa_update(0x60033d08u-8u*slot,0xc0000000u,0);
 }
-/* Source, uncalibrated Wi-Fi diagnostic TX baseline. Native wr_rx_gain_mem
- * starts Wi-Fi RX at0 (83 entries) and BT RX at83 (77 entries). The SDK
- * baseline read BBGEN TX base160; its 14 Wi-Fi TX entries occupy160..173.
+/* Source, uncalibrated Wi-Fi diagnostic TX baseline. Neutral DC/IQ with zero
+ * channel-edge backoff; assumes 40 MHz XTAL. Not regulatory-qualified power.
+ * Native wr_rx_gain_mem starts Wi-Fi RX at0 (83 entries) and BT RX at83 (77 entries).
+ * The SDK baseline read BBGEN TX base160; its 14 Wi-Fi TX entries occupy160..173.
  * The native TX packer adds16 for Bluetooth, but BT operation and physical
  * gain-memory depth are not qualified here. No closed-loop DC/IQ/power
  * calibration is implied by this partition or the arithmetic DC/IQ defaults. */

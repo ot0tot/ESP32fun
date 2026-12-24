@@ -311,10 +311,14 @@ static inline int fun_modern_c5_bb_start(fun_modern_c5_bb_state *state,unsigned 
 static inline int fun_modern_c5_bb_restore(fun_modern_c5_bb_state *state,unsigned budget)
 {
     if(!state || !state->active)return FUN_MODERN_INVALID;
+    int first_err=0;
+    /* Re-enter PBUS force mode in case the caller already switched to work mode. */
+    fun_modern_c5_update(0x600a088cu,0x4000000u,0);
+    fun_modern_c5_update(0x600a0884u,0,1u);
     for(unsigned n=sizeof(state->pbus)/sizeof(state->pbus[0]);n;--n) {
         int result=fun_modern_c5_pbus_force(fun_modern_c5_bb_power_pairs[n-1][0],
             fun_modern_c5_bb_power_pairs[n-1][1],state->pbus[n-1],budget);
-        if(result)return result;
+        if(result && !first_err)first_err=result;
     }
     for(unsigned n=sizeof(state->saved)/sizeof(state->saved[0]);n;--n) {
         uintptr_t address=fun_modern_c5_bb_registers[n-1];
@@ -324,6 +328,6 @@ static inline int fun_modern_c5_bb_restore(fun_modern_c5_bb_state *state,unsigne
         if(address==0x600a0450u)value&=~3u;
         FUN_MODERN_WRITE32(address,value);
     }
-    state->active=0;return 0;
+    state->active=0;return first_err;
 }
 #endif

@@ -144,34 +144,33 @@ static inline int esp32_radio_enable_rx(const uint8_t own[6])
 }
 static inline int esp32_radio_shutdown(void)
 {
-    int r=0;
+    int first_err=0,r=0;
     if(mac_active){
         esp32_radio_force_off(1);r=esp32_mac_stop(10000);
-        if(!r)mac_active=0;
+        if(r&&!first_err)first_err=r;
+        mac_active=0;
     }
-    if(!r&&hw_channel.active)r=esp32_radio_hw_channel_restore(&hw_channel,10000);
-    if(!r&&channel_collect.active)r=esp32_radio_hw_channel_collect_recover(&channel_collect,10000);
+    if(hw_channel.active){r=esp32_radio_hw_channel_restore(&hw_channel,10000);if(r&&!first_err)first_err=r;hw_channel.active=0;}
+    if(channel_collect.active){r=esp32_radio_hw_channel_collect_recover(&channel_collect,10000);if(r&&!first_err)first_err=r;channel_collect.active=0;}
     esp32_radio_coex_restore(&coex);
-    if(!r&&rx_request.active)r=esp32_radio_rx_request_restore(&rx_request);
-    if(!r&&tx_state.active)r=esp32_radio_tx_restore(&tx_state);
-    if(!r&&bg_control.active)r=esp32_radio_bg_control_restore(&bg_control);
-    if(!r&&rx_controls.active)r=esp32_radio_rx_controls_restore(&rx_controls,10000);
-    if(!r&&rx_cap.active)r=esp32_radio_rfrx_cap_restore(&rx_cap,10000);
-    if(!r&&program.active)r=esp32_radio_pbus_program_restore(&program);
-    if(!r&&bb.active)r=esp32_radio_bb_restore(&bb);
-
-    if(!r&&rfpll.active)r=esp32_radio_rfpll_restore(&rfpll,10000);
-    if(!r&&pbus.active)r=esp32_radio_pbus_restore(&pbus,10000);
-    if(!r&&rx_outer_active){
+    if(rx_request.active){r=esp32_radio_rx_request_restore(&rx_request);if(r&&!first_err)first_err=r;rx_request.active=0;}
+    if(tx_state.active){r=esp32_radio_tx_restore(&tx_state);if(r&&!first_err)first_err=r;tx_state.active=0;}
+    if(bg_control.active){r=esp32_radio_bg_control_restore(&bg_control);if(r&&!first_err)first_err=r;bg_control.active=0;}
+    if(rx_controls.active){r=esp32_radio_rx_controls_restore(&rx_controls,10000);if(r&&!first_err)first_err=r;rx_controls.active=0;}
+    if(rx_cap.active){r=esp32_radio_rfrx_cap_restore(&rx_cap,10000);if(r&&!first_err)first_err=r;rx_cap.active=0;}
+    if(program.active){r=esp32_radio_pbus_program_restore(&program);if(r&&!first_err)first_err=r;program.active=0;}
+    if(bb.active){r=esp32_radio_bb_restore(&bb);if(r&&!first_err)first_err=r;bb.active=0;}
+    if(rfpll.active){r=esp32_radio_rfpll_restore(&rfpll,10000);if(r&&!first_err)first_err=r;rfpll.active=0;}
+    if(pbus.active){r=esp32_radio_pbus_restore(&pbus,10000);if(r&&!first_err)first_err=r;pbus.active=0;}
+    if(rx_outer_active){
         ESP32_RADIO_WRITE(0x3ff450dcu,gain_control_saved);
         ESP32_RADIO_WRITE(0x3ff00024u,bb_clock_saved);rx_outer_active=0;
     }
-    if(!r&&early_bb.active)r=esp32_radio_bb_clock_restore(&early_bb);
-    if(!r&&cpu.active)r=esp32_radio_cpu_restore(&cpu);
-    if(!r&&bbpll.saved)r=esp32_radio_bbpll_restore(&bbpll,10000);
-    if(!r)esp32_radio_power_off();
-
-    return r;
+    if(early_bb.active){r=esp32_radio_bb_clock_restore(&early_bb);if(r&&!first_err)first_err=r;early_bb.active=0;}
+    if(cpu.active){r=esp32_radio_cpu_restore(&cpu);if(r&&!first_err)first_err=r;cpu.active=0;}
+    if(bbpll.saved){r=esp32_radio_bbpll_restore(&bbpll,10000);if(r&&!first_err)first_err=r;bbpll.saved=0;}
+    esp32_radio_power_off();
+    return first_err;
 }
 static inline int esp32_radio_start_duplex(const uint8_t own[6])
 {

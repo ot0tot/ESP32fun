@@ -59,7 +59,13 @@ static inline int fun_xtensa_analog_transaction(uint8_t block, uint8_t reg, uint
     uintptr_t address = FXA_COMMAND;
     uint32_t mask = 1u << 17;
 #endif
+#ifdef ESP32FUN_ESP32S3
+    /* Routing is shared by both masters; wait on both before changing it. */
+    if (fun_xtensa_analog_idle_at(0x6000e000u, &budget) ||
+        fun_xtensa_analog_idle_at(0x6000e004u, &budget)) return -1;
+#else
     if (fun_xtensa_analog_idle_at(address, &budget)) return -1;
+#endif
     uint32_t saved = FXA_READ(FXA_CONFIG), saved2 = FXA_READ(FXA_CONFIG2);
 #ifdef FX_ANALOG_ROUTE
     FXA_WRITE(FXA_CONFIG2, (saved2 & 0xfffe000fu) | FX_ANALOG_ROUTE);
