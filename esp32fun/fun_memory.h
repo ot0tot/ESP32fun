@@ -159,10 +159,11 @@ static inline int fun_heap_valid_(const fun_heap *heap, uint32_t offset, uint32_
     if (offset > heap->size - FUN_HEAP_HEADER_) return 0;
     const fun_heap_block_ *block = fun_heap_at_(heap, offset);
     uint32_t size = block->size & ~7u;
+    uint32_t tail = (heap->options & FUN_HEAP_CANARY) ? 4u : 0u;
     return block->guard == fun_heap_guard_(offset, block->size, block->previous, block->requested) &&
         !(block->size & 6u) && size >= FUN_HEAP_MINIMUM_ && size <= heap->size - offset &&
         block->previous == previous &&
-        (!(block->size & 1u) || block->requested <= size - FUN_HEAP_HEADER_);
+        (!(block->size & 1u) || block->requested <= size - FUN_HEAP_HEADER_ - tail);
 }
 static inline void fun_heap_set_(const fun_heap *heap, uint32_t offset, uint32_t size,
                                  uint32_t previous, uint32_t requested)
@@ -285,7 +286,14 @@ static inline int fun_heap_free(fun_heap *heap, void *pointer)
     uint32_t next = found + size;
     if (next < heap->size) {
         if (!fun_heap_valid_(heap, next, size)) { heap->corrupt = 1; return FUN_RUNTIME_STATE; }
-        if (!(fun_heap_at_(heap, next)->size & 1u)) size += fun_heap_at_(heap, next)->size;
+        if (!(fun_heap_at_(heap, next)->size & 1u)) {
+            uint32_t next_size = fun_heap_at_(heap, next)->size;
+            uint32_t after = next + next_size;
+            if (after < heap->size && !fun_heap_valid_(heap, after, next_size)) {
+                heap->corrupt = 1; return FUN_RUNTIME_STATE;
+            }
+            size += next_size;
+        }
     }
     heap->used -= block->size & ~7u; --heap->live;
     if (previous && !(fun_heap_at_(heap, found - previous)->size & 1u)) {

@@ -22,6 +22,8 @@
 #include "fun_sd_spi.h"   /* fun_sd_limits, FUN_SD_* types, fun_sd_csd_blocks */
 #if defined(ESP32FUN_ESP32P4)
 #include "targets/sdmmc_esp32p4.h"
+#include "targets/boot_sram_p4.h"
+#include "fun_retained.h"
 #else
 #error "fun_sdmmc.h: no SDMMC host facts for this chip (see targets/sdmmc_esp32p4.h)"
 #endif
@@ -80,6 +82,16 @@ extern "C" {
 #ifndef FUN_SDMMC_DELAY_US
 #define FUN_SDMMC_DELAY_US(us) Delay_Us(us)
 #endif
+#ifndef FUN_SDMMC_MAX_POLLS
+#define FUN_SDMMC_MAX_POLLS 0x7fffffffu
+#endif
+#ifndef FUN_SDMMC_UNCACHED                /* a host model may map these itself */
+#define FUN_SDMMC_UNCACHED(p) ((volatile uint32_t *)((uintptr_t)(p) + FUN_SRAM_UNCACHED))
+#define FUN_SDMMC_CHECK_DMA_ADDR_ 1
+#endif
+#ifndef FUN_SDMMC_FENCE
+#define FUN_SDMMC_FENCE() __asm__ volatile ("fence rw, rw" ::: "memory")
+#endif
 
 typedef struct {
     uint64_t (*now)(void *context);   /* microseconds, as for fun_sd */
@@ -93,9 +105,10 @@ typedef struct {
     uint8_t csd[16], cid[16];
     uint32_t commands, crc_errors, timeouts, retries, inits;
     uint32_t last_status;             /* RINTSTS of the last failure */
-    /* Caller-owned internal-SRAM IDMAC descriptor and bounce buffer (64 B aligned). */
-    uint32_t dma_desc[4] __attribute__((aligned(64)));
-    uint32_t dma_bounce[FUN_SDMMC_CHUNK_BLOCKS * FUN_BLOCK_SIZE / 4u] __attribute__((aligned(64)));
+    /* Caller-owned internal-SRAM IDMAC descriptor and bounce buffer (128 B aligned
+     * to match the P4 L1 cache-sync granule). */
+    uint32_t dma_desc[4] __attribute__((aligned(FUN_SRAM_ALIGN)));
+    uint32_t dma_bounce[FUN_SDMMC_CHUNK_BLOCKS * FUN_BLOCK_SIZE / 4u] __attribute__((aligned(FUN_SRAM_ALIGN)));
 } fun_sdmmc;
 
 static inline int fun_sdmmc_fail_(fun_sdmmc *sd, int error) { sd->ready = 0; return error; }
@@ -104,7 +117,10 @@ static inline int fun_sdmmc_wait_start_(fun_sdmmc *sd)
 {
     uint64_t t0 = sd->now(sd->clock_context);
     for (uint32_t polls = 0; FUN_SDMMC_CMD & FUN_SDMMC_CMD_START; ++polls)
-        if (polls >= 8 && sd->now(sd->clock_context) - t0 > 100000u) { ++sd->timeouts; return -1; }
+        if ((polls >= 8u && sd->now(sd->clock_context) - t0 > 100000u) || polls >= FUN_SDMMC_MAX_POLLS) {
+            ++sd->timeouts;
+            return -1;
+        }
     return 0;
 }
 
@@ -156,8 +172,19 @@ static inline int fun_sdmmc_command_(fun_sdmmc *sd, unsigned index, uint32_t arg
             return 0;
         }
         if (st & FUN_SDMMC_INT_HLE) { sd->last_status = st; return FUN_BLOCK_IO; }
-        if (polls >= 8 && sd->now(sd->clock_context) - t0 > 100000u) { sd->last_status = st; ++sd->timeouts; return FUN_BLOCK_TIMEOUT; }
+        if ((polls >= 8u && sd->now(sd->clock_context) - t0 > 100000u) || polls >= FUN_SDMMC_MAX_POLLS) {
+            sd->last_status = st;
+            ++sd->timeouts;
+            return FUN_BLOCK_TIMEOUT;
+        }
     }
+}
+
+static inline int fun_sdmmc_check_r1_(fun_sdmmc *sd)
+{
+    uint32_t status = FUN_SDMMC_RESP(0);
+    if (status & 0xfff80000u) { sd->last_status = status; return FUN_BLOCK_IO; }
+    return 0;
 }
 
 #define FUN_SDMMC_R1 (FUN_SDMMC_CMD_RESP | FUN_SDMMC_CMD_CRC)
@@ -167,6 +194,8 @@ static inline int fun_sdmmc_command_(fun_sdmmc *sd, unsigned index, uint32_t arg
 static inline int fun_sdmmc_app_(fun_sdmmc *sd, unsigned index, uint32_t arg, uint32_t flags)
 {
     int r = fun_sdmmc_command_(sd, 55, sd->rca << 16, FUN_SDMMC_R1);
+    if (r) return r;
+    r = fun_sdmmc_check_r1_(sd);
     return r ? r : fun_sdmmc_command_(sd, index, arg, flags);
 }
 
@@ -184,7 +213,10 @@ static inline int fun_sdmmc_wait_busy_(fun_sdmmc *sd, uint32_t limit_us)
 {
     uint64_t t0 = sd->now(sd->clock_context);
     for (uint32_t polls = 0; FUN_SDMMC_STATUS & (1u << 9); ++polls)
-        if (polls >= 8 && sd->now(sd->clock_context) - t0 > limit_us) { ++sd->timeouts; return -1; }
+        if ((polls >= 8u && sd->now(sd->clock_context) - t0 > limit_us) || polls >= FUN_SDMMC_MAX_POLLS) {
+            ++sd->timeouts;
+            return -1;
+        }
     return 0;
 }
 
@@ -202,7 +234,10 @@ static inline int fun_sdmmc_wait_ready_(fun_sdmmc *sd, uint32_t limit_us)
         uint32_t status = FUN_SDMMC_RESP(0);
         if (status & 0xfff80000u) { sd->last_status = status; return FUN_BLOCK_IO; }
         if (((status >> 9) & 15u) == 4u && (status & (1u << 8))) return 0;
-        if (polls >= 8 && sd->now(sd->clock_context) - t0 > limit_us) { ++sd->timeouts; return FUN_BLOCK_TIMEOUT; }
+        if ((polls >= 8u && sd->now(sd->clock_context) - t0 > limit_us) || polls >= FUN_SDMMC_MAX_POLLS) {
+            ++sd->timeouts;
+            return FUN_BLOCK_TIMEOUT;
+        }
     }
 }
 
@@ -234,7 +269,8 @@ static inline int fun_sdmmc_host_init_(fun_sdmmc *sd)
     FUN_SDMMC_CTRL |= 7u;
     uint64_t t0 = sd->now(sd->clock_context);
     for (uint32_t polls = 0; FUN_SDMMC_CTRL & 7u; ++polls)
-        if (polls >= 8 && sd->now(sd->clock_context) - t0 > 100000u) return FUN_BLOCK_TIMEOUT;
+        if ((polls >= 8u && sd->now(sd->clock_context) - t0 > 100000u) || polls >= FUN_SDMMC_MAX_POLLS)
+            return FUN_BLOCK_TIMEOUT;
     FUN_SDMMC_RINTSTS = 0xffffffffu;
     FUN_SDMMC_INTMASK = 0;
     FUN_SDMMC_CTRL &= ~((1u << 4) | (1u << 5) | (1u << 25));   /* no interrupts, no DMA */
@@ -265,12 +301,32 @@ static inline uint32_t fun_sdmmc_address_(const fun_sdmmc *sd, uint32_t block)
     return sd->type == FUN_SD_V2_SDHC ? block : block * FUN_BLOCK_SIZE;
 }
 
+static inline int fun_sdmmc_dma_addr_ok_(const void *p, size_t bytes)
+{
+#ifdef FUN_SDMMC_CHECK_DMA_ADDR_
+    uintptr_t a = (uintptr_t)p;
+    if (a < FUN_SRAM_BEGIN || a >= FUN_SRAM_END || bytes > FUN_SRAM_END - a) return 0;
+#else
+    (void)p; (void)bytes;
+#endif
+    return 1;
+}
+
 /* Identifies and selects the card and fills `device`. Repeatable. Returns 0,
  * NO_MEDIA, TIMEOUT (ACMD41 never ready), UNSUPPORTED or IO. */
 static inline int fun_sdmmc_init(fun_sdmmc *sd, fun_block_device *device)
 {
-    if (!sd || !device || !sd->now || ((uintptr_t)sd->dma_desc & 63u) || ((uintptr_t)sd->dma_bounce & 63u))
+    if (!sd || !device || !sd->now ||
+        ((uintptr_t)sd->dma_desc & (FUN_SRAM_ALIGN - 1u)) ||
+        ((uintptr_t)sd->dma_bounce & (FUN_SRAM_ALIGN - 1u)) ||
+        !fun_sdmmc_dma_addr_ok_(sd->dma_desc, sizeof(sd->dma_desc)) ||
+        !fun_sdmmc_dma_addr_ok_(sd->dma_bounce, sizeof(sd->dma_bounce)))
         return FUN_BLOCK_INVALID;
+    /* Flush and invalidate any dirty .bss/memset cache lines before accessing
+     * dma_desc and dma_bounce exclusively through the uncached alias. */
+    if (fun_retained_writeback_invalidate(sd->dma_desc, (uint32_t)sizeof(sd->dma_desc)) ||
+        fun_retained_writeback_invalidate(sd->dma_bounce, (uint32_t)sizeof(sd->dma_bounce)))
+        return fun_sdmmc_fail_(sd, FUN_BLOCK_TIMEOUT);
     if (!sd->limits.init_us) sd->limits.init_us = 1000000u;
     if (!sd->limits.read_us) sd->limits.read_us = 100000u;
     if (!sd->limits.write_us) sd->limits.write_us = 500000u;
@@ -288,13 +344,14 @@ static inline int fun_sdmmc_init(fun_sdmmc *sd, fun_block_device *device)
     if (!r) { if ((FUN_SDMMC_RESP(0) & 0xfffu) != 0x1aau) return fun_sdmmc_fail_(sd, FUN_SD_UNSUPPORTED); v2 = 1; }
     else if (r != FUN_BLOCK_NO_MEDIA) return fun_sdmmc_fail_(sd, r);
     uint64_t t0 = sd->now(sd->clock_context);
-    for (;;) {
+    for (uint32_t attempts = 0;; ++attempts) {
         r = fun_sdmmc_app_(sd, 41, (v2 ? (1u << 30) : 0u) | 0x00ff8000u, FUN_SDMMC_R3);
         if (r) return fun_sdmmc_fail_(sd, r);
         sd->ocr = FUN_SDMMC_RESP(0);
         if (sd->ocr & (1u << 31)) break;
         ++sd->retries;
-        if (sd->now(sd->clock_context) - t0 > sd->limits.init_us) return fun_sdmmc_fail_(sd, FUN_BLOCK_TIMEOUT);
+        if (sd->now(sd->clock_context) - t0 > sd->limits.init_us || attempts >= 100000u)
+            return fun_sdmmc_fail_(sd, FUN_BLOCK_TIMEOUT);
         FUN_SDMMC_DELAY_US(1000);
     }
     if (!(sd->ocr & (3u << 20))) return fun_sdmmc_fail_(sd, FUN_SD_UNSUPPORTED);   /* 3.2-3.4 V */
@@ -303,25 +360,41 @@ static inline int fun_sdmmc_init(fun_sdmmc *sd, fun_block_device *device)
     fun_sdmmc_long_(sd->cid);
     if ((r = fun_sdmmc_command_(sd, 3, 0, FUN_SDMMC_R1))) return fun_sdmmc_fail_(sd, r);
     sd->rca = FUN_SDMMC_RESP(0) >> 16;
+    if (!sd->rca) return fun_sdmmc_fail_(sd, FUN_BLOCK_IO);
     if ((r = fun_sdmmc_command_(sd, 9, sd->rca << 16, FUN_SDMMC_R2))) return fun_sdmmc_fail_(sd, r);
     fun_sdmmc_long_(sd->csd);
+    unsigned structure = fun_sd_bits_(sd->csd, 127, 126);
+    if ((sd->type == FUN_SD_V2_SDHC) != (structure == 1u)) return fun_sdmmc_fail_(sd, FUN_BLOCK_IO);
     sd->blocks = fun_sd_csd_blocks(sd->csd);
     if (!sd->blocks) return fun_sdmmc_fail_(sd, FUN_SD_UNSUPPORTED);
     if ((r = fun_sdmmc_command_(sd, 7, sd->rca << 16, FUN_SDMMC_R1))) return fun_sdmmc_fail_(sd, r);
+    if ((r = fun_sdmmc_check_r1_(sd))) return fun_sdmmc_fail_(sd, r);
     if (fun_sdmmc_wait_busy_(sd, sd->limits.write_us)) return fun_sdmmc_fail_(sd, FUN_BLOCK_TIMEOUT);
-    if (sd->type != FUN_SD_V2_SDHC && (r = fun_sdmmc_command_(sd, 16, FUN_BLOCK_SIZE, FUN_SDMMC_R1)))
-        return fun_sdmmc_fail_(sd, r);
+    if (sd->type != FUN_SD_V2_SDHC) {
+        if ((r = fun_sdmmc_command_(sd, 16, FUN_BLOCK_SIZE, FUN_SDMMC_R1))) return fun_sdmmc_fail_(sd, r);
+        if ((r = fun_sdmmc_check_r1_(sd))) return fun_sdmmc_fail_(sd, r);
+    }
     if (sd->want_width == 4u) {
         if ((r = fun_sdmmc_app_(sd, 6, 2u, FUN_SDMMC_R1))) return fun_sdmmc_fail_(sd, r);
+        if ((r = fun_sdmmc_check_r1_(sd))) return fun_sdmmc_fail_(sd, r);
         fun_sdmmc_pin_(FUN_SDMMC_PIN_D3, 1);                /* DAT3 back to the host */
         FUN_SDMMC_CTYPE = 1u;
         sd->width = 4;
     }
-    /* Transfer clock: 160 MHz / host_div with the card divider bypassed. */
-    unsigned host_div = (FUN_SDMMC_SOURCE_HZ + sd->fast_hz - 1u) / sd->fast_hz;
+    /* Transfer clock: 160 MHz / host_div, using card_div when fast_hz < 10 MHz. */
+    uint32_t req_hz = sd->fast_hz;
+    if (req_hz > FUN_SDMMC_SOURCE_HZ / 8u) req_hz = FUN_SDMMC_SOURCE_HZ / 8u;
+    unsigned host_div = (FUN_SDMMC_SOURCE_HZ + req_hz - 1u) / req_hz;
+    unsigned card_div = 0u;
     if (host_div < 8u) host_div = 8u;                       /* <= 20 MHz: default speed, no tuning */
-    if (host_div > 16u) host_div = 16u;
-    if (fun_sdmmc_clock_(sd, host_div, 0)) return fun_sdmmc_fail_(sd, FUN_BLOCK_TIMEOUT);
+    else if (host_div > 16u) {
+        host_div = 16u;
+        uint32_t host_hz = FUN_SDMMC_SOURCE_HZ / host_div;
+        card_div = (host_hz + 2u * req_hz - 1u) / (2u * req_hz);
+        if (card_div < 1u) card_div = 1u;
+        if (card_div > 255u) card_div = 255u;
+    }
+    if (fun_sdmmc_clock_(sd, host_div, card_div)) return fun_sdmmc_fail_(sd, FUN_BLOCK_TIMEOUT);
     device->block_count = sd->blocks;
     sd->ready = 1;
     return 0;
@@ -340,7 +413,11 @@ static inline int fun_sdmmc_data_end_(fun_sdmmc *sd, int auto_stop, uint32_t lim
             return st & FUN_SDMMC_INT_DRTO ? FUN_BLOCK_TIMEOUT : FUN_BLOCK_IO;
         }
         if ((st & want) == want) return 0;
-        if (polls >= 8 && sd->now(sd->clock_context) - t0 > limit_us) { sd->last_status = st; ++sd->timeouts; return FUN_BLOCK_TIMEOUT; }
+        if ((polls >= 8u && sd->now(sd->clock_context) - t0 > limit_us) || polls >= FUN_SDMMC_MAX_POLLS) {
+            sd->last_status = st;
+            ++sd->timeouts;
+            return FUN_BLOCK_TIMEOUT;
+        }
     }
 }
 
@@ -349,22 +426,17 @@ static inline int fun_sdmmc_data_end_(fun_sdmmc *sd, int auto_stop, uint32_t lim
  * 2026-11-21: STATUS.fifo_count and TBBCNT unchanged), and IDF has no CPU
  * path either: it always uses the IDMAC (esp_driver_sdmmc/src/sdmmc_host.c:
  * 1115-1137). One chained descriptor moves up to FUN_SDMMC_CHUNK_BLOCKS
- * blocks. The descriptor and bounce buffer are internal SRAM; the CPU touches
- * them only through the non-cacheable alias (+SOC_NON_CACHEABLE_OFFSET
- * 0x40000000, soc/esp32p4/include/soc/ext_mem_defs.h:68), the DMA engine
- * gets the normal addresses, so no cache maintenance is needed.
+ * blocks. The descriptor and bounce buffer are internal SRAM; after the
+ * one-time writeback+invalidate in fun_sdmmc_init(), the CPU touches them
+ * only through the non-cacheable alias (+SOC_NON_CACHEABLE_OFFSET
+ * 0x40000000, soc/esp32p4/include/soc/ext_mem_defs.h:68), and the DMA engine
+ * gets the normal addresses.
  * Descriptor (hw_ver3 sdmmc_struct.h:12-41): des0 DIC b1, LD b2, FS b3,
  * CH b4, CES b30, OWN b31; des1 buffer1 size [12:0]; des2 buffer1; des3 next.
  * CTRL dma_enable b5 + use_internal_dma b25, BMOD swr b0, fb b1, de b7,
  * DBADDR 0x88, IDSTS 0x8C (fbe b2, du b4, ces b5) (S:972-1151). */
 #define FUN_SDMMC_DBADDR FUN_SDMMC_REG(0x88)
 #define FUN_SDMMC_IDSTS FUN_SDMMC_REG(0x8c)
-#ifndef FUN_SDMMC_UNCACHED                /* a host model may map these itself */
-#define FUN_SDMMC_UNCACHED(p) ((volatile uint32_t *)((uintptr_t)(p) + 0x40000000u))
-#endif
-#ifndef FUN_SDMMC_FENCE
-#define FUN_SDMMC_FENCE() __asm__ volatile ("fence rw, rw" ::: "memory")
-#endif
 
 static inline int fun_sdmmc_dma_chunk_(fun_sdmmc *sd, uint32_t block, uint32_t count, int write)
 {
@@ -372,11 +444,13 @@ static inline int fun_sdmmc_dma_chunk_(fun_sdmmc *sd, uint32_t block, uint32_t c
     FUN_SDMMC_CTRL |= 6u;
     uint64_t t0 = sd->now(sd->clock_context);
     for (uint32_t polls = 0; FUN_SDMMC_CTRL & 6u; ++polls)
-        if (polls >= 8 && sd->now(sd->clock_context) - t0 > 10000u) return FUN_BLOCK_TIMEOUT;
+        if ((polls >= 8u && sd->now(sd->clock_context) - t0 > 10000u) || polls >= FUN_SDMMC_MAX_POLLS)
+            return FUN_BLOCK_TIMEOUT;
     FUN_SDMMC_BMOD = 1u;
     t0 = sd->now(sd->clock_context);
     for (uint32_t polls = 0; FUN_SDMMC_BMOD & 1u; ++polls)
-        if (polls >= 8 && sd->now(sd->clock_context) - t0 > 10000u) return FUN_BLOCK_TIMEOUT;
+        if ((polls >= 8u && sd->now(sd->clock_context) - t0 > 10000u) || polls >= FUN_SDMMC_MAX_POLLS)
+            return FUN_BLOCK_TIMEOUT;
     volatile uint32_t *d = FUN_SDMMC_UNCACHED(sd->dma_desc);
     d[1] = count * FUN_BLOCK_SIZE;
     d[2] = (uint32_t)(uintptr_t)sd->dma_bounce;
@@ -393,6 +467,7 @@ static inline int fun_sdmmc_dma_chunk_(fun_sdmmc *sd, uint32_t block, uint32_t c
                                fun_sdmmc_address_(sd, block),
                                FUN_SDMMC_R1 | FUN_SDMMC_CMD_DATA | (write ? FUN_SDMMC_CMD_WRITE : 0u) |
                                (count > 1u ? FUN_SDMMC_CMD_AUTO_STOP : 0u));
+    if (!r) r = fun_sdmmc_check_r1_(sd);
     uint32_t data_limit = write ? sd->limits.write_us : sd->limits.read_us;
     if (!r) r = fun_sdmmc_data_end_(sd, count > 1u, data_limit);
     if (!r) {
@@ -404,7 +479,7 @@ static inline int fun_sdmmc_dma_chunk_(fun_sdmmc *sd, uint32_t block, uint32_t c
             FUN_SDMMC_FENCE();
             if (!(d[0] & (1u << 31))) break;
             if (FUN_SDMMC_IDSTS & ((1u << 2) | (1u << 4) | (1u << 5))) break;
-            if (polls >= 8 && sd->now(sd->clock_context) - dt0 > data_limit) {
+            if ((polls >= 8u && sd->now(sd->clock_context) - dt0 > data_limit) || polls >= FUN_SDMMC_MAX_POLLS) {
                 ++sd->timeouts;
                 r = FUN_BLOCK_TIMEOUT;
                 break;
@@ -417,6 +492,18 @@ static inline int fun_sdmmc_dma_chunk_(fun_sdmmc *sd, uint32_t block, uint32_t c
     if (!r && write) r = fun_sdmmc_wait_ready_(sd, sd->limits.write_us);
     FUN_SDMMC_BMOD = 0;
     FUN_SDMMC_CTRL &= ~((1u << 5) | (1u << 25));
+    if (r) {
+        /* Reset FIFO and DMA after any data error or timeout so no stale burst remains active. */
+        FUN_SDMMC_CTRL |= 6u;
+        uint64_t rt0 = sd->now(sd->clock_context);
+        for (uint32_t polls = 0; FUN_SDMMC_CTRL & 6u; ++polls)
+            if ((polls >= 8u && sd->now(sd->clock_context) - rt0 > 10000u) || polls >= FUN_SDMMC_MAX_POLLS) break;
+        FUN_SDMMC_BMOD = 1u;
+        rt0 = sd->now(sd->clock_context);
+        for (uint32_t polls = 0; FUN_SDMMC_BMOD & 1u; ++polls)
+            if ((polls >= 8u && sd->now(sd->clock_context) - rt0 > 10000u) || polls >= FUN_SDMMC_MAX_POLLS) break;
+        FUN_SDMMC_BMOD = 0;
+    }
     return r;
 }
 

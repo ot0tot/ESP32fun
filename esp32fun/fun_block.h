@@ -95,7 +95,7 @@ static inline int fun_block_window_init(fun_block_device *out, fun_block_window 
     w->parent = parent; w->first = first; w->read_only = read_only ? 1u : 0u;
     out->context = w; out->block_count = count;
     out->read = fun_block_window_read_;
-    out->write = fun_block_window_write_;
+    out->write = (w->read_only || !parent->write) ? 0 : fun_block_window_write_;
     out->sync = fun_block_window_sync_;
     return FUN_BLOCK_OK;
 }
@@ -172,7 +172,9 @@ static inline int fun_block_ram_sync_(void *c) { ++((fun_block_ram *)c)->syncs; 
 
 static inline int fun_block_ram_init(fun_block_device *out, fun_block_ram *r, void *data, uint32_t blocks)
 {
-    if (!out || !r || !data || !blocks) return FUN_BLOCK_INVALID;
+    size_t max_blocks = SIZE_MAX / FUN_BLOCK_SIZE;
+    if (!out || !r || !data || !blocks || (size_t)blocks > max_blocks)
+        return FUN_BLOCK_INVALID;
     *r = (fun_block_ram){(uint8_t *)data, blocks, 0, 0, 0};
     out->context = r; out->block_count = blocks;
     out->read = fun_block_ram_read_; out->write = fun_block_ram_write_; out->sync = fun_block_ram_sync_;

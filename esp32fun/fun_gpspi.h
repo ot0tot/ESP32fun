@@ -39,7 +39,7 @@ extern "C" {
 #define FUN_GPSPI_USR (1u << 24)
 #define FUN_GPSPI_TRANS_DONE (1u << 12)
 #define FUN_GPSPI_MAX_BYTES 64u                  /* SPI_LL_CPU_MAX_BIT_LEN 512 (spi_ll.h:43) */
-#define FUN_GPSPI_POLLS 200000u                  /* bounded waits; a 64-byte burst at 39 kHz needs ~13 ms */
+#define FUN_GPSPI_UPDATE_US 1000u                /* clock-domain sync timeout in microseconds */
 
 typedef struct {
     unsigned clock, mosi, miso;
@@ -95,11 +95,27 @@ static inline int fun_gpspi_init(fun_gpspi *s, unsigned clock, unsigned mosi, un
     return 0;
 }
 
+static inline void fun_gpspi_timeout_reset_(fun_gpspi *s)
+{
+    FUN_REG(FUN_GPSPI_RESET) |= FUN_GPSPI_RESET_BIT;
+    FUN_REG(FUN_GPSPI_RESET) &= ~FUN_GPSPI_RESET_BIT;
+    s->ready = 0;
+    ++s->timeouts;
+}
+
 /* One full-duplex transfer of 1..64 bytes. tx may be 0 (sends 0xFF), rx may
- * be 0 (discards). Returns 0, or -1 when the completion poll times out. */
+ * be 0 (discards). Returns 0, or -1 when a cycle-based wait times out. */
 static inline int fun_gpspi_burst(fun_gpspi *s, const uint8_t *tx, uint8_t *rx, unsigned n)
 {
-    if (!s || !s->ready || !n || n > FUN_GPSPI_MAX_BYTES) return -1;
+    if (!s || !s->ready || !s->hz || !n || n > FUN_GPSPI_MAX_BYTES) return -1;
+    uint32_t mhz = fun_cpu_mhz();
+    if (!mhz) return -1;
+    uint64_t expected_us = ((uint64_t)n * 8u * 1000000u + s->hz - 1u) / s->hz;
+    uint64_t timeout_us = expected_us * 2u + FUN_GPSPI_UPDATE_US;
+    uint64_t max_us = (uint64_t)0x7fffffffu / mhz;
+    if (timeout_us > max_us) timeout_us = max_us;
+    uint32_t update_budget = (FUN_GPSPI_UPDATE_US > max_us ? (uint32_t)max_us : FUN_GPSPI_UPDATE_US) * mhz;
+    uint32_t transfer_budget = (uint32_t)timeout_us * mhz;
     FUN_GPSPI_INT_CLR = FUN_GPSPI_TRANS_DONE;
     FUN_GPSPI_MS_DLEN = n * 8u - 1u;
     for (unsigned w = 0; w < (n + 3u) / 4u; ++w) {
@@ -111,12 +127,21 @@ static inline int fun_gpspi_burst(fun_gpspi *s, const uint8_t *tx, uint8_t *rx, 
         FUN_GPSPI_W(w) = v;
     }
     FUN_GPSPI_CMD = FUN_GPSPI_UPDATE;                 /* spi_ll_apply_config, spi_ll.h:327-331 */
-    unsigned polls = FUN_GPSPI_POLLS;
-    while ((FUN_GPSPI_CMD & FUN_GPSPI_UPDATE) && --polls) {}
+    uint32_t start = fun_cycle_count();
+    while (FUN_GPSPI_CMD & FUN_GPSPI_UPDATE) {
+        if ((uint32_t)(fun_cycle_count() - start) >= update_budget) {
+            fun_gpspi_timeout_reset_(s);
+            return -1;
+        }
+    }
     FUN_GPSPI_CMD = FUN_GPSPI_USR;                    /* spi_ll_user_start, spi_ll.h:339-342 */
-    polls = FUN_GPSPI_POLLS;
-    while (!(FUN_GPSPI_INT_RAW & FUN_GPSPI_TRANS_DONE) && --polls) {}
-    if (!polls) { ++s->timeouts; return -1; }
+    start = fun_cycle_count();
+    while (!(FUN_GPSPI_INT_RAW & FUN_GPSPI_TRANS_DONE)) {
+        if ((uint32_t)(fun_cycle_count() - start) >= transfer_budget) {
+            fun_gpspi_timeout_reset_(s);
+            return -1;
+        }
+    }
     if (rx)
         for (unsigned w = 0; w < (n + 3u) / 4u; ++w) {
             uint32_t v = FUN_GPSPI_W(w);

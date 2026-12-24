@@ -69,6 +69,7 @@ int fun_fat_last_error(unsigned volume)
 DSTATUS disk_status(BYTE pdrv)
 {
     if (pdrv >= FF_VOLUMES || !fun_fat_devices_[pdrv]) return STA_NOINIT | STA_NODISK;
+    if (!fun_fat_devices_[pdrv]->block_count || !fun_fat_devices_[pdrv]->read) return STA_NOINIT;
     return fun_fat_devices_[pdrv]->write ? 0 : STA_PROTECT;
 }
 

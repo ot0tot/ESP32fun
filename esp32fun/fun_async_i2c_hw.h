@@ -40,7 +40,11 @@ typedef struct {
 static inline int fun_async_i2c_hw_start_(fun_async_op *op)
 {
     fun_async_i2c_hw *t = (fun_async_i2c_hw *)op->context;
-    if (!t || !t->bus || t->address > 127 || t->tx_length > 254 || t->rx_length > 255 ||
+    if (!t || !t->bus || !fun_pin_valid(t->bus->sda) || !fun_pin_valid(t->bus->scl) ||
+        t->bus->sda == t->bus->scl || (t->bus->hz != 100000u && t->bus->hz != 400000u) ||
+        !t->bus->timeout_us || !fun_cpu_mhz() ||
+        t->bus->timeout_us > 0x7fffffffu / fun_cpu_mhz() ||
+        t->address > 127 || t->tx_length > 254 || t->rx_length > 255 ||
         (t->tx_length && !t->tx) || (t->rx_length && !t->rx)) return FUN_I2C_INVALID;
     const fun_i2c_hw *bus = t->bus;
     t->running = 0;
@@ -89,6 +93,11 @@ static inline int fun_async_i2c_hw_poll_(fun_async_op *op)
     if (raw & FUN_BIT(10)) return FUN_I2C_NACK;
     if (raw & FUN_BIT(5)) return FUN_I2C_ARBITRATION;
     if (raw & FUN_BIT(8)) return FUN_I2C_TIMEOUT;
+    if (raw & FUN_BIT(2)) return FUN_I2C_FIFO_ERROR; /* RXFIFO_OVF */
+#ifdef ESP32FUN_ESP32C3
+    /* On classic ESP32 bit 6 is MASTER_TRAN_COMP, not an error. */
+    if (raw & FUN_BIT(6)) return FUN_I2C_FIFO_ERROR; /* MST_TXFIFO_UDF */
+#endif
     if (FUN_I2C_REG(0x58 + 4u * t->last) & FUN_BIT(31)) {
         if (t->received == t->rx_length && t->written == t->total) {
             t->running = 0;
