@@ -53,6 +53,17 @@ def check(manifest, root=ROOT, reference=None, idf=None, idf_c5=None, littlefs=N
                 if related.get('sha256_normalization')=='LF':original=original.replace(b'\r\n',b'\n')
                 if hashlib.sha256(original).hexdigest()!=related['upstream_sha256']:
                     raise ValueError('pinned secondary source changed: '+path)
+    for entry in manifest.get('sdr', {}).get('files', []):
+        path = entry['path']
+        if path in seen:
+            raise ValueError('duplicate attributed file: ' + path)
+        seen.add(path)
+        text = (root / path).read_text(encoding='utf-8')
+        for notice in entry['notices']:
+            if notice not in text:
+                raise ValueError('missing SDR source notice: ' + path)
+    if 'sdr' in manifest and not (root / 'licenses/GPL-3.0-only.txt').is_file():
+        raise ValueError('missing SDR capture license')
     for name in ['LICENSE', 'licenses/Apache-2.0.txt']:
         if not (root/name).is_file():
             raise ValueError('missing complete license: ' + name)

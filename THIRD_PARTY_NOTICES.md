@@ -6,6 +6,18 @@ Pinned paths, revisions, source hashes and required notices are recorded in
 are in [licenses/Apache-2.0.txt](licenses/Apache-2.0.txt); MIT terms are
 carried in the source headers and [LICENSE](LICENSE).
 
+## SDR
+
+The optional receive headers in `esp32fun/radio/sdr/` retain their original
+notices. `snapshot.h` adapts [ESPARGOS/esp-sdr](https://github.com/ESPARGOS/esp-sdr)
+through the classic ESP32, C3, S3 and C6 capture experiments. `c5_dma.h` adapts the
+[Twotoz/C5VRX](https://github.com/Twotoz/C5VRX) diagnostic routing and retains
+Espressif's Apache-2.0 divider notice. The receive adaptations and example
+carry [GPL-3.0-only](licenses/GPL-3.0-only.txt). The transmit example includes
+neither receiver adaptation. The TX control headers retain the Espressif
+Apache-2.0 notice. See the SDR section of [the manifest](docs/upstream-files.json)
+for source revisions and hashes of the intermediate ESP32fun files and RF references.
+
 ## Radio
 
 The [radio headers](esp32fun/radio/) include Espressif adaptations under

@@ -3907,5 +3907,88 @@
         }
       ]
     }
-  ]
+  ],
+  "sdr": {
+    "source_revision": "383f8601e0d6c1ec11fcb7f55088729bc3b0478d",
+    "files": [
+      {
+        "path": "esp32fun/radio/sdr/snapshot.h",
+        "license": "GPL-3.0-only",
+        "origins": [
+          "ESPARGOS/esp-sdr@e74f2a470972ec163c247f1fe88d32e08579242a",
+          "ESPARGOS/esp-sdr@ac627b0b7cb1b31da6e41e08ee38e9ae9e21863e"
+        ],
+        "input_sha256": {
+          "examples/rf_capture/src/capture.c": "087ef55b6acb3f9321df5c91121aa1beb190c711269cda945b21f374a2ff47bf",
+          "examples/sdr_rtl/src/main.rs": "cb4026ea8267faa21631b255c6c511eb5307634059d0795627d8d793ec163054",
+          "examples/sdr_rtl_c3/src/main.rs": "5b83e45c01653a42ba5989c71167d81bd925c794cd31362dfa5dc765455a476b"
+        },
+        "notices": [
+          "Original ESP32 RX-only backend for the ESP-SDR burst protocol.",
+          "/* ESP32-C3 burst SDR over native USB Serial/JTAG and UART0. */",
+          "SPDX-License-Identifier: GPL-3.0-only"
+        ]
+      },
+      {
+        "path": "esp32fun/radio/sdr/c5_dma.h",
+        "license": "GPL-3.0-only AND Apache-2.0",
+        "origins": [
+          "Twotoz/C5VRX@a165e19db47ebd49051217d7c968a1b8220c20fb",
+          "espressif/esp-idf C5 parlio_ll_rx_set_clock_div",
+          "esp32c5 PAC 0.4.0 and esp-hal 1.2.2 register facts"
+        ],
+        "input_sha256": {
+          "examples/rf_capture/src/c5_dma.c": "220d00f9a92b63240e7fb1bcfbe683c4dc50d98f4708f15e2aa14f8ab848246e",
+          "examples/rf_capture/src/c5_dma.rs": "4b5953bf671673ca77b4d183822f1df3a5b2b167bf8b9b3bad83f3b8964704be"
+        },
+        "notices": [
+          "SPDX-License-Identifier: GPL-3.0-only",
+          "SPDX-FileCopyrightText: 2023-2026 Espressif Systems (Shanghai) CO LTD",
+          "SPDX-License-Identifier: Apache-2.0"
+        ]
+      },
+      {
+        "path": "esp32fun/radio/sdr/c5_tx.h",
+        "license": "Apache-2.0",
+        "origins": [
+          "esp-wifi-sys-esp32c5 0.3.0 libphy.a reference, see docs/radio-sources.json"
+        ],
+        "input_sha256": {
+          "examples/rf_capture/src/c5_tx.c": "29f77ec4eb79b72a7db4ed61746b10f09ac5c2ce2893c81b9b7998b279ea88e4",
+          "examples/rf_capture/src/c5_tx_load.c": "35a61ea44e0161e5f27811bad5bf1631a30d1c40cdde732172fbd4e0998196f3"
+        },
+        "notices": [
+          "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+          "SPDX-License-Identifier: Apache-2.0"
+        ]
+      },
+      {
+        "path": "esp32fun/radio/sdr/tx_backend.h",
+        "license": "Apache-2.0",
+        "origins": [
+          "espressif/esp-idf v5.3.1 components/esp_phy/lib (register reference)",
+          "espressif/esp-rom-elfs 20240305 (register reference)",
+          "jochenhammes/esp32-sdr-trx@6de35a5138c8f6d7bf6af2b6c8dd0c99342e72f0 docs/research/IQ-TX-PHASE-A.md (S3 measurements only)"
+        ],
+        "input_sha256": {
+          "esp32/libphy.a": "cc9a7460d24dbaeafba1a984767b09299ce1177e694cb642e3277a7fedb6236d",
+          "esp32/librftest.a": "7e55e69f139f692687191f5c20bdbf08bf675851ae27e6baf95ea68bfc04bc20",
+          "esp32_rev0_rom.elf": "bef39889393de40d7ae8dcf1cfe0bba32435a96a0b6ec35839724a9fddd6049f",
+          "esp32c3/libphy.a": "75ef0f7d268fc7b74c9887631b329cadc44f8dd8a707211a5191f550a790969f",
+          "esp32c3/librftest.a": "557f18ad15559351d8c929a0586f92ace9f84494aeff1373d11f0c37b7193e75",
+          "esp32c3_rev0_rom.elf": "11d565922e0a405b477756de748a14046f86dfb40d997766252a04cb378f0694",
+          "esp32s3/libphy.a": "95560823fa3e3cc08858327fabf7146a10914485ff2e5ff2046de852241f9581",
+          "esp32s3/librftest.a": "c54d142239363adef6d7675b2ce7f7592696ed69c92f89e1628d119bfc0becad",
+          "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+          "esp32c6/libphy.a": "057f877aa851bf5996966734b7947d3da9bfef3db3ad33f0fd07e050e65e5849",
+          "esp32c6/librftest.a": "96faae2dbbc49c1a0dbb779609b9f5dd95bdff0289b8d408b595b85646ba6607",
+          "esp32c6_rev0_rom.elf": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551"
+        },
+        "notices": [
+          "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+          "SPDX-License-Identifier: Apache-2.0"
+        ]
+      }
+    ]
+  }
 }

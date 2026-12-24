@@ -162,18 +162,20 @@ def input_hashes(chip, project, sources, dependencies=None, root=ROOT):
     return inputs
 
 
-def build_identity(chip, config, inputs, linker, flash_size, ram_boot, compiler,memory_profile='direct'):
+def build_identity(chip, config, inputs, linker, flash_size, ram_boot, compiler, memory_profile='direct', sdr=False):
     version = subprocess.check_output([str(compiler), '--version'], text=True).splitlines()[0]
     record = dict(chip=chip, features=config['enabled'], defines=config['defines'],
                   sources=inputs, linker_sha256=sha256(linker), flash_size=flash_size,
-                  ram_boot=ram_boot, compiler_version=version,memory_profile=memory_profile)
+                  ram_boot=ram_boot, compiler_version=version, memory_profile=memory_profile)
     if config.get('lto'):
         record['lto'] = True
+    if sdr:
+        record['sdr'] = True
     return 'runtime-' + hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()[:20]
 
 
 def write_manifest(out, chip, compiler, project, config, sources, defines, expected_inputs, identity,
-                   ram_boot=False, memory_profile='direct', depfiles=None):
+                   ram_boot=False, memory_profile='direct', depfiles=None, sdr=False):
     out = Path(out)
     actual_deps = collect_depfiles(depfiles, project) if depfiles is not None else None
     if input_hashes(chip, project, sources, actual_deps) != expected_inputs:
@@ -183,8 +185,8 @@ def write_manifest(out, chip, compiler, project, config, sources, defines, expec
     map_text = (out / 'firmware.map').read_text(encoding='utf-8')
     if re.search(r'\blib(?:phy|pp|net80211|btdm_app|ble_app|btbb|coexist)\.a\b', map_text, re.I):
         raise ValueError('Vendor radio archive linked into standalone runtime image')
-    image = validate_image(out / 'firmware.bin', chip,memory_profile,ram_boot)
-    target = memory_target(chip,ram_boot,memory_profile)
+    image = validate_image(out / 'firmware.bin', chip, memory_profile, ram_boot, sdr=sdr)
+    target = memory_target(chip, ram_boot, memory_profile, sdr=sdr)
     record = dict(schema_version=1, chip=chip, architecture=target['architecture'], build_id=identity,
                   link_time_optimization=bool(config.get('lto')),
                   features=config['enabled'], defines=list(defines),
@@ -199,5 +201,7 @@ def write_manifest(out, chip, compiler, project, config, sources, defines, expec
                   source_hash_format='sha256-lf', source_sha256=expected_inputs,
                   artifacts_sha256={name: sha256(out / name) for name in
                       ('firmware.bin', 'firmware.elf', 'firmware.map', 'target.ld', 'compile_commands.json')})
+    if sdr:
+        record['sdr'] = True
     (out / 'manifest.json').write_text(json.dumps(record, indent=2) + '\n', encoding='utf-8')
     return record

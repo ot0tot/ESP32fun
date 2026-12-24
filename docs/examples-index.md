@@ -1,6 +1,6 @@
 # ESP32 examples
 
-56 projects and 343 project/chip build combinations.
+58 projects and 353 project/chip build combinations.
 
 Build targets describe the current implementation. Board tests are listed
 separately in [validation notes](validation.md); an untested board is not
@@ -50,6 +50,8 @@ an unsupported board. See [wiring](examples.md) before connecting hardware.
 | [random_numbers](../examples/random_numbers/) | esp32, esp32s2, esp32s3, esp32c2, esp32c3, esp32c6, esp32h2, esp32p4, esp32c5 | Deterministic strength-2 LFSR and known sequence; not an entropy source. |
 | [rmt_dma_capture](../examples/rmt_dma_capture/) | esp32s3 | RMT channel7/GDMA captures finite pulse-duration blocks at 1 us resolution. |
 | [rmt_dma_pwm_input](../examples/rmt_dma_pwm_input/) | esp32s3 | RMT/GDMA PWM frequency and duty capture; GPIO4 test output wired to GPIO5 input. |
+| [sdr_rx](../examples/sdr_rx/) | esp32, esp32c3, esp32s3, esp32c6, esp32c5 | Receive a bounded raw IQ snapshot using modem SRAM or C5 PARLIO DMA (pad drive disabled by default). |
+| [sdr_tx](../examples/sdr_tx/) | esp32, esp32c3, esp32s3, esp32c6, esp32c5 | CW, offset tones and IQ playback. RF output disabled by default. |
 | [self_modify_code](../examples/self_modify_code/) | esp32c2, esp32c3, esp32c6, esp32h2, esp32p4, esp32c5 | RISC-V CSR instruction changed via SRAM data alias then fence.i; restored afterward. Xtensa has no matching instruction. |
 | [spi_24L01_rx](../examples/spi_24L01_rx/) | esp32, esp32s2, esp32s3, esp32c2, esp32c3, esp32c6, esp32h2, esp32p4, esp32c5 | nRF24L01 pipe-zero fixed 4-byte counter packets, channel 76, auto-ACK, 1 Mbps; software SPI. |
 | [spi_24L01_tx](../examples/spi_24L01_tx/) | esp32, esp32s2, esp32s3, esp32c2, esp32c3, esp32c6, esp32h2, esp32p4, esp32c5 | nRF24L01 pipe-zero fixed 4-byte counter packets, channel 76, auto-ACK, 1 Mbps; software SPI. |

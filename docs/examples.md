@@ -4,6 +4,12 @@ Select a declared chip, check the board schematic and use 3.3 V logic.
 Build targets describe the available implementation. [Validation notes](validation.md)
 list tested boards and scenarios; missing board tests do not exclude a chip.
 
+## SDR examples
+
+Read the [SDR setup](sdr.md) before enabling either example. C5 IQ capture
+drives GPIO1, 0, 25, 7, 23, 24, 8 and 9. Leave all eight disconnected.
+UART0 on GPIO11 and GPIO12 stays available. RF output in `sdr_tx` is disabled by default on all targets.
+
 ## Common pin defaults
 
 `esp32fun/fun_board.h` centralizes bus defaults. All devices use common ground and ESP32-compatible 3.3 V signal levels. ESP32 pins are not 5 V tolerant; a 5 V MAX7219 or 74HC595 module can require level translation. Check each module's supply and logic specifications.

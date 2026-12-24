@@ -63,7 +63,7 @@ constructors. The ROM console is not a full C library.
 ## Chips and driver support
 
 The nine build profiles are ESP32, S2, S3, C2, C3, C5, C6, H2 and P4. There
-are 56 example projects and 343 project/chip combinations.
+are 58 example projects and 353 project/chip combinations.
 
 The [example index](docs/examples-index.md) lists the included projects and
 current build targets. Use the [driver table](docs/capabilities.md) for implemented
@@ -77,6 +77,7 @@ analog accuracy or external devices.
 ## Documentation
 
 - [Documentation](docs/index.md)
+- [Experimental IQ capture and playback](docs/sdr.md)
 - [Wi-Fi, ESP-NOW, BLE and CSI libraries](docs/radio.md)
 - [Driver behavior and limits](docs/drivers.md)
 - [Design](docs/design.md), [limits](docs/limits.md) and [development](docs/development.md)

@@ -85,7 +85,11 @@ def build(args, project):
         entry = metadata.get(project.relative_to(ROOT).as_posix(), {})
         requested += entry.get('features', [])
         requested += entry.get('features_by_chip', {}).get(args.chip, [])
-    config = resolve_features(args.chip, requested, args.define)
+    sdr = getattr(args, 'sdr', False) or entry.get('sdr', False)
+    defines = list(args.define)
+    if sdr and not any(d.partition('=')[0] == 'FUN_SDR_RESERVED' for d in defines):
+        defines.append('FUN_SDR_RESERVED=1')
+    config = resolve_features(args.chip, requested, defines)
     lto = getattr(args, 'lto', False) or entry.get('lto', False)
     if lto:
         config['lto'] = True
@@ -93,7 +97,7 @@ def build(args, project):
     if not sources:
         raise RuntimeError(f"No C or assembly sources in {project}")
     memory_profile=getattr(args,'memory_profile',None) or entry.get('memory_profile_by_chip', {}).get(args.chip, entry.get('memory_profile','direct'))
-    target=memory_target(args.chip,getattr(args,'ram_image',False),memory_profile)
+    target = memory_target(args.chip, getattr(args, 'ram_image', False), memory_profile, sdr=sdr)
     compiler = find_compiler(args.cc, args.chip)
     python = find_python()
     out = output_directory(project, args.chip)
@@ -101,7 +105,7 @@ def build(args, project):
     # A failed rebuild must never leave a previous image/manifest looking current.
     for name in ('manifest.json', 'firmware.bin', 'firmware.elf'):
         (out / name).unlink(missing_ok=True)
-    (out / "target.ld").write_text(linker_script(args.chip,ram_boot=getattr(args,'ram_image',False),memory_profile=memory_profile),encoding="utf-8")
+    (out / "target.ld").write_text(linker_script(args.chip, ram_boot=getattr(args, 'ram_image', False), memory_profile=memory_profile, sdr=sdr), encoding="utf-8")
     arch_flags = (["-mlongcalls", "-mtext-section-literals"] if target["architecture"] == "xtensa"
                   else ["-march=rv32imc_zicsr_zifencei", "-mabi=ilp32", "-msmall-data-limit=0"])
     flags = [*arch_flags, "-Os", "-g3",
@@ -119,8 +123,8 @@ def build(args, project):
     all_sources = [RUNTIME / startup, RUNTIME / "esp32fun.c"] + [RUNTIME / name for name in config['sources']] + sources
     discovered = discover_dependencies(compiler, flags, all_sources, project)
     expected_inputs = input_hashes(args.chip, project, all_sources, discovered)
-    identity = build_identity(args.chip, config, expected_inputs, out/'target.ld',
-                              args.flash_size, getattr(args,'ram_image',False), compiler,memory_profile)
+    identity = build_identity(args.chip, config, expected_inputs, out / 'target.ld',
+                              args.flash_size, getattr(args, 'ram_image', False), compiler, memory_profile, sdr=sdr)
     flags += ['-DFUN_BUILD_ID="'+identity+'"']
     for index, source in enumerate(all_sources):
         obj = out / f"{index}_{source.name}.o"
@@ -151,7 +155,7 @@ def build(args, project):
     run([sibling_tool(compiler, "size"), elf])
     write_manifest(out, args.chip, compiler, project, config, all_sources,
                    config['defines'], expected_inputs, identity,
-                   getattr(args, 'ram_image', False), memory_profile, depfiles=depfiles)
+                   getattr(args, 'ram_image', False), memory_profile, depfiles=depfiles, sdr=sdr)
     if memory_profile=='boot-app':print(f"Application signing input: {out/'firmware.bin'} (not a direct-ROM flash image)")
     else:print(f"ROM boot image: {out / 'firmware.bin'} (flash at {target['flash_offset']:#x})")
 
@@ -171,6 +175,7 @@ def main(argv=None):
     parser.add_argument("--cc", help="path to the selected ESP GCC compiler")
     parser.add_argument("-D", "--define", action="append", default=[], help="C macro, e.g. LED_PIN=4")
     parser.add_argument('--feature', action='append', default=[], help='Optional runtime service; repeatable, e.g. --feature scheduler')
+    parser.add_argument('--sdr', action='store_true', help='Reserve modem banks for raw SDR (automatic for SDR examples)')
     parser.add_argument('--ram-image', action='store_true', help='Reserve ROM-download workspace (S3); automatic for the ram command')
     parser.add_argument('--lto', action='store_true', help='Enable link-time optimization (also selectable by project metadata)')
     parser.add_argument('--memory-profile',choices=['direct','runtime','rtos','boot-selector','boot-app'],default=None,
@@ -201,6 +206,7 @@ def main(argv=None):
     except ValueError:
         name = None
     args.memory_profile = args.memory_profile or metadata.get(name,{}).get('memory_profile_by_chip', {}).get(args.chip, metadata.get(name,{}).get('memory_profile','direct'))
+    args.sdr = args.sdr or metadata.get(name, {}).get("sdr", False)
     if args.memory_profile=='boot-app' and args.command in ('flash','ram'):
         parser.error('boot-app is a signing input; direct ROM flash/RAM installation is forbidden')
     if name in metadata and args.chip not in metadata[name]["chips"]:
