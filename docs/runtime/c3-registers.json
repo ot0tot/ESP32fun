@@ -1,0 +1,23 @@
+{
+  "sdk_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+  "normalization": "LF",
+  "files": {
+    "components/soc/esp32c3/include/soc/reg_base.h": "f20cd6bef30cd530349b238c923674e073cd4132811ddd764106fbd2bf7f6906",
+    "components/soc/esp32c3/include/soc/interrupt_core0_reg.h": "00509f52b5d6bcb7a634086feeab62fe0cfa6c240050586bc40e92549aaff16d",
+    "components/soc/esp32c3/include/soc/interrupts.h": "9499c729608971f7c821623a6b251624001e90350c062636b682c95241271e70",
+    "components/soc/esp32c3/include/soc/timer_group_reg.h": "b69fedc31cdbddf5a56989dc8698efdeedf80fe6d888e903d9ddda9349cf87a4",
+    "components/soc/esp32c3/include/soc/system_reg.h": "994810ba790b22212481f6d3c16eb756b02e8a48146344a857d61886f45e37d1",
+    "components/riscv/vectors_intc.S": "d260e3200e38db030267234025e01c4dfb51094eceb921ca8d7cef5f3df6007e",
+    "components/hal/include/hal/interrupt_intc_ll.h": "7224cde8e1e14bed6edfe3afea64234df1cc67f319de00f012acac4ce5c79570",
+    "components/riscv/include/esp_private/interrupt_intc.h": "6218ccf135079b79672c1590213a15caadb312373e46aa4f46a0cbaff729e14f",
+    "components/esp_hw_support/port/esp32c3/esp_cpu_intr.c": "02a3bc93831c2a01f19d67601665cc2239bbecf63617ff0671a04dc31768a2c3"
+  },
+  "license": "Apache-2.0",
+  "sources": {
+    "gpio": 16,
+    "timer0": 32,
+    "software0": 50,
+    "software1": 51,
+    "count": 62
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "sdk_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+  "sources": [
+    {
+      "upstream": "components/soc/esp32/include/soc/reg_base.h",
+      "upstream_sha256": "ae2fca720aed27ba11b2ed95e687e0f652da1067d9597afe62f09e6514fc9353",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32/include/soc/dport_reg.h",
+      "upstream_sha256": "bb2d1ac829d3878086c0f5bb0cb9c9dc5310b637d505f3eade29ef64d99756b6",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2015-2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32/include/soc/interrupts.h",
+      "upstream_sha256": "427a6d151e7d556475f5fc009ba321aa42547c2fa1b55c1229a3cfdd035dd686",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2018-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/esp_rom/esp32/ld/esp32.rom.ld",
+      "upstream_sha256": "22c5c6ea44d93d7c8f3789d69d860465e714f1b4c06028aaa18518a7f04a40b0",
+      "sha256_normalization": "LF",
+      "original_header": "/*\nESP32 ROM address table\nGenerated for ROM with MD5sum:\nab8282ae908fe9e7a63fb2a4ac2df013  ../../rom_image/prorom.elf\n*/"
+    },
+    {
+      "upstream": "components/esp_hw_support/port/esp32/esp_cpu_intr.c",
+      "upstream_sha256": "b5f56851d2e918ff21ad2403e0d7fef18f4bcceb841b405b81a6bf853b3df83b",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/xtensa/esp32/include/xtensa/config/core-isa.h",
+      "upstream_sha256": "8171435d7244c032535b495bd4e8dfb592f492275519d5657e5fa5a05fd613db",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * xtensa/config/core-isa.h -- HAL definitions that are dependent on Xtensa\n *\t\t\t\tprocessor CORE configuration\n *\n *  See <xtensa/config/core.h>, which includes this file, for more details.\n */"
+    },
+    {
+      "upstream": "components/xtensa/esp32/include/xtensa/config/tie.h",
+      "upstream_sha256": "f4c0de475ed66058299820b28516a6f915cdc2315fd3f92a527c3f1bd8c9f1d6",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * tie.h -- compile-time HAL definitions dependent on CORE & TIE configuration\n *\n *  NOTE:  This header file is not meant to be included directly.\n */"
+    },
+    {
+      "upstream": "components/soc/esp32s2/include/soc/reg_base.h",
+      "upstream_sha256": "f57ed24632dec8e90546479da75741ccfab90d7df5b8843bf6cd0569d91fd2bf",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2021-2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32s2/include/soc/interrupt_reg.h",
+      "upstream_sha256": "1886f176770a4d4ef53e0daea8821134d527ad5f979ffdf7f2d09c9fd66d480f",
+      "sha256_normalization": "LF",
+      "original_header": "// Copyright 2017-2018 Espressif Systems (Shanghai) PTE LTD\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License."
+    },
+    {
+      "upstream": "components/soc/esp32s2/include/soc/interrupts.h",
+      "upstream_sha256": "bbfcdcf5ff0360d0b756144f1662b37a9fc4e0aff76b9501240718389e7895dd",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2018-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32s2/include/soc/system_reg.h",
+      "upstream_sha256": "2a64568c2ab9d3a8738dfce1e130b39fe5d219f7040e21295bd4307d160a89b7",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2017-2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/esp_rom/esp32s2/ld/esp32s2.rom.ld",
+      "upstream_sha256": "da3a0e0d3f91160ca257b7b80ddbb1618e48a0f4b7a55f46750db7a1fde4ec69",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * ESP32-S2 ROM address table (except symbols from libgcc and libc)\n * Generated for ROM with MD5sum: 0a2c7ec5109c17884606d23b47045796\n *\n * These are all weak symbols that could be overwritten in ESP-IDF.\n */"
+    },
+    {
+      "upstream": "components/esp_hw_support/port/esp32s2/esp_cpu_intr.c",
+      "upstream_sha256": "817b5b35d2428f3a9bac135bd8e9c3434795293bd4b425e7ccb03e45bed1c0fc",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/xtensa/esp32s2/include/xtensa/config/core-isa.h",
+      "upstream_sha256": "4668ebfb2f51b21b3fc3dae0d93fbe3392028b52fe4c630eced8a47bdafff201",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * xtensa/config/core-isa.h -- HAL definitions that are dependent on Xtensa\n *\t\t\t\tprocessor CORE configuration\n *\n *  See <xtensa/config/core.h>, which includes this file, for more details.\n */"
+    },
+    {
+      "upstream": "components/xtensa/esp32s2/include/xtensa/config/tie.h",
+      "upstream_sha256": "27fd2edcb1879d38e6b5a7869c8cb7917b28bb25361e4cd057df99a8977debe5",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * tie.h -- compile-time HAL definitions dependent on CORE & TIE configuration\n *\n *  NOTE:  This header file is not meant to be included directly.\n */"
+    },
+    {
+      "upstream": "components/soc/esp32/dport_access.c",
+      "upstream_sha256": "d23d29741976a0ff903b1d2ca3737686c3e057e18c52c58159ada7ba30a0166b",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2010-2021 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32/include/soc/dport_access.h",
+      "upstream_sha256": "35cd04dd7004eba8f026fefbd43ec0d0ac914f75cbe97595f964aaabf7bf91b8",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2010-2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    }
+  ],
+  "targets": {
+    "esp32": {
+      "irq": {
+        "MATRIX": 1072693508,
+        "SOURCES": 69,
+        "DISABLED_LINE": 16,
+        "SOURCE_STATUS": 1072693484,
+        "GPIO_SOURCE": 22,
+        "TIMER_SOURCE": 14,
+        "SOFTWARE0_SOURCE": 24,
+        "SOFTWARE1_SOURCE": 25,
+        "SOFTWARE0": 1072693468,
+        "SOFTWARE1": 1072693472,
+        "OTHER_CORE_CLOCK": 1072693296,
+        "ROM_VECTORS": 1073741824,
+        "ROM_TABLE": 1073612376,
+        "ROM_ENABLED": 1073612368,
+        "ROM_VPRI_ENABLED": 1073612372,
+        "ROM_SET_HANDLER": 1073790772,
+        "ROM_OFF": 1073790892,
+        "ROM_ON": 1073790856,
+        "LEVEL1_MASK": 407359,
+        "LEVEL2_MASK": 3670016,
+        "LEVEL3_MASK": 146800640,
+        "EDGE_MASK": 4195328
+      },
+      "rom_elf": {
+        "file": "esp32_rev0_rom.elf",
+        "sha256": "bef39889393de40d7ae8dcf1cfe0bba32435a96a0b6ec35839724a9fddd6049f",
+        "release": "20240305",
+        "upstream": "https://github.com/espressif/esp-rom-elfs/releases/tag/20240305"
+      },
+      "callback_table": "8-byte descending entries: handler +0, argument +4, indexed 31-line; verified against registration disassembly",
+      "second_core_guard": "With local interrupts already masked, pre-read APB 0x3ff40078 immediately before reading DPORT 0x3ff00030. Refuse bit 0 set; caller must keep core 1 clock-gated throughout ownership."
+    },
+    "esp32s2": {
+      "irq": {
+        "MATRIX": 1061953536,
+        "SOURCES": 95,
+        "DISABLED_LINE": 16,
+        "SOURCE_STATUS": 1061953916,
+        "GPIO_SOURCE": 23,
+        "TIMER_SOURCE": 15,
+        "SOFTWARE0_SOURCE": 28,
+        "SOFTWARE1_SOURCE": 29,
+        "SOFTWARE0": 1061945432,
+        "SOFTWARE1": 1061945436,
+        "CLOCK": 1061953928,
+        "ROM_VECTORS": 1073741824,
+        "ROM_TABLE": 1073737096,
+        "ROM_ENABLED": 1073737088,
+        "ROM_VPRI_ENABLED": 1073737092,
+        "ROM_SET_HANDLER": 1073849156,
+        "ROM_OFF": 1073849312,
+        "ROM_ON": 1073849276,
+        "LEVEL1_MASK": 407359,
+        "LEVEL2_MASK": 3670016,
+        "LEVEL3_MASK": 146800640,
+        "EDGE_MASK": 4195328
+      },
+      "rom_elf": {
+        "file": "esp32s2_rev0_rom.elf",
+        "sha256": "cabae5c901fe816aea5e74fbb621ad6479ad1b399d6e7212295191559654572d",
+        "release": "20240305",
+        "upstream": "https://github.com/espressif/esp-rom-elfs/releases/tag/20240305"
+      },
+      "callback_table": "8-byte descending entries: handler +0, argument +4, indexed 31-line; verified against registration disassembly"
+    }
+  }
+}

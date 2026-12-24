@@ -100,8 +100,9 @@ The serial monitor runs at 115200 baud. Do not guess a port or flash offset.
 ## Firmware changes
 
 - Read [docs/design.md](docs/design.md) and [docs/limits.md](docs/limits.md)
-  before changing startup, clocks, memory or shared drivers. The current public
-  runtime has no heap, scheduler, interrupt dispatcher or second-core startup.
+  before changing startup, clocks, memory or shared drivers. The default build has no heap or scheduler.
+  Read [runtime services](docs/runtime.md) before enabling interrupts,
+  scheduling, storage or a secondary core.
   C++ uses a restricted freestanding runtime; do not assume exceptions, RTTI,
   threads or the full standard library.
 - Check each chip's registers, clocks, ROM bindings and DMA routing. Sharing

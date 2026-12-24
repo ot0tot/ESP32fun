@@ -1,0 +1,67 @@
+{
+  "sdk_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+  "sources": [
+    {
+      "upstream": "components/soc/esp32p4/include/soc/cache_reg.h",
+      "upstream_sha256": "4916699a421427fcd544bafa4cf19c358f9acae1a134b4914767c0ac78e8583e",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2023 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32p4/include/soc/ext_mem_defs.h",
+      "upstream_sha256": "7694816d8f2c21c1bcd3e28cdf1a42ad0bc0d2df55f1cb3bb60305d79a9096b8",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32p4/include/soc/soc.h",
+      "upstream_sha256": "ee553aae8a370c46291c285370c93a9a4c0bc5999675d7295aec2510bf043bab",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32p4/include/soc/reg_base.h",
+      "upstream_sha256": "34233fffc1aae18dc00ab78d2c96b53cb1ce85b8ab3a3766e4a53b860dec79f6",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32p4/include/soc/hp_sys_clkrst_reg.h",
+      "upstream_sha256": "7ed2b000f4a757ac4016020165cc9370195db8ebab34121d6fb42b9b9dfe0572",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2023-2024 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/esp_rom/include/esp32p4/rom/cache.h",
+      "upstream_sha256": "658fefe039a218e8defba3d2db4efa28733684efbc7c687144fbddce0edcd808",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2023-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/esp_mm/esp_cache.c",
+      "upstream_sha256": "45a89af36627a169b5a278cbbe22df2dcc381624e8371b3966ca4160d8c442a3",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2023-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    }
+  ],
+  "constants": {
+    "CTRL": 1072758936,
+    "MAP": 1072758940,
+    "ADDR": 1072758944,
+    "SIZE": 1072758948,
+    "LOCK": 1072758920,
+    "OPS": 15,
+    "DONE": 16,
+    "WRITEBACK": 4,
+    "INVALIDATE": 1,
+    "DATA_MAP": 16,
+    "INST_MAP": 1,
+    "BEGIN": 1341128704,
+    "END": 1341915136,
+    "ALIGN": 128,
+    "CORE1_CLK": 1343119380,
+    "CORE1_MASK": 16,
+    "UNCACHED": 1073741824
+  },
+  "external_reference": "https://github.com/espressif/esp-emulator/releases/tag/v0.51.0"
+}

@@ -1,0 +1,230 @@
+{
+  "sdk_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+  "sources": [
+    {
+      "upstream": "components/soc/esp32c2/include/soc/spi_mem_reg.h",
+      "upstream_sha256": "7748aadf1fc9e70bc1df1bf758e98d2c2b8966b31835f34a0c0c54c71442330b",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2017-2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c2/include/soc/reg_base.h",
+      "upstream_sha256": "d64c1674b221aeb35356934f67298f380eba3725f7eec44e916ca51e9ba5ca9a",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2021-2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c2/include/soc/extmem_reg.h",
+      "upstream_sha256": "7c5a402ebc0cb2b76cc9fdc526cd618f9c44ab8ae6b00ba7ce465c5da8d5a4ad",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2021-2022 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c2/include/soc/efuse_reg.h",
+      "upstream_sha256": "ca4b4e351d6ea424623140f5cec2795df4fa17d98b5e4ddc7e66324c9852fdc3",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2023 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c2/include/soc/soc.h",
+      "upstream_sha256": "71e86ff09fb7c837da55d62ac8900e90c1e5a5e1ff45aa3c6d9e58a8cb194bf6",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2020-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c6/include/soc/spi_mem_reg.h",
+      "upstream_sha256": "170fc3bc7315908c3ac7246d5e8566b0487969575c16134847317255d5f9078a",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c6/include/soc/reg_base.h",
+      "upstream_sha256": "66d8fd4956664338aea81be14def9508b9fb4ee0ef33f5a85685934ddbe2f3fb",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c6/include/soc/extmem_reg.h",
+      "upstream_sha256": "67d4c39622639933a0acf033f62c5ab8dd7902b75980daca91a044d235f33d29",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2023 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c6/include/soc/efuse_reg.h",
+      "upstream_sha256": "10468104e9320f062bbc910d13a4da1380a5e1e0ce704c142c768df2f4230a24",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2024 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c6/include/soc/soc.h",
+      "upstream_sha256": "f26de3146b7e44df7a7ea9de7182aa90705f4faf5dca04d60337cc8e46c15323",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32h2/include/soc/spi_mem_reg.h",
+      "upstream_sha256": "1fd70ce13311430b6f296107192ed810006d1522ce46e0d173096c9e874aaccb",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32h2/include/soc/reg_base.h",
+      "upstream_sha256": "96f0a62151b1c0dec6db297d27caff99f0a7e7185fe54fe8e1a2e96ada06a74f",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32h2/include/soc/extmem_reg.h",
+      "upstream_sha256": "bc48dae684026a2fa792d9c7daa81419924260fa767b05f067b686952b4ae045",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32h2/include/soc/efuse_reg.h",
+      "upstream_sha256": "d936950a9e5aaaf7f8eaef106f6ecd870cd7b78b85510d65ab042ec8c6d52b09",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2024 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32h2/include/soc/soc.h",
+      "upstream_sha256": "04f745f3a24ae72bc28dadbcd6ba572e2772a311fb778ef114d05591368ca2c6",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2020-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    }
+  ],
+  "targets": {
+    "esp32c2": {
+      "constants": {
+        "SPI1": 1610620928,
+        "SPI0": 1610625024,
+        "EFUSE_CRYPT": 1610647600,
+        "EFUSE_SECURE": 1610647600,
+        "CRYPT_MASK": 896,
+        "SECURE_MASK": 2097152,
+        "CODE_BEGIN": 1077395456,
+        "CODE_END": 1077673984,
+        "RAM_BEGIN": 1070422896,
+        "RAM_END": 1070451568,
+        "CMD": 0,
+        "ADDR": 4,
+        "CTRL": 8,
+        "CLOCK": 20,
+        "USER": 24,
+        "USER1": 28,
+        "USER2": 32,
+        "MOSI": 36,
+        "MISO": 40,
+        "MISC": 52,
+        "DATA": 88,
+        "USR": 262144,
+        "PE": 131072,
+        "USER_COMMAND": 2147483648,
+        "USER_ADDRESS": 1073741824,
+        "USER_DUMMY": 536870912,
+        "USER_MISO": 268435456,
+        "USER_MOSI": 134217728,
+        "ICACHE": 1611415552
+      },
+      "security_fields": {
+        "crypt_register": "EFUSE_RD_REPEAT_DATA0_REG",
+        "secure_register": "EFUSE_RD_REPEAT_DATA0_REG"
+      },
+      "cache_policy": "Refuse enabled I-cache",
+      "hardware_validated": false
+    },
+    "esp32c6": {
+      "constants": {
+        "SPI1": 1610625024,
+        "SPI0": 1610620928,
+        "EFUSE_CRYPT": 1611335732,
+        "EFUSE_SECURE": 1611335736,
+        "CRYPT_MASK": 1835008,
+        "SECURE_MASK": 1048576,
+        "CODE_BEGIN": 1082130432,
+        "CODE_END": 1082654720,
+        "RAM_BEGIN": 1082611216,
+        "RAM_END": 1082639888,
+        "CMD": 0,
+        "ADDR": 4,
+        "CTRL": 8,
+        "CLOCK": 20,
+        "USER": 24,
+        "USER1": 28,
+        "USER2": 32,
+        "MOSI": 36,
+        "MISO": 40,
+        "MISC": 52,
+        "DATA": 88,
+        "USR": 262144,
+        "PE": 131072,
+        "USER_COMMAND": 2147483648,
+        "USER_ADDRESS": 1073741824,
+        "USER_DUMMY": 536870912,
+        "USER_MISO": 268435456,
+        "USER_MOSI": 134217728,
+        "CACHE_BUS": 1611431940,
+        "CACHE_PRELOAD": 1611432152,
+        "CACHE_AUTOLOAD": 1611432244,
+        "CACHE_BUS_MASK": 3,
+        "DDR": 1610625236,
+        "REQUIRE_MASKED_MAIN": 1
+      },
+      "security_fields": {
+        "crypt_register": "EFUSE_RD_REPEAT_DATA1_REG",
+        "secure_register": "EFUSE_RD_REPEAT_DATA2_REG"
+      },
+      "cache_policy": "Refuse preload/autoload; isolate both external cache buses; restore only after sync",
+      "hardware_validated": false
+    },
+    "esp32h2": {
+      "constants": {
+        "SPI1": 1610625024,
+        "SPI0": 1610620928,
+        "EFUSE_CRYPT": 1611335732,
+        "EFUSE_SECURE": 1611335736,
+        "CRYPT_MASK": 1835008,
+        "SECURE_MASK": 1048576,
+        "CODE_BEGIN": 1082130432,
+        "CODE_END": 1082458112,
+        "RAM_BEGIN": 1082417104,
+        "RAM_END": 1082445776,
+        "CMD": 0,
+        "ADDR": 4,
+        "CTRL": 8,
+        "CLOCK": 20,
+        "USER": 24,
+        "USER1": 28,
+        "USER2": 32,
+        "MOSI": 36,
+        "MISO": 40,
+        "MISC": 52,
+        "DATA": 88,
+        "USR": 262144,
+        "PE": 131072,
+        "USER_COMMAND": 2147483648,
+        "USER_ADDRESS": 1073741824,
+        "USER_DUMMY": 536870912,
+        "USER_MISO": 268435456,
+        "USER_MOSI": 134217728,
+        "CACHE_BUS": 1611431940,
+        "CACHE_PRELOAD": 1611432152,
+        "CACHE_AUTOLOAD": 1611432244,
+        "CACHE_BUS_MASK": 3,
+        "DDR": 1610625236,
+        "REQUIRE_MASKED_MAIN": 1
+      },
+      "security_fields": {
+        "crypt_register": "EFUSE_RD_REPEAT_DATA1_REG",
+        "secure_register": "EFUSE_RD_REPEAT_DATA2_REG"
+      },
+      "cache_policy": "Refuse preload/autoload; isolate both external cache buses; restore only after sync",
+      "hardware_validated": false
+    }
+  },
+  "constraints": [
+    "No status-register writes, secure boot, encryption, DDR, cache automation or concurrent radio/DMA/ROM clients",
+    "C6/H2 require globally masked main until their interrupt ports are implemented",
+    "Direct buffer bounds follow current profiles; boot/update uses actual linked data/stack bounds",
+    "SPI1 and cache bus ownership remain held after timeout until successful sync and close"
+  ]
+}

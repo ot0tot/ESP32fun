@@ -1,0 +1,66 @@
+{
+  "sdk_commit": "880a203ae603d08a94d06aa01e0d6761958e5e9e",
+  "sdk_version": "v5.5.6",
+  "sources": [
+    {
+      "upstream": "components/soc/esp32c5/register/soc/spi1_mem_reg.h",
+      "upstream_sha256": "528795b7b037ed023f49001eac73af89ecf61f2a498081fc95c440f10fecd05f",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2024-2025 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c5/register/soc/spi_mem_c_reg.h",
+      "upstream_sha256": "bf36bdec74d7e2a322a0b7cca57da76476889d38e24281130affa5331d54cd11",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2025 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c5/register/soc/reg_base.h",
+      "upstream_sha256": "c3db40ffc4ae8fb07383cde66ea92e9d88e5fd6fe5bb1aefdc1c8169d7476ce2",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2024-2025 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c5/register/soc/cache_reg.h",
+      "upstream_sha256": "763acb8902916afcbc5dd9c113618c6828b612575aecd4b8799b1dfb5edf7fa8",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2025 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c5/register/soc/efuse_reg.h",
+      "upstream_sha256": "bcdedfd4af2c242684c51c230ff6c089e15d3b8df88b4dc3abee2081ab0b4c04",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2025-2026 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c5/include/soc/soc.h",
+      "upstream_sha256": "e5c8e038ae22b242733b7d3b52f2c3883df3e1f498fc8bfcb80692d3ecddc1d0",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c5/include/soc/ext_mem_defs.h",
+      "upstream_sha256": "8a17842aef70e9424bba5dbc656e4cb7a294592365514b76350f773579cd1e00",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/hal/esp32c5/include/hal/cache_ll.h",
+      "upstream_sha256": "cfbcd7c32d6f50b3fdb5a0be6d68c13b2f2abff9c7be62ae91ed8b42a2a9717c",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/hal/esp32c5/include/hal/spimem_flash_ll.h",
+      "upstream_sha256": "d72cfaf57d7a250850a88d683a48f31aa20141448be3da94b4cb1cf70ef76391",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2025 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    }
+  ],
+  "constraints": [
+    "Main-only while the C5 interrupt backend is pending",
+    "Internal SRAM code/buffers only; no external memory while open",
+    "Crypt count and secure-boot masks differ from C3/S3",
+    "Host/register model and build checks are separate from physical qualification"
+  ]
+}

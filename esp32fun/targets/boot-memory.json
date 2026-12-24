@@ -1,0 +1,321 @@
+{
+  "schema_version": 1,
+  "policy": "Protected loader defaults and separate conservative application SRAM. Cache/ROM/stack destinations are never payload regions. No physical qualification from source review.",
+  "targets": [
+    {
+      "chip": "esp32",
+      "chip_id": 0,
+      "application": {
+        "iram": 1074331648,
+        "iram_length": 65536,
+        "dram": 1073414144,
+        "dram_length": 172544,
+        "stack": 1073586688,
+        "stack_length": 8192
+      },
+      "alias": 0,
+      "loader_exclusions": [
+        {
+          "physical": 1074267136,
+          "bytes": 64512
+        },
+        {
+          "physical": 1073676288,
+          "bytes": 16384
+        },
+        {
+          "physical": 1073692672,
+          "bytes": 8192
+        }
+      ],
+      "memory_id": "1d040def9d3ea3e1999f1ceed90020dd",
+      "reference": {
+        "origin": "esp-idf",
+        "commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+        "path": "components/esp_system/ld/esp32/memory.ld.in",
+        "sha256": "f602090eadc16d4265129a1651593624d2a439c2bde7a19ad00b1232d5649852",
+        "original_header": "/*\n * SPDX-FileCopyrightText: 2021 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+      }
+    },
+    {
+      "chip": "esp32s2",
+      "chip_id": 2,
+      "application": {
+        "iram": 1073905664,
+        "iram_length": 98304,
+        "dram": 1073545216,
+        "dram_length": 32768,
+        "stack": 1073577984,
+        "stack_length": 8192
+      },
+      "alias": 458752,
+      "loader_exclusions": [
+        {
+          "physical": 1073586176,
+          "bytes": 45056
+        },
+        {
+          "physical": 1073631232,
+          "bytes": 15104
+        },
+        {
+          "physical": 1073646336,
+          "bytes": 8192
+        }
+      ],
+      "memory_id": "cce21e62db1813b5c7bf1f6a90f2b36c",
+      "reference": {
+        "origin": "esp-idf",
+        "commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+        "path": "components/esp_system/ld/esp32s2/memory.ld.in",
+        "sha256": "6ca42be1cb6a56c4c4c1066411a1f600a8b1f871ca9612080a937f77b4a6d1c5",
+        "original_header": "/*\n * SPDX-FileCopyrightText: 2021 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+      }
+    },
+    {
+      "chip": "esp32s3",
+      "chip_id": 9,
+      "application": {
+        "iram": 1077411840,
+        "iram_length": 196608,
+        "dram": 1070333952,
+        "dram_length": 91904,
+        "stack": 1070425856,
+        "stack_length": 8192
+      },
+      "alias": 7274496,
+      "loader_exclusions": [
+        {
+          "physical": 1070434048,
+          "bytes": 40960
+        },
+        {
+          "physical": 1070475008,
+          "bytes": 20480
+        },
+        {
+          "physical": 1070495488,
+          "bytes": 8192
+        }
+      ],
+      "memory_id": "cc96454f0f69a7d3d7eff6cf503287cd",
+      "reference": {
+        "origin": "esp-idf",
+        "commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+        "path": "components/esp_system/ld/esp32s3/memory.ld.in",
+        "sha256": "e653dc46b41a9318329877d4c3a267f05ac74dc918a0a6d618ada4b4441eb0e8",
+        "original_header": "/*\n * SPDX-FileCopyrightText: 2021 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+      }
+    },
+    {
+      "chip": "esp32c2",
+      "chip_id": 12,
+      "application": {
+        "iram": 1077411840,
+        "iram_length": 131072,
+        "dram": 1070333952,
+        "dram_length": 43888,
+        "stack": 1070377840,
+        "stack_length": 8192
+      },
+      "alias": 7208960,
+      "loader_exclusions": [
+        {
+          "physical": 1070386032,
+          "bytes": 36864
+        },
+        {
+          "physical": 1070422896,
+          "bytes": 20480
+        },
+        {
+          "physical": 1070443376,
+          "bytes": 8192
+        }
+      ],
+      "memory_id": "118d6be678947c0983a4c681ff6a0f90",
+      "reference": {
+        "origin": "esp-idf",
+        "commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+        "path": "components/esp_system/ld/esp32c2/memory.ld.in",
+        "sha256": "74e1865850920c3c840148e9e73c12b74deb6ba28c7ac315d030916c1659ae32",
+        "original_header": "/**\n *                    ESP32-C2 Linker Script Memory Layout\n * This file describes the memory layout (memory blocks) by virtual memory addresses.\n * This linker script is passed through the C preprocessor to include configuration options.\n * Please use preprocessor features sparingly!\n * Restrict to simple macros with numeric values, and/or #if/#endif blocks.\n */"
+      }
+    },
+    {
+      "chip": "esp32c3",
+      "chip_id": 5,
+      "application": {
+        "iram": 1077411840,
+        "iram_length": 229376,
+        "dram": 1070301184,
+        "dram_length": 75536,
+        "stack": 1070376720,
+        "stack_length": 8192
+      },
+      "alias": 7340032,
+      "loader_exclusions": [
+        {
+          "physical": 1070384912,
+          "bytes": 36864
+        },
+        {
+          "physical": 1070421776,
+          "bytes": 20480
+        },
+        {
+          "physical": 1070442256,
+          "bytes": 8192
+        }
+      ],
+      "memory_id": "164113d7d3d76f82dda8b34855fd4f3f",
+      "reference": {
+        "origin": "esp-idf",
+        "commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+        "path": "components/esp_system/ld/esp32c3/memory.ld.in",
+        "sha256": "5aabbdae514f0c00030f91beb17fcfa29de633f9b03f9fa4a2bb4735e78078aa",
+        "original_header": "/*\n * SPDX-FileCopyrightText: 2021 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+      }
+    },
+    {
+      "chip": "esp32c6",
+      "chip_id": 13,
+      "application": {
+        "iram": 1082130432,
+        "iram_length": 262144,
+        "dram": 1082392576,
+        "dram_length": 172304,
+        "stack": 1082564880,
+        "stack_length": 8192
+      },
+      "alias": 0,
+      "loader_exclusions": [
+        {
+          "physical": 1082573072,
+          "bytes": 38144
+        },
+        {
+          "physical": 1082611216,
+          "bytes": 20480
+        },
+        {
+          "physical": 1082631696,
+          "bytes": 8192
+        }
+      ],
+      "memory_id": "035310a5c1b99452682601db097a4f7e",
+      "reference": {
+        "origin": "esp-idf",
+        "commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+        "path": "components/esp_system/ld/esp32c6/memory.ld.in",
+        "sha256": "904cac087ddfc98ee51ce741b002ecafc2faaff29382219ee1640a1cf536298e",
+        "original_header": "/*\n * SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+      }
+    },
+    {
+      "chip": "esp32h2",
+      "chip_id": 16,
+      "application": {
+        "iram": 1082130432,
+        "iram_length": 163840,
+        "dram": 1082294272,
+        "dram_length": 76496,
+        "stack": 1082370768,
+        "stack_length": 8192
+      },
+      "alias": 0,
+      "loader_exclusions": [
+        {
+          "physical": 1082378960,
+          "bytes": 38144
+        },
+        {
+          "physical": 1082417104,
+          "bytes": 20480
+        },
+        {
+          "physical": 1082437584,
+          "bytes": 8192
+        }
+      ],
+      "memory_id": "a2b4e00c420e65ff33d9b7624f588821",
+      "reference": {
+        "origin": "esp-idf",
+        "commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+        "path": "components/esp_system/ld/esp32h2/memory.ld.in",
+        "sha256": "7084609958b399062ee19297042350823c7a8394447f1ced1e81d0b52a94e221",
+        "original_header": "/*\n * SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+      }
+    },
+    {
+      "chip": "esp32p4",
+      "chip_id": 18,
+      "application": {
+        "iram": 1341128704,
+        "iram_length": 98304,
+        "dram": 1341227008,
+        "dram_length": 68560,
+        "stack": 1341295568,
+        "stack_length": 8192
+      },
+      "alias": 0,
+      "loader_exclusions": [
+        {
+          "physical": 1341303760,
+          "bytes": 36864
+        },
+        {
+          "physical": 1341340624,
+          "bytes": 20480
+        },
+        {
+          "physical": 1341361104,
+          "bytes": 8192
+        }
+      ],
+      "memory_id": "2986d4eadd448bc0f32e94008fc59286",
+      "reference": {
+        "origin": "esp-idf",
+        "commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+        "path": "components/esp_system/ld/esp32p4/memory.ld.in",
+        "sha256": "ee90581da77a8b9ad8f0cf1875a1ed00b9f95d42c7fac45ee8d66df128682e7a",
+        "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+      }
+    },
+    {
+      "chip": "esp32c5",
+      "chip_id": 23,
+      "application": {
+        "iram": 1082261504,
+        "iram_length": 131072,
+        "dram": 1082392576,
+        "dram_length": 49152,
+        "stack": 1082441728,
+        "stack_length": 8192
+      },
+      "alias": 0,
+      "loader_exclusions": [
+        {
+          "physical": 1082195968,
+          "bytes": 36864
+        },
+        {
+          "physical": 1082232832,
+          "bytes": 20480
+        },
+        {
+          "physical": 1082253312,
+          "bytes": 8192
+        }
+      ],
+      "memory_id": "a0674f2988c9779cbe3664f4cc3a22fb",
+      "reference": {
+        "origin": "esp-idf-c5",
+        "commit": "880a203ae603d08a94d06aa01e0d6761958e5e9e",
+        "path": "components/esp_system/ld/esp32c5/memory.ld.in",
+        "sha256": "27e570e784764b16eaa4e8261830266646e330a4602556638147ac239b418bf4",
+        "original_header": "/*\n * SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+      }
+    }
+  ]
+}

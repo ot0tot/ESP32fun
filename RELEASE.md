@@ -23,7 +23,8 @@ boards that have been tested.
 
 ## Support limits
 
-- The runtime has no heap, scheduler, interrupt dispatcher or second-core startup.
+- [Runtime services](docs/runtime.md) are opt-in. The default uses no heap.
+  FreeRTOS runs on one core. Secondary workers use a separate API.
 - DMA backends implement the documented finite transfer modes. They do
   not provide continuous lossless queues or general peripheral sharing.
 - Build profiles and host tests do not validate board wiring, analog accuracy,

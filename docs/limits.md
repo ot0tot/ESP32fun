@@ -2,8 +2,9 @@
 
 - Build profiles and unit tests do not qualify every chip revision, module,
   pin, clock mode, supply condition or external device. Check your schematic.
-- No heap, interrupt dispatcher, scheduler, runtime stack guard or second-core
-  startup is provided. There is no general low-power or programmable USB stack.
+- The default runtime has no heap or scheduler. [Optional services](runtime.md)
+  use static storage. Sleep modes and second-core startup depend on the chip.
+  There is no general programmable USB stack.
 - DMA drivers own their channels and peripherals exclusively. Finite captures
   and transfers are not continuous lossless queues. Refilling, concurrency,
   saturation handling and indefinite operation need application-specific work.

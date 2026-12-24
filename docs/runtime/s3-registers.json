@@ -1,0 +1,42 @@
+{
+  "sdk_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+  "normalization": "LF",
+  "files": {
+    "components/xtensa/include/xtensa/xtruntime.h": "b0fa831f9702253911fc74d4fc8c4e810a0932042dc7258615357cb1a2cc7500",
+    "components/esp_rom/esp32s3/ld/esp32s3.rom.ld": "632821dd6c7a56e7ce2b886b9614a40816a1f15c905da36ebcaa8e10bcf468d3",
+    "components/soc/esp32s3/include/soc/reg_base.h": "802685ed7862544287fa1abf87e4864220d4a086f72f6636dde9ee555d297f66",
+    "components/soc/esp32s3/include/soc/system_reg.h": "460c434def16a11d73363accd1a5096f6719e0405c24c55096c340139c878df1",
+    "components/soc/esp32s3/include/soc/interrupt_core0_reg.h": "aed465546e41f18135a4107f62b81bfa8e4f6199c8da6ef86d3b63890bf365c3",
+    "components/soc/esp32s3/include/soc/interrupts.h": "806b40a4a317fdd121d3ee6b77b16be34b51de610391b7bcec5ae10081fbd87c",
+    "components/esp_hw_support/port/esp32s3/esp_cpu_intr.c": "526952dddef3fa39ad5df6fc3b27f050f3f6628da418832e3a568babc8ef66b0",
+    "components/xtensa/esp32s3/include/xtensa/config/tie-asm.h": "4f331782e19673d3be45449273fb9a617355e973a2ae25577c2417ca14c89535",
+    "components/xtensa/esp32s3/include/xtensa/config/core-isa.h": "7019cdf8369feda20f243f11ae5418bde0ecf99cb1c639d1ef4777957a4d800f",
+    "components/xtensa/xtensa_vectors.S": "b37018e9b325489c5a6d01bad5dc4e0aae9006842eedb46e42e6fe2ed3916d69",
+    "components/xtensa/include/xt_utils.h": "217a7a58d1720a87556a5223c248db0ef2869ee995c87de35f51fe176301a6a8",
+    "components/heap/port/esp32s3/memory_layout.c": "b53c37633794c4357262d68389120b5a6d4064dcd88896ab1bbaa7bc1af8254d",
+    "components/soc/esp32s3/include/soc/soc.h": "377c963f1231d4072a0b726b3710426fce03a5cfede9951838a375c21c02731e",
+    "components/soc/esp32s3/include/soc/timer_group_reg.h": "bc50c553be7151acdd488b96ad4459cf76e115ade7a951a609bcfd00e56e353c",
+    "components/soc/esp32s3/include/soc/timer_group_struct.h": "2692cfdea63b689d4993d0b64a1bc514891d8744b5a3a02f130b41f35fa52bc0",
+    "components/hal/esp32s3/include/hal/timer_ll.h": "0b3111c0db39446fe7f538fd5389de11ac52a93973ffc58b5651f4bc27b3b406",
+    "components/soc/esp32s3/include/soc/gpio_reg.h": "3baba0922f02c1cbd767efd9b754b902e2be5e4aecadfdbde9b74f568856c107",
+    "components/hal/esp32s3/include/hal/gpio_ll.h": "edef83a1fe388473cd50709fc22901b52b543d49dc6e9cc9527ec7c9fc2c08a7"
+  },
+  "license": "MIT AND Apache-2.0",
+  "rom_elf": {
+    "release": "20240305",
+    "file": "esp32s3_rev0_rom.elf",
+    "sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "upstream": "https://github.com/espressif/esp-rom-elfs/releases/tag/20240305",
+    "symbols": {
+      "xtos_interrupt_table": "0x3fcee170",
+      "_xtos_enabled": "0x3fcee168",
+      "_xtos_vpri_enabled": "0x3fcee16c"
+    },
+    "table_layout": "8-byte entries indexed by (31 - CPU line), handler at +0, argument at +4; verified from official registration function and on hardware"
+  },
+  "additional_reference": {
+    "title": "ESP32-S3 Technical Reference Manual, PIE instruction set",
+    "url": "https://documentation.espressif.com/esp32-s3_technical_reference_manual_en.pdf",
+    "facts": "EE.ST.UA_STATE.IP and EE.LD.UA_STATE.IP use a 16-byte aligned save area; no manual text or source code is redistributed."
+  }
+}

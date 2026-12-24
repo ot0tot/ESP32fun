@@ -27,3 +27,43 @@ ESP-IDF libraries. The ADC, hardware-I2C and native USB-console adaptations reta
 individual Espressif Apache-2.0 notices. That license covers those adaptations;
 it does not replace the root MIT license for original ESP32fun code. Other example adaptations retain
 their individual upstream notices, including the ADBeta LFSR license.
+
+## LittleFS
+
+The optional filesystem includes unchanged LittleFS v2.11.3 sources at
+`6cb4e86540eca0d9ba62500a298385c9d863c8be`, copyright 2022 The littlefs authors
+and 2017 Arm Limited. It uses BSD-3-Clause. Original source headers and the full
+[license](esp32fun/third_party/littlefs/LICENSE.md) are retained. File hashes and
+the upstream revision are recorded in
+[littlefs-upstream.json](docs/runtime/littlefs-upstream.json).
+The ESP32fun adapter and static-buffer configuration are separate files.
+
+## FatFs
+
+The optional FAT support (`esp32fun/fun_fat.h`) compiles unchanged FatFs R0.15
+sources (`ff.c`, `ff.h`, `diskio.h`), copyright 2022 ChaN, taken from
+`components/fatfs/src` of ESP-IDF v5.3.1 at
+`c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74`. FatFs uses a one-clause BSD-style
+license; the original headers and the [license text](esp32fun/third_party/fatfs/LICENSE.txt)
+are retained, and file hashes are recorded in `docs/upstream-files.json`. The
+`ffconf.h` configuration and the block-device glue are ESP32fun files.
+
+## FreeRTOS kernel
+
+The optional `freertos` feature compiles unchanged FreeRTOS kernel V11.1.0
+sources at `dbf70559b27d39c1fdb68dfb9a32140b6a6777a0`, copyright Amazon.com,
+Inc. or its affiliates. The kernel uses the MIT license; the original headers
+and the full [license](esp32fun/third_party/freertos/LICENSE.md) are retained,
+and file hashes are recorded in
+[freertos-upstream.json](docs/runtime/freertos-upstream.json). The
+configuration, port layer and ESP32fun glue are separate files.
+
+## Monocypher
+
+Signed boot and update verification compile unchanged Monocypher 4.0.3 sources
+(`monocypher.c`, `monocypher.h` and the optional Ed25519 files), copyright
+2017-2023 Loup Vaillant, Michael Savage and Fabio Scotoni. Monocypher is dual-licensed BSD-2-Clause or
+CC0-1.0; ESP32fun distributes it under BSD-2-Clause. The original headers and
+the full [licence](esp32fun/third_party/monocypher/LICENCE.md) are retained,
+and file hashes are recorded in
+[monocypher-upstream.json](docs/runtime/monocypher-upstream.json).

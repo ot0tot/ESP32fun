@@ -1,0 +1,1008 @@
+{
+  "schema_version": 1,
+  "targets": [
+    {
+      "chip": "esp32",
+      "origin": "esp-idf",
+      "sdk_revision": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+      "clock": "apb",
+      "defines": {
+        "GROUPS": 2,
+        "TIMERS": 2,
+        "BASES": [
+          1073082368,
+          1073086464
+        ],
+        "BUS_CLOCKS": [
+          1072693440,
+          1072693440
+        ],
+        "BUS_MASKS": [
+          8192,
+          32768
+        ],
+        "RESETS": [
+          1072693444,
+          1072693444
+        ],
+        "RESET_MASKS": [
+          8192,
+          32768
+        ],
+        "CLOCKS": [
+          0,
+          0
+        ],
+        "CLOCK_MASKS": [
+          0,
+          0
+        ],
+        "CLOCK_VALUES": [
+          0,
+          0
+        ],
+        "CLOCK_WRITE_MASKS": [
+          0,
+          0
+        ],
+        "CONFIG_MASK": 4294950912,
+        "CONFIG_VALUE": 1612677120,
+        "UPDATE": 0,
+        "ENABLE": 2147483648,
+        "FLASHBOOT": 16384,
+        "PRESCALE_MASK": 4294901760,
+        "PRESCALE_SHIFT": 16,
+        "UNLOCK": 1356348065,
+        "TIMER_BUSY": 2147484672,
+        "XTAL": 0,
+        "T0CONFIG": 0,
+        "T1CONFIG": 36,
+        "WDTCONFIG0": 72,
+        "WDTCONFIG1": 76,
+        "WDTCONFIG2": 80,
+        "WDTCONFIG3": 84,
+        "WDTCONFIG4": 88,
+        "WDTCONFIG5": 92,
+        "WDTFEED": 96,
+        "WDTWPROTECT": 100,
+        "INT_ENA_TIMERS": 152,
+        "INT_RAW_TIMERS": 156,
+        "INT_CLR_TIMERS": 164
+      },
+      "references": [
+        {
+          "upstream": "components/soc/esp32/include/soc/soc.h",
+          "upstream_sha256": "5e41a4581d8b54dc0f433ad20a0d447b5ad629e53a0cd3730ffcc21e4a5528b0",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2010-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32/include/soc/soc_caps.h",
+          "upstream_sha256": "3077948a7a0653f720d5572a1e54d7c493df39c563e222c994fd85edb76c59ca",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2020-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32/include/soc/timer_group_reg.h",
+          "upstream_sha256": "87fcbaaa7d998d901bd38eb9a26fbb54a979ed524fe831aa64974b93208ab8dc",
+          "sha256_normalization": "LF",
+          "original_header": "/**\n * SPDX-FileCopyrightText: 2021-2023 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/hal/esp32/include/hal/mwdt_ll.h",
+          "upstream_sha256": "da29095bb76d7acc2aea1d77ccfdc60153da18fcd4761b5cf8a57f9579df0179",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2015-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32/include/soc/reg_base.h",
+          "upstream_sha256": "ae2fca720aed27ba11b2ed95e687e0f652da1067d9597afe62f09e6514fc9353",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32/include/soc/dport_reg.h",
+          "upstream_sha256": "bb2d1ac829d3878086c0f5bb0cb9c9dc5310b637d505f3eade29ef64d99756b6",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2015-2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/include/soc/timer_periph.h",
+          "upstream_sha256": "18872dc849432ee1355155c7c90ce89b63b03c6817df8f95629662f2e27109cc",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2019-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        }
+      ]
+    },
+    {
+      "chip": "esp32s2",
+      "origin": "esp-idf",
+      "sdk_revision": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+      "clock": "apb",
+      "defines": {
+        "GROUPS": 2,
+        "TIMERS": 2,
+        "BASES": [
+          1061285888,
+          1061289984
+        ],
+        "BUS_CLOCKS": [
+          1061945408,
+          1061945408
+        ],
+        "BUS_MASKS": [
+          8192,
+          32768
+        ],
+        "RESETS": [
+          1061945416,
+          1061945416
+        ],
+        "RESET_MASKS": [
+          8192,
+          32768
+        ],
+        "CLOCKS": [
+          0,
+          0
+        ],
+        "CLOCK_MASKS": [
+          0,
+          0
+        ],
+        "CLOCK_VALUES": [
+          0,
+          0
+        ],
+        "CLOCK_WRITE_MASKS": [
+          0,
+          0
+        ],
+        "CONFIG_MASK": 4294963200,
+        "CONFIG_VALUE": 1612689408,
+        "UPDATE": 0,
+        "ENABLE": 2147483648,
+        "FLASHBOOT": 16384,
+        "PRESCALE_MASK": 4294901760,
+        "PRESCALE_SHIFT": 16,
+        "UNLOCK": 1356348065,
+        "TIMER_BUSY": 2147484672,
+        "XTAL": 0,
+        "T0CONFIG": 0,
+        "T1CONFIG": 36,
+        "WDTCONFIG0": 72,
+        "WDTCONFIG1": 76,
+        "WDTCONFIG2": 80,
+        "WDTCONFIG3": 84,
+        "WDTCONFIG4": 88,
+        "WDTCONFIG5": 92,
+        "WDTFEED": 96,
+        "WDTWPROTECT": 100,
+        "INT_ENA_TIMERS": 152,
+        "INT_RAW_TIMERS": 156,
+        "INT_CLR_TIMERS": 164
+      },
+      "references": [
+        {
+          "upstream": "components/soc/esp32s2/include/soc/soc.h",
+          "upstream_sha256": "1493214d06a9b1c405a3101d4d8769891c1b2b950a215103f8423bacc4c4a8fb",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2010-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32s2/include/soc/soc_caps.h",
+          "upstream_sha256": "e1fc0629dee102f9238b564e90ca8b4530dd5b2e93e11592fb1e14a0440076c3",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2020-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32s2/include/soc/timer_group_reg.h",
+          "upstream_sha256": "b81fae9c953fee15486d484df6953bd4114bf98daec777a6d7da4fb56d206751",
+          "sha256_normalization": "LF",
+          "original_header": "/**\n * SPDX-FileCopyrightText: 2021-2023 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/hal/esp32s2/include/hal/mwdt_ll.h",
+          "upstream_sha256": "1a0e849dc182279188e6f344714a0a142e269eae609fd7c705d5f971f77e8930",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2015-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32s2/include/soc/reg_base.h",
+          "upstream_sha256": "f57ed24632dec8e90546479da75741ccfab90d7df5b8843bf6cd0569d91fd2bf",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2021-2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32s2/include/soc/system_reg.h",
+          "upstream_sha256": "2a64568c2ab9d3a8738dfce1e130b39fe5d219f7040e21295bd4307d160a89b7",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2017-2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/include/soc/timer_periph.h",
+          "upstream_sha256": "18872dc849432ee1355155c7c90ce89b63b03c6817df8f95629662f2e27109cc",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2019-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        }
+      ]
+    },
+    {
+      "chip": "esp32s3",
+      "origin": "esp-idf",
+      "sdk_revision": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+      "clock": "apb",
+      "defines": {
+        "GROUPS": 2,
+        "TIMERS": 2,
+        "BASES": [
+          1610739712,
+          1610743808
+        ],
+        "BUS_CLOCKS": [
+          1611399192,
+          1611399192
+        ],
+        "BUS_MASKS": [
+          8192,
+          32768
+        ],
+        "RESETS": [
+          1611399200,
+          1611399200
+        ],
+        "RESET_MASKS": [
+          8192,
+          32768
+        ],
+        "CLOCKS": [
+          0,
+          0
+        ],
+        "CLOCK_MASKS": [
+          0,
+          0
+        ],
+        "CLOCK_VALUES": [
+          0,
+          0
+        ],
+        "CLOCK_WRITE_MASKS": [
+          0,
+          0
+        ],
+        "CONFIG_MASK": 4288671744,
+        "CONFIG_VALUE": 1612689408,
+        "UPDATE": 0,
+        "ENABLE": 2147483648,
+        "FLASHBOOT": 16384,
+        "PRESCALE_MASK": 4294901760,
+        "PRESCALE_SHIFT": 16,
+        "UNLOCK": 1356348065,
+        "TIMER_BUSY": 2147484672,
+        "XTAL": 0,
+        "T0CONFIG": 0,
+        "T1CONFIG": 36,
+        "WDTCONFIG0": 72,
+        "WDTCONFIG1": 76,
+        "WDTCONFIG2": 80,
+        "WDTCONFIG3": 84,
+        "WDTCONFIG4": 88,
+        "WDTCONFIG5": 92,
+        "WDTFEED": 96,
+        "WDTWPROTECT": 100,
+        "INT_ENA_TIMERS": 112,
+        "INT_RAW_TIMERS": 116,
+        "INT_CLR_TIMERS": 124
+      },
+      "references": [
+        {
+          "upstream": "components/soc/esp32s3/include/soc/soc.h",
+          "upstream_sha256": "377c963f1231d4072a0b726b3710426fce03a5cfede9951838a375c21c02731e",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2010-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32s3/include/soc/soc_caps.h",
+          "upstream_sha256": "e56d02384a6d275df957db6b4c17ab7a0590ac75952f454bffe55fd481ac052d",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2019-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32s3/include/soc/timer_group_reg.h",
+          "upstream_sha256": "bc50c553be7151acdd488b96ad4459cf76e115ade7a951a609bcfd00e56e353c",
+          "sha256_normalization": "LF",
+          "original_header": "/** Copyright 2021 Espressif Systems (Shanghai) PTE LTD\n *\n *  Licensed under the Apache License, Version 2.0 (the \"License\");\n *  you may not use this file except in compliance with the License.\n *  You may obtain a copy of the License at\n *\n *      http://www.apache.org/licenses/LICENSE-2.0\n *\n *  Unless required by applicable law or agreed to in writing, software\n *  distributed under the License is distributed on an \"AS IS\" BASIS,\n *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n *  See the License for the specific language governing permissions and\n *  limitations under the License.\n */"
+        },
+        {
+          "upstream": "components/hal/esp32s3/include/hal/mwdt_ll.h",
+          "upstream_sha256": "74a75b6f28761205ab5f0e1d004f7db29fc1be3634a4628d16532a71311d321d",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2015-2021 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32s3/include/soc/reg_base.h",
+          "upstream_sha256": "802685ed7862544287fa1abf87e4864220d4a086f72f6636dde9ee555d297f66",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2021-2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32s3/include/soc/system_reg.h",
+          "upstream_sha256": "460c434def16a11d73363accd1a5096f6719e0405c24c55096c340139c878df1",
+          "sha256_normalization": "LF",
+          "original_header": "// Copyright 2017-2021 Espressif Systems (Shanghai) PTE LTD\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License."
+        },
+        {
+          "upstream": "components/soc/include/soc/timer_periph.h",
+          "upstream_sha256": "18872dc849432ee1355155c7c90ce89b63b03c6817df8f95629662f2e27109cc",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2019-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        }
+      ]
+    },
+    {
+      "chip": "esp32c2",
+      "origin": "esp-idf",
+      "sdk_revision": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+      "clock": "timg-xtal",
+      "defines": {
+        "GROUPS": 1,
+        "TIMERS": 1,
+        "BASES": [
+          1610739712
+        ],
+        "BUS_CLOCKS": [
+          1611399184
+        ],
+        "BUS_MASKS": [
+          8192
+        ],
+        "RESETS": [
+          1611399192
+        ],
+        "RESET_MASKS": [
+          8192
+        ],
+        "CLOCKS": [
+          1610739964
+        ],
+        "CLOCK_MASKS": [
+          536870912
+        ],
+        "CLOCK_VALUES": [
+          536870912
+        ],
+        "CLOCK_WRITE_MASKS": [
+          536870912
+        ],
+        "CONFIG_MASK": 4294963200,
+        "CONFIG_VALUE": 1614786560,
+        "UPDATE": 4194304,
+        "ENABLE": 2147483648,
+        "FLASHBOOT": 16384,
+        "PRESCALE_MASK": 4294901760,
+        "PRESCALE_SHIFT": 16,
+        "UNLOCK": 1356348065,
+        "TIMER_BUSY": 2147484672,
+        "XTAL": 1,
+        "T0CONFIG": 0,
+        "WDTCONFIG0": 72,
+        "WDTCONFIG1": 76,
+        "WDTCONFIG2": 80,
+        "WDTCONFIG3": 84,
+        "WDTCONFIG4": 88,
+        "WDTCONFIG5": 92,
+        "WDTFEED": 96,
+        "WDTWPROTECT": 100,
+        "INT_ENA_TIMERS": 112,
+        "INT_RAW_TIMERS": 116,
+        "INT_CLR_TIMERS": 124
+      },
+      "references": [
+        {
+          "upstream": "components/soc/esp32c2/include/soc/soc.h",
+          "upstream_sha256": "71e86ff09fb7c837da55d62ac8900e90c1e5a5e1ff45aa3c6d9e58a8cb194bf6",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2020-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32c2/include/soc/soc_caps.h",
+          "upstream_sha256": "e23fd0921d5fd6f5e2f468475ac7bdcd8b7423ef58d334a165be3e0271bc8cd0",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2021-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32c2/include/soc/timer_group_reg.h",
+          "upstream_sha256": "6b00ae90f999adb59719b9d87ec3502961da6a9b9f5aefab602a51e973c3aeb1",
+          "sha256_normalization": "LF",
+          "original_header": "/**\n * SPDX-FileCopyrightText: 2021-2023 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/hal/esp32c2/include/hal/mwdt_ll.h",
+          "upstream_sha256": "2f7291d7c8ebcc145566aa49779695993cb932b8df65482cca6bbd427cbb669a",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2020-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32c2/include/soc/reg_base.h",
+          "upstream_sha256": "d64c1674b221aeb35356934f67298f380eba3725f7eec44e916ca51e9ba5ca9a",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2021-2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32c2/include/soc/system_reg.h",
+          "upstream_sha256": "1aa9710d7e5efe247a86c5c972368447510ed309f950040ec4f4f0c76d43faeb",
+          "sha256_normalization": "LF",
+          "original_header": "/**\n * SPDX-FileCopyrightText: 2021-2022 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/include/soc/timer_periph.h",
+          "upstream_sha256": "18872dc849432ee1355155c7c90ce89b63b03c6817df8f95629662f2e27109cc",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2019-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        }
+      ]
+    },
+    {
+      "chip": "esp32c3",
+      "origin": "esp-idf",
+      "sdk_revision": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+      "clock": "timg-xtal",
+      "defines": {
+        "GROUPS": 2,
+        "TIMERS": 1,
+        "BASES": [
+          1610739712,
+          1610743808
+        ],
+        "BUS_CLOCKS": [
+          1611399184,
+          1611399184
+        ],
+        "BUS_MASKS": [
+          8192,
+          32768
+        ],
+        "RESETS": [
+          1611399192,
+          1611399192
+        ],
+        "RESET_MASKS": [
+          8192,
+          32768
+        ],
+        "CLOCKS": [
+          1610739964,
+          1610744060
+        ],
+        "CLOCK_MASKS": [
+          536870912,
+          536870912
+        ],
+        "CLOCK_VALUES": [
+          536870912,
+          536870912
+        ],
+        "CLOCK_WRITE_MASKS": [
+          536870912,
+          536870912
+        ],
+        "CONFIG_MASK": 4294963200,
+        "CONFIG_VALUE": 1614786560,
+        "UPDATE": 4194304,
+        "ENABLE": 2147483648,
+        "FLASHBOOT": 16384,
+        "PRESCALE_MASK": 4294901760,
+        "PRESCALE_SHIFT": 16,
+        "UNLOCK": 1356348065,
+        "TIMER_BUSY": 2147484672,
+        "XTAL": 1,
+        "T0CONFIG": 0,
+        "WDTCONFIG0": 72,
+        "WDTCONFIG1": 76,
+        "WDTCONFIG2": 80,
+        "WDTCONFIG3": 84,
+        "WDTCONFIG4": 88,
+        "WDTCONFIG5": 92,
+        "WDTFEED": 96,
+        "WDTWPROTECT": 100,
+        "INT_ENA_TIMERS": 112,
+        "INT_RAW_TIMERS": 116,
+        "INT_CLR_TIMERS": 124
+      },
+      "references": [
+        {
+          "upstream": "components/soc/esp32c3/include/soc/soc.h",
+          "upstream_sha256": "4396eb29b1187e11199c9a225f1ffd446ab69e811d34b8c4185afe0c8e2877b4",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2020-2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32c3/include/soc/soc_caps.h",
+          "upstream_sha256": "e48441f8b9831397c4c674f3fde6c5235f59b2849af62bb77e873bcb075528f2",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2021-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32c3/include/soc/timer_group_reg.h",
+          "upstream_sha256": "b69fedc31cdbddf5a56989dc8698efdeedf80fe6d888e903d9ddda9349cf87a4",
+          "sha256_normalization": "LF",
+          "original_header": "/**\n * SPDX-FileCopyrightText: 2021-2023 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/hal/esp32c3/include/hal/mwdt_ll.h",
+          "upstream_sha256": "f2719c46a34c58d091fbe49a7a377a3027d2c0cff6bf9411750acb333153351f",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2020-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32c3/include/soc/reg_base.h",
+          "upstream_sha256": "f20cd6bef30cd530349b238c923674e073cd4132811ddd764106fbd2bf7f6906",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32c3/include/soc/system_reg.h",
+          "upstream_sha256": "994810ba790b22212481f6d3c16eb756b02e8a48146344a857d61886f45e37d1",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2020-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/include/soc/timer_periph.h",
+          "upstream_sha256": "18872dc849432ee1355155c7c90ce89b63b03c6817df8f95629662f2e27109cc",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2019-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        }
+      ]
+    },
+    {
+      "chip": "esp32c6",
+      "origin": "esp-idf",
+      "sdk_revision": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+      "clock": "pcr-xtal",
+      "defines": {
+        "GROUPS": 2,
+        "TIMERS": 1,
+        "BASES": [
+          1610645504,
+          1610649600
+        ],
+        "BUS_CLOCKS": [
+          1611227196,
+          1611227208
+        ],
+        "BUS_MASKS": [
+          1,
+          1
+        ],
+        "RESETS": [
+          1611227196,
+          1611227208
+        ],
+        "RESET_MASKS": [
+          2,
+          2
+        ],
+        "CLOCKS": [
+          1611227204,
+          1611227216
+        ],
+        "CLOCK_MASKS": [
+          7340032,
+          7340032
+        ],
+        "CLOCK_VALUES": [
+          4194304,
+          4194304
+        ],
+        "CLOCK_WRITE_MASKS": [
+          7340032,
+          7340032
+        ],
+        "CONFIG_MASK": 4292866048,
+        "CONFIG_VALUE": 1612689408,
+        "UPDATE": 4194304,
+        "ENABLE": 2147483648,
+        "FLASHBOOT": 16384,
+        "PRESCALE_MASK": 4294901760,
+        "PRESCALE_SHIFT": 16,
+        "UNLOCK": 1356348065,
+        "TIMER_BUSY": 2147484672,
+        "XTAL": 1,
+        "T0CONFIG": 0,
+        "WDTCONFIG0": 72,
+        "WDTCONFIG1": 76,
+        "WDTCONFIG2": 80,
+        "WDTCONFIG3": 84,
+        "WDTCONFIG4": 88,
+        "WDTCONFIG5": 92,
+        "WDTFEED": 96,
+        "WDTWPROTECT": 100,
+        "INT_ENA_TIMERS": 112,
+        "INT_RAW_TIMERS": 116,
+        "INT_CLR_TIMERS": 124
+      },
+      "references": [
+        {
+          "upstream": "components/soc/esp32c6/include/soc/soc.h",
+          "upstream_sha256": "f26de3146b7e44df7a7ea9de7182aa90705f4faf5dca04d60337cc8e46c15323",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32c6/include/soc/soc_caps.h",
+          "upstream_sha256": "97a351ee64635e3f648c9e4cfd8cb54983ed2b1c25593f60de7fa404fafeb578",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32c6/include/soc/timer_group_reg.h",
+          "upstream_sha256": "cd796b0e8280b68060d8e3dfb0e0f2f55c74067a447f29439be1245cbb78adfb",
+          "sha256_normalization": "LF",
+          "original_header": "/**\n * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/hal/esp32c6/include/hal/mwdt_ll.h",
+          "upstream_sha256": "d5f21f5646cb9e19cab6cb06a8cb1b2079b8560656e151088fae05fd5083bb04",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32c6/include/soc/reg_base.h",
+          "upstream_sha256": "66d8fd4956664338aea81be14def9508b9fb4ee0ef33f5a85685934ddbe2f3fb",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32c6/include/soc/pcr_reg.h",
+          "upstream_sha256": "3e2f0a1393eb19f58c0722b8f32ac109fc115fa79f9d33b78e92e7a4999bb3d8",
+          "sha256_normalization": "LF",
+          "original_header": "/**\n * SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/include/soc/timer_periph.h",
+          "upstream_sha256": "18872dc849432ee1355155c7c90ce89b63b03c6817df8f95629662f2e27109cc",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2019-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        }
+      ]
+    },
+    {
+      "chip": "esp32h2",
+      "origin": "esp-idf",
+      "sdk_revision": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+      "clock": "pcr-xtal",
+      "defines": {
+        "GROUPS": 2,
+        "TIMERS": 1,
+        "BASES": [
+          1610649600,
+          1610653696
+        ],
+        "BUS_CLOCKS": [
+          1611227204,
+          1611227216
+        ],
+        "BUS_MASKS": [
+          1,
+          1
+        ],
+        "RESETS": [
+          1611227204,
+          1611227216
+        ],
+        "RESET_MASKS": [
+          2,
+          2
+        ],
+        "CLOCKS": [
+          1611227212,
+          1611227224
+        ],
+        "CLOCK_MASKS": [
+          7340032,
+          7340032
+        ],
+        "CLOCK_VALUES": [
+          4194304,
+          4194304
+        ],
+        "CLOCK_WRITE_MASKS": [
+          7340032,
+          7340032
+        ],
+        "CONFIG_MASK": 4292866048,
+        "CONFIG_VALUE": 1612689408,
+        "UPDATE": 4194304,
+        "ENABLE": 2147483648,
+        "FLASHBOOT": 16384,
+        "PRESCALE_MASK": 4294901760,
+        "PRESCALE_SHIFT": 16,
+        "UNLOCK": 1356348065,
+        "TIMER_BUSY": 2147484672,
+        "XTAL": 1,
+        "T0CONFIG": 0,
+        "WDTCONFIG0": 72,
+        "WDTCONFIG1": 76,
+        "WDTCONFIG2": 80,
+        "WDTCONFIG3": 84,
+        "WDTCONFIG4": 88,
+        "WDTCONFIG5": 92,
+        "WDTFEED": 96,
+        "WDTWPROTECT": 100,
+        "INT_ENA_TIMERS": 112,
+        "INT_RAW_TIMERS": 116,
+        "INT_CLR_TIMERS": 124
+      },
+      "references": [
+        {
+          "upstream": "components/soc/esp32h2/include/soc/soc.h",
+          "upstream_sha256": "04f745f3a24ae72bc28dadbcd6ba572e2772a311fb778ef114d05591368ca2c6",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2020-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32h2/include/soc/soc_caps.h",
+          "upstream_sha256": "c5b774762b4325f64bcf5b2987d4e3556030eb857487d08ad36d1ef918116985",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32h2/include/soc/timer_group_reg.h",
+          "upstream_sha256": "cd796b0e8280b68060d8e3dfb0e0f2f55c74067a447f29439be1245cbb78adfb",
+          "sha256_normalization": "LF",
+          "original_header": "/**\n * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/hal/esp32h2/include/hal/mwdt_ll.h",
+          "upstream_sha256": "a9b6892b97e32ede7570bc4eae7cd221306a813fcdf7b640716ace98f6e16b53",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32h2/include/soc/reg_base.h",
+          "upstream_sha256": "96f0a62151b1c0dec6db297d27caff99f0a7e7185fe54fe8e1a2e96ada06a74f",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32h2/include/soc/pcr_reg.h",
+          "upstream_sha256": "31603845eb5c3da3cc2882c84605b2fba9bd7f2334f47467e324b9ea1090fa79",
+          "sha256_normalization": "LF",
+          "original_header": "/**\n * SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/include/soc/timer_periph.h",
+          "upstream_sha256": "18872dc849432ee1355155c7c90ce89b63b03c6817df8f95629662f2e27109cc",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2019-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        }
+      ]
+    },
+    {
+      "chip": "esp32p4",
+      "origin": "esp-idf",
+      "sdk_revision": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+      "clock": "p4-default-xtal",
+      "defines": {
+        "GROUPS": 2,
+        "TIMERS": 2,
+        "BASES": [
+          1342971904,
+          1342976000
+        ],
+        "BUS_CLOCKS": [
+          1343119388,
+          1343119388
+        ],
+        "BUS_MASKS": [
+          2097152,
+          4194304
+        ],
+        "RESETS": [
+          1343119552,
+          1343119552
+        ],
+        "RESET_MASKS": [
+          64,
+          128
+        ],
+        "CLOCKS": [
+          1343119508,
+          1343119512
+        ],
+        "CLOCK_MASKS": [
+          1879048192,
+          469762048
+        ],
+        "CLOCK_VALUES": [
+          1073741824,
+          268435456
+        ],
+        "CLOCK_WRITE_MASKS": [
+          0,
+          0
+        ],
+        "CONFIG_MASK": 4292866048,
+        "CONFIG_VALUE": 1612689408,
+        "UPDATE": 4194304,
+        "ENABLE": 2147483648,
+        "FLASHBOOT": 16384,
+        "PRESCALE_MASK": 4294901760,
+        "PRESCALE_SHIFT": 16,
+        "UNLOCK": 1356348065,
+        "TIMER_BUSY": 2147484672,
+        "XTAL": 1,
+        "T0CONFIG": 0,
+        "T1CONFIG": 36,
+        "WDTCONFIG0": 72,
+        "WDTCONFIG1": 76,
+        "WDTCONFIG2": 80,
+        "WDTCONFIG3": 84,
+        "WDTCONFIG4": 88,
+        "WDTCONFIG5": 92,
+        "WDTFEED": 96,
+        "WDTWPROTECT": 100,
+        "INT_ENA_TIMERS": 112,
+        "INT_RAW_TIMERS": 116,
+        "INT_CLR_TIMERS": 124
+      },
+      "references": [
+        {
+          "upstream": "components/soc/esp32p4/include/soc/soc.h",
+          "upstream_sha256": "ee553aae8a370c46291c285370c93a9a4c0bc5999675d7295aec2510bf043bab",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32p4/include/soc/soc_caps.h",
+          "upstream_sha256": "049a954dce9360ad09b2d13f5a773b2be410201b34caf65d2b64ab805e19aea9",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32p4/include/soc/timer_group_reg.h",
+          "upstream_sha256": "0c58f554fe29820b43dc6eed80d7940d204b0a3081254111605c4d5769c79f27",
+          "sha256_normalization": "LF",
+          "original_header": "/**\n * SPDX-FileCopyrightText: 2023 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/hal/esp32p4/include/hal/mwdt_ll.h",
+          "upstream_sha256": "89118330ac934d1d1d3f998e1896e2258deed8d8c3f7bf43c3364be96af798aa",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32p4/include/soc/reg_base.h",
+          "upstream_sha256": "34233fffc1aae18dc00ab78d2c96b53cb1ce85b8ab3a3766e4a53b860dec79f6",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32p4/include/soc/hp_sys_clkrst_reg.h",
+          "upstream_sha256": "7ed2b000f4a757ac4016020165cc9370195db8ebab34121d6fb42b9b9dfe0572",
+          "sha256_normalization": "LF",
+          "original_header": "/**\n * SPDX-FileCopyrightText: 2023-2024 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/include/soc/timer_periph.h",
+          "upstream_sha256": "18872dc849432ee1355155c7c90ce89b63b03c6817df8f95629662f2e27109cc",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2019-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        }
+      ]
+    },
+    {
+      "chip": "esp32c5",
+      "origin": "esp-idf-c5",
+      "sdk_revision": "880a203ae603d08a94d06aa01e0d6761958e5e9e",
+      "clock": "pcr-xtal",
+      "defines": {
+        "GROUPS": 2,
+        "TIMERS": 1,
+        "BASES": [
+          1610645504,
+          1610649600
+        ],
+        "BUS_CLOCKS": [
+          1611227220,
+          1611227232
+        ],
+        "BUS_MASKS": [
+          1,
+          1
+        ],
+        "RESETS": [
+          1611227220,
+          1611227232
+        ],
+        "RESET_MASKS": [
+          2,
+          2
+        ],
+        "CLOCKS": [
+          1611227228,
+          1611227240
+        ],
+        "CLOCK_MASKS": [
+          7340032,
+          7340032
+        ],
+        "CLOCK_VALUES": [
+          4194304,
+          4194304
+        ],
+        "CLOCK_WRITE_MASKS": [
+          7340032,
+          7340032
+        ],
+        "CONFIG_MASK": 4292866048,
+        "CONFIG_VALUE": 1612689408,
+        "UPDATE": 4194304,
+        "ENABLE": 2147483648,
+        "FLASHBOOT": 16384,
+        "PRESCALE_MASK": 4294901760,
+        "PRESCALE_SHIFT": 16,
+        "UNLOCK": 1356348065,
+        "TIMER_BUSY": 2147484672,
+        "XTAL": 1,
+        "T0CONFIG": 0,
+        "WDTCONFIG0": 72,
+        "WDTCONFIG1": 76,
+        "WDTCONFIG2": 80,
+        "WDTCONFIG3": 84,
+        "WDTCONFIG4": 88,
+        "WDTCONFIG5": 92,
+        "WDTFEED": 96,
+        "WDTWPROTECT": 100,
+        "INT_ENA_TIMERS": 112,
+        "INT_RAW_TIMERS": 116,
+        "INT_CLR_TIMERS": 124
+      },
+      "references": [
+        {
+          "upstream": "components/soc/esp32c5/include/soc/soc.h",
+          "upstream_sha256": "e5c8e038ae22b242733b7d3b52f2c3883df3e1f498fc8bfcb80692d3ecddc1d0",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32c5/include/soc/soc_caps.h",
+          "upstream_sha256": "1ff6f6015769443cf021279ab345ceafa3603cfc1c8de87d3b5ed2bd1cb6e9fd",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2023-2026 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32c5/register/soc/timer_group_reg.h",
+          "upstream_sha256": "7e57e07d5ae7affbf09d42713f1c55b7461763129bcd36d04aedbdecc97b416e",
+          "sha256_normalization": "LF",
+          "original_header": "/**\n * SPDX-FileCopyrightText: 2025 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/hal/esp32c5/include/hal/mwdt_ll.h",
+          "upstream_sha256": "d2d0f8ca1e031aa29db57e1c3e441e9843f1700facd378790d26b45db73cf864",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32c5/register/soc/reg_base.h",
+          "upstream_sha256": "c3db40ffc4ae8fb07383cde66ea92e9d88e5fd6fe5bb1aefdc1c8169d7476ce2",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2024-2025 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/esp32c5/register/soc/pcr_reg.h",
+          "upstream_sha256": "e2537baeb66eabd30ae7e4663ec28b7afeb6cba68ab9cb19d4e33d1d5bd33d3a",
+          "sha256_normalization": "LF",
+          "original_header": "/**\n * SPDX-FileCopyrightText: 2024-2025 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/soc/include/soc/wdt_periph.h",
+          "upstream_sha256": "84dce9e4b5db20b510705cf7607b3f65865bf8ed5aba3a65390c73f4ff80ea02",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2019-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        }
+      ]
+    }
+  ]
+}

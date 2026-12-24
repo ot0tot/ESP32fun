@@ -1,0 +1,243 @@
+{
+  "sdk_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+  "sources": [
+    {
+      "upstream": "components/soc/esp32c2/include/soc/reg_base.h",
+      "upstream_sha256": "d64c1674b221aeb35356934f67298f380eba3725f7eec44e916ca51e9ba5ca9a",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2021-2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c2/include/soc/interrupts.h",
+      "upstream_sha256": "723678d7ef72644fb4474ad2023266d80a6e32cb1162c07a1b0ed4e67633b7f3",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2018-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c2/include/soc/interrupt_core0_reg.h",
+      "upstream_sha256": "93b1e853dd063f53de0e8d087be313b709810bd590b2db58559fed9a8a8699fa",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2021-2022 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c2/include/soc/system_reg.h",
+      "upstream_sha256": "1aa9710d7e5efe247a86c5c972368447510ed309f950040ec4f4f0c76d43faeb",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2021-2022 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/hal/include/hal/interrupt_intc_ll.h",
+      "upstream_sha256": "7224cde8e1e14bed6edfe3afea64234df1cc67f319de00f012acac4ce5c79570",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2023-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/riscv/include/esp_private/interrupt_intc.h",
+      "upstream_sha256": "6218ccf135079b79672c1590213a15caadb312373e46aa4f46a0cbaff729e14f",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2023-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/esp_hw_support/port/esp32c2/esp_cpu_intr.c",
+      "upstream_sha256": "be4fa0a000e601544c825d09e41ca32a36d257ecac36bb215fcfbf14c711a840",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/riscv/vectors_intc.S",
+      "upstream_sha256": "d260e3200e38db030267234025e01c4dfb51094eceb921ca8d7cef5f3df6007e",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c6/include/soc/reg_base.h",
+      "upstream_sha256": "66d8fd4956664338aea81be14def9508b9fb4ee0ef33f5a85685934ddbe2f3fb",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c6/include/soc/interrupts.h",
+      "upstream_sha256": "a3f8b665219aabbf38d3e6404657d1a2b9aafb8ed0ca860716b1b60257a181b4",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2018-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c6/include/soc/interrupt_matrix_reg.h",
+      "upstream_sha256": "163d89399c11be5963aef66563f0f3f434348d0d8a2046d3a4926204fa85bd03",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c6/include/soc/plic_reg.h",
+      "upstream_sha256": "ef55f5d4475f6b6015642c7a5f52d361463a0508f94d7d50579ff68fc51a15bf",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32c6/include/soc/intpri_reg.h",
+      "upstream_sha256": "c731b8f86d165986b44dafd58b8ce71e87af04a4474b2f8eb3804155adddd4dd",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/hal/include/hal/interrupt_plic_ll.h",
+      "upstream_sha256": "6e7babecf9333b1c3f34d77320eb737a35fbf461719c672e8bc54d004da6ba32",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2023-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/riscv/include/esp_private/interrupt_plic.h",
+      "upstream_sha256": "ffc158ec1e5a5de7c7ca2d7c97a142dede8905149d083f50e0e06c160feae5e6",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2023-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/esp_hw_support/port/esp32c6/esp_cpu_intr.c",
+      "upstream_sha256": "a1bd80abe89917e2a885922a0e9470c65994c5a0d1827d40084073a78adcef3f",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32h2/include/soc/reg_base.h",
+      "upstream_sha256": "96f0a62151b1c0dec6db297d27caff99f0a7e7185fe54fe8e1a2e96ada06a74f",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32h2/include/soc/interrupts.h",
+      "upstream_sha256": "196f99e970f3ab18a7288c0c3096a1fe1116a8db609dae1bee7039f1fa743faf",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2018-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32h2/include/soc/interrupt_matrix_reg.h",
+      "upstream_sha256": "e8c845f1f8b12ea1b400e1845132b0e8b2e98bcbbdba8d1e039453c578f99c74",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32h2/include/soc/plic_reg.h",
+      "upstream_sha256": "15ad97510355f41da3ffb472a1b1cd3712a639448c83a650dc8d461a58659011",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/soc/esp32h2/include/soc/intpri_reg.h",
+      "upstream_sha256": "c731b8f86d165986b44dafd58b8ce71e87af04a4474b2f8eb3804155adddd4dd",
+      "sha256_normalization": "LF",
+      "original_header": "/**\n * SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */"
+    },
+    {
+      "upstream": "components/esp_hw_support/port/esp32h2/esp_cpu_intr.c",
+      "upstream_sha256": "64dd87b0ef2a37077b98fd52195f44cc41b243a7797c77621ec4c23bef26ce14",
+      "sha256_normalization": "LF",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+    }
+  ],
+  "targets": {
+    "esp32c2": {
+      "controller": "INTC",
+      "constants": {
+        "MATRIX": 1611407360,
+        "SOURCES": 43,
+        "DISABLED_LINE": 6,
+        "SOURCE_STATUS": 1611407532,
+        "CLOCK": 1611407540,
+        "RESERVED": 251658307,
+        "GPIO_SOURCE": 13,
+        "TIMER_SOURCE": 23,
+        "SOFTWARE0_SOURCE": 36,
+        "SOFTWARE1_SOURCE": 37,
+        "IDLE_THRESHOLD": 0,
+        "ENABLE": 1611407544,
+        "TYPE": 1611407548,
+        "CLEAR": 1611407552,
+        "PENDING": 1611407556,
+        "PRIORITY": 1611407560,
+        "THRESHOLD": 1611407688,
+        "SOFTWARE0": 1611399208,
+        "SOFTWARE1": 1611399212
+      },
+      "sources": [
+        "components/soc/esp32c2/include/soc/reg_base.h",
+        "components/soc/esp32c2/include/soc/interrupts.h",
+        "components/soc/esp32c2/include/soc/interrupt_core0_reg.h",
+        "components/soc/esp32c2/include/soc/system_reg.h",
+        "components/hal/include/hal/interrupt_intc_ll.h",
+        "components/riscv/include/esp_private/interrupt_intc.h",
+        "components/esp_hw_support/port/esp32c2/esp_cpu_intr.c",
+        "components/riscv/vectors_intc.S"
+      ]
+    },
+    "esp32c6": {
+      "controller": "PLIC",
+      "constants": {
+        "MATRIX": 1610678272,
+        "SOURCES": 77,
+        "DISABLED_LINE": 6,
+        "SOURCE_STATUS": 1610678580,
+        "CLOCK": 1610678592,
+        "RESERVED": 251658459,
+        "GPIO_SOURCE": 30,
+        "TIMER_SOURCE": 51,
+        "SOFTWARE0_SOURCE": 22,
+        "SOFTWARE1_SOURCE": 23,
+        "IDLE_THRESHOLD": 1,
+        "ENABLE": 536875008,
+        "TYPE": 536875012,
+        "CLEAR": 536875016,
+        "PENDING": 536875020,
+        "PRIORITY": 536875024,
+        "THRESHOLD": 536875152,
+        "SOFTWARE0": 1611419792,
+        "SOFTWARE1": 1611419796
+      },
+      "sources": [
+        "components/soc/esp32c6/include/soc/reg_base.h",
+        "components/soc/esp32c6/include/soc/interrupts.h",
+        "components/soc/esp32c6/include/soc/interrupt_matrix_reg.h",
+        "components/soc/esp32c6/include/soc/plic_reg.h",
+        "components/soc/esp32c6/include/soc/intpri_reg.h",
+        "components/hal/include/hal/interrupt_plic_ll.h",
+        "components/riscv/include/esp_private/interrupt_plic.h",
+        "components/esp_hw_support/port/esp32c6/esp_cpu_intr.c",
+        "components/riscv/vectors_intc.S"
+      ]
+    },
+    "esp32h2": {
+      "controller": "PLIC",
+      "constants": {
+        "MATRIX": 1610678272,
+        "SOURCES": 65,
+        "DISABLED_LINE": 6,
+        "SOURCE_STATUS": 1610678532,
+        "CLOCK": 1610678544,
+        "RESERVED": 251658459,
+        "GPIO_SOURCE": 22,
+        "TIMER_SOURCE": 41,
+        "SOFTWARE0_SOURCE": 7,
+        "SOFTWARE1_SOURCE": 8,
+        "IDLE_THRESHOLD": 1,
+        "ENABLE": 536875008,
+        "TYPE": 536875012,
+        "CLEAR": 536875016,
+        "PENDING": 536875020,
+        "PRIORITY": 536875024,
+        "THRESHOLD": 536875152,
+        "SOFTWARE0": 1611419792,
+        "SOFTWARE1": 1611419796
+      },
+      "sources": [
+        "components/soc/esp32h2/include/soc/reg_base.h",
+        "components/soc/esp32h2/include/soc/interrupts.h",
+        "components/soc/esp32h2/include/soc/interrupt_matrix_reg.h",
+        "components/soc/esp32h2/include/soc/plic_reg.h",
+        "components/soc/esp32h2/include/soc/intpri_reg.h",
+        "components/hal/include/hal/interrupt_plic_ll.h",
+        "components/riscv/include/esp_private/interrupt_plic.h",
+        "components/esp_hw_support/port/esp32h2/esp_cpu_intr.c",
+        "components/riscv/vectors_intc.S"
+      ]
+    }
+  }
+}

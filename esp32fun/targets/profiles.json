@@ -241,7 +241,7 @@
   "esp32p4": {
     "architecture": "riscv",
     "compiler": "riscv32-esp-elf-gcc",
-    "flash_offset": 0,
+    "flash_offset": 8192,
     "flash_frequency": "40m",
     "iram": 1341303760,
     "iram_length": 36864,

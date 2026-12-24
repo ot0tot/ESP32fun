@@ -1,5 +1,6 @@
 # Documentation
 
+- [Optional runtime services](runtime.md)
 - [Quick start and application](../README.md)
 - [Example wiring](examples.md)
 - [Driver and chip capabilities](capabilities.md)
