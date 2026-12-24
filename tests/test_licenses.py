@@ -16,7 +16,19 @@ class LicenseChecks(unittest.TestCase):
         self.manifest = json.loads((ROOT/'docs/upstream-files.json').read_text(encoding='utf-8'))
 
     def test_all_carried_notices(self):
-        self.assertEqual(check(self.manifest), len(self.manifest['files']))
+        total = len(self.manifest['files']) + len(self.manifest['sdr']['files'])
+        self.assertEqual(check(self.manifest), total)
+
+    def test_sdr_notices_are_required(self):
+        for entry in self.manifest['sdr']['files']:
+            with self.subTest(path=entry['path']), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                target = root / entry['path']
+                target.parent.mkdir(parents=True)
+                text = (ROOT / entry['path']).read_text(encoding='utf-8')
+                target.write_text(text.replace(entry['notices'][0], ''), encoding='utf-8')
+                with self.assertRaisesRegex(ValueError, 'missing SDR source notice'):
+                    check({'files': [], 'sdr': {'files': [entry]}}, root=root)
 
     def test_removed_original_notice_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:

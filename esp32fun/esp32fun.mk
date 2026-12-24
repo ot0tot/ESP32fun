@@ -12,10 +12,11 @@ PORT ?=
 BAUD ?= 460800
 DEFINES ?=
 FEATURES ?=
+SDR ?= 0
 FLASH_SIZE ?= 4MB
 CHIP ?= esp32c3
 FUN_CMD = "$(PYTHON)" "$(ESP32FUN)/tools/esp32fun.py"
-FUN_ARGS = --project "$(PROJECT)" --chip $(CHIP) --flash-size $(FLASH_SIZE) $(foreach D,$(DEFINES),-D$(D)) $(foreach F,$(FEATURES),--feature $(F))
+FUN_ARGS = --project "$(PROJECT)" --chip $(CHIP) --flash-size $(FLASH_SIZE) $(foreach D,$(DEFINES),-D$(D)) $(foreach F,$(FEATURES),--feature $(F)) $(if $(filter 1 true yes,$(SDR)),--sdr,)
 
 .PHONY: all build flash ram monitor clean size doctor targets
 all: build

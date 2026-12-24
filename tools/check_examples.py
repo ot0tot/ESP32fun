@@ -41,7 +41,7 @@ def main():
             record = {"project": project, "chip": chip, "passed": False}
             try:
                 if result.returncode: raise ValueError(f"build exit {result.returncode}")
-                record.update(validate_image(output_directory(ROOT / project, chip) / "firmware.bin", chip))
+                record.update(validate_image(output_directory(ROOT / project, chip) / "firmware.bin", chip, sdr=metadata.get("sdr", False)))
                 record["passed"] = True
             except (ValueError, OSError) as error:
                 record["error"] = str(error)

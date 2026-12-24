@@ -458,6 +458,28 @@
     ],
     "description": "RMT/GDMA PWM frequency and duty capture; GPIO4 test output wired to GPIO5 input."
   },
+  "examples/sdr_rx": {
+    "chips": [
+      "esp32",
+      "esp32c3",
+      "esp32s3",
+      "esp32c6",
+      "esp32c5"
+    ],
+    "description": "Receive a bounded raw IQ snapshot using modem SRAM or C5 PARLIO DMA (pad drive disabled by default).",
+    "sdr": true
+  },
+  "examples/sdr_tx": {
+    "chips": [
+      "esp32",
+      "esp32c3",
+      "esp32s3",
+      "esp32c6",
+      "esp32c5"
+    ],
+    "description": "CW, offset tones and IQ playback. RF output disabled by default.",
+    "sdr": true
+  },
   "examples/self_modify_code": {
     "chips": [
       "esp32c2",

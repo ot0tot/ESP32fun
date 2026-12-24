@@ -1,5 +1,7 @@
 # Radio libraries
 
+For raw IQ capture or waveform playback, see the [experimental SDR drivers](sdr.md).
+
 Include one hardware driver from [esp32fun/radio](../esp32fun/radio/).
 Use the portable headers directly if you already have a packet source.
 The drivers use memory-mapped registers and caller-owned storage. They build

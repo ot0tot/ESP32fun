@@ -121,7 +121,7 @@ static inline int fun_rf_rx_target_caps(unsigned target, fun_rf_rx_caps *out)
         *out = (fun_rf_rx_caps){
             FUN_RF_RX_TARGET_ESP32, 40u, 72u,
             FUN_RF_RX_BW_20MHZ | FUN_RF_RX_BW_40MHZ,
-            FUN_RF_RX_MIN_FREQ_KHZ, FUN_RF_RX_MAX_FREQ_KHZ, 0u, 0u
+            FUN_RF_RX_MIN_FREQ_KHZ, FUN_RF_RX_MAX_FREQ_KHZ, 1u, 0u
         };
         return FUN_RF_RX_OK;
     default:
