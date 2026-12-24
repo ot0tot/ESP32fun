@@ -45,7 +45,7 @@ int main(void)
             unsigned length = read_register(0x13);
             write_register(0x0d, read_register(0x10));
             if (!(irq & 0x20u)) {
-                int rssi = read_register(0x1a) - (LORA_FREQUENCY < 525000000u ? 157 : 164);
+                int rssi = read_register(0x1a) - (LORA_FREQUENCY < 525000000u ? 164 : 157);
                 int snr_quarters = (int8_t)read_register(0x19);
                 fun_printf("RX %u bytes RSSI=%d dBm SNR=%d quarter-dB: ", length, rssi, snr_quarters);
                 for (unsigned i = 0; i < length; ++i) fun_printf("%02x", (unsigned)read_register(0));

@@ -59,8 +59,9 @@ def install_compiler(chip=DEFAULT_TARGET):
         extracted.mkdir()
         if archive.suffix == ".zip":
             with zipfile.ZipFile(archive) as bundle:
+                extracted_root = extracted.resolve()
                 for name in bundle.namelist():
-                    if not (extracted / name).resolve().is_relative_to(extracted):
+                    if not (extracted / name).resolve().is_relative_to(extracted_root):
                         raise RuntimeError("Unsafe archive path")
                 bundle.extractall(extracted)
         else:
@@ -78,8 +79,8 @@ def main():
     parser.add_argument("--chip", choices=sorted(TARGETS), default=DEFAULT_TARGET)
     parser.add_argument("--all", action="store_true", help="set up both RISC-V and Xtensa toolchains")
     args = parser.parse_args()
-    if sys.version_info < (3, 10):
-        raise RuntimeError("Python 3.10 or newer is required.")
+    if sys.version_info < (3, 12):
+        raise RuntimeError("Python 3.12 or newer is required.")
     for chip in (["esp32c3", "esp32s3"] if args.all else [args.chip]):
         try:
             compiler = find_compiler(chip=chip)

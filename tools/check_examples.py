@@ -41,7 +41,15 @@ def main():
             record = {"project": project, "chip": chip, "passed": False}
             try:
                 if result.returncode: raise ValueError(f"build exit {result.returncode}")
-                record.update(validate_image(output_directory(ROOT / project, chip) / "firmware.bin", chip))
+                memory_profile = metadata.get("memory_profile_by_chip", {}).get(
+                    chip, metadata.get("memory_profile", "direct")
+                )
+                record.update(validate_image(
+                    output_directory(ROOT / project, chip) / "firmware.bin",
+                    chip,
+                    memory_profile=memory_profile,
+                    ram_boot=metadata.get("ram_boot", False),
+                ))
                 record["passed"] = True
             except (ValueError, OSError) as error:
                 record["error"] = str(error)

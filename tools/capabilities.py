@@ -15,6 +15,19 @@ DRIVERS={
     'Parallel LCD GDMA':'fun_lcd_dma.h',
     'RMT RX GDMA':'fun_rmt_dma.h',
     'AES block accelerator':'fun_aes.h',
+    'GPSPI':'fun_gpspi.h',
+    'Maximum clock profile':'fun_clock_max.h',
+    'SDMMC':'fun_sdmmc.h',
+    'PSRAM':'fun_psram.h',
+    'Sleep':'fun_sleep.h',
+    'Async core':'fun_async.h',
+    'Async SPI GDMA':'fun_async_dma.h',
+    'Async UART UHCI DMA':'fun_async_uart_dma.h',
+    'Async ADC DMA':'fun_async_adc_dma.h',
+    'Async hardware I2C':'fun_async_i2c_hw.h',
+    'Async software bus':'fun_async_bus.h',
+    'Async parallel LCD GDMA':'fun_async_lcd_dma.h',
+    'Async RMT RX GDMA':'fun_async_rmt_dma.h',
 }
 def inputs():
     files=[ROOT/'esp32fun/targets/profiles.json',ROOT/'tools/capabilities.py',
@@ -61,6 +74,15 @@ def main():
         report=json.loads((ROOT/'docs/capabilities.json').read_text())
         if report['inputs']!=inputs():raise SystemExit('Capability inputs changed; regenerate with --write')
         if (ROOT/'docs/capabilities.md').read_text(encoding='utf-8')!=markdown(report):raise SystemExit('Capability table is stale')
+        cc=a.cc or os.environ.get('CC') or shutil.which('gcc') or shutil.which('clang')
+        if cc:
+            fresh=generate(cc)['drivers']
+            if set(fresh)!=set(report['drivers']):raise SystemExit('Capability driver set changed; regenerate with --write')
+            for driver,targets in fresh.items():
+                for chip,entry in targets.items():
+                    if entry['source_supported']!=report['drivers'][driver][chip]['source_supported']:
+                        raise SystemExit(f'Capability probe mismatch for {driver}/{chip}; regenerate with --write')
+            print('Capability source hashes, probes, and table match.');return
         print('Capability source hashes and table match.');return
     cc=a.cc or os.environ.get('CC') or shutil.which('gcc') or shutil.which('clang')
     if not cc:raise SystemExit('Host GCC/Clang required for header-gate preprocessing')

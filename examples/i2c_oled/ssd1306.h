@@ -263,7 +263,7 @@ void ssd1306_refresh(void)
 
 	ssd1306_cmd(SSD1306_PAGEADDR);
 	ssd1306_cmd(0); // Page start address (0 = reset)
-	ssd1306_cmd(7); // Page end address
+	ssd1306_cmd(SSD1306_H/8 - 1); // Page end address
 
     for(i=0;i<sizeof(ssd1306_buffer);i+=SSD1306_PSZ)
 	{
@@ -396,8 +396,14 @@ void ssd1306_drawImage(uint32_t x, uint32_t y, const unsigned char* input, uint3
 void ssd1306_drawFastVLine(int32_t x, int32_t y, int32_t h, uint32_t color)
 {
 	// clipping
-	if((x >= SSD1306_W) || (y >= SSD1306_H)) return;
-	if((y+h-1) >= SSD1306_H) h = SSD1306_H-y;
+	if((x < 0) || (x >= SSD1306_W) || (y >= SSD1306_H) || (h <= 0)) return;
+	if(y < 0)
+	{
+		h += y;
+		y = 0;
+		if(h <= 0) return;
+	}
+	if((y + h) > SSD1306_H) h = SSD1306_H - y;
 	while(h--)
 	{
         ssd1306_drawPixel(x, y++, color);
@@ -410,8 +416,8 @@ void ssd1306_drawFastVLine(int32_t x, int32_t y, int32_t h, uint32_t color)
 void ssd1306_drawFastHLine(uint32_t x, uint32_t y, uint32_t w, uint32_t color)
 {
 	// clipping
-	if((x >= SSD1306_W) || (y >= SSD1306_H)) return;
-	if((x+w-1) >= SSD1306_W)  w = SSD1306_W-x;
+	if((x >= SSD1306_W) || (y >= SSD1306_H) || (w == 0)) return;
+	if(w > SSD1306_W - x) w = SSD1306_W - x;
 
 	while (w--)
 	{
@@ -432,7 +438,7 @@ int gfx_abs(int x)
  */
 void gfx_swap(int *z0, int *z1)
 {
-	uint16_t temp = *z0;
+	int temp = *z0;
 	*z0 = *z1;
 	*z1 = temp;
 }
@@ -539,8 +545,18 @@ void ssd1306_fillCircle(int x, int y, int radius, int color)
         ssd1306_drawPixel(x + x_pos, y + y_pos, color);
         ssd1306_drawPixel(x + x_pos, y - y_pos, color);
         ssd1306_drawPixel(x - x_pos, y - y_pos, color);
-        ssd1306_drawFastHLine(x + x_pos, y + y_pos, 2 * (-x_pos) + 1, color);
-        ssd1306_drawFastHLine(x + x_pos, y - y_pos, 2 * (-x_pos) + 1, color);
+        int x_start = x + x_pos;
+        int span = 2 * (-x_pos) + 1;
+        if (x_start < 0) {
+            span += x_start;
+            x_start = 0;
+        }
+        if (span > 0) {
+            if (y + y_pos >= 0 && y + y_pos < SSD1306_H)
+                ssd1306_drawFastHLine((uint32_t)x_start, (uint32_t)(y + y_pos), (uint32_t)span, color);
+            if (y - y_pos >= 0 && y - y_pos < SSD1306_H)
+                ssd1306_drawFastHLine((uint32_t)x_start, (uint32_t)(y - y_pos), (uint32_t)span, color);
+        }
         e2 = err;
         if (e2 <= y_pos) {
             err += ++y_pos * 2 + 1;
