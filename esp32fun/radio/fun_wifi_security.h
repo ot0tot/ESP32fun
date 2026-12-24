@@ -183,7 +183,7 @@ static inline int fun_wifi_aes_unwrap(const fun_wifi_crypto *crypto,const uint8_
     uint8_t a[8],block[16];fun_radio_move(a,input,8);fun_radio_move(out,input+8,bytes-8u);unsigned n=(unsigned)(bytes/8u-1u);
     for(unsigned j=6;j--;)for(unsigned i=n;i>0;--i){uint64_t value=fun_wifi_be64(a)^((uint64_t)n*j+i);
         fun_wifi_put_be64(block,value);fun_radio_move(block+8,out+8u*(i-1u),8);
-        if(fun_wifi_crypto_aes(crypto,key,block,block,1)){fun_wifi_secret_clear(out,bytes-8u);return FUN_WIFI_CRYPTO_ERROR;}
+        if(fun_wifi_crypto_aes(crypto,key,block,block,1)){fun_wifi_secret_clear(a,sizeof(a));fun_wifi_secret_clear(block,sizeof(block));fun_wifi_secret_clear(out,bytes-8u);return FUN_WIFI_CRYPTO_ERROR;}
         fun_radio_move(a,block,8);fun_radio_move(out+8u*(i-1u),block+8,8);}
     const uint8_t iv[8]={0xa6,0xa6,0xa6,0xa6,0xa6,0xa6,0xa6,0xa6};
     int valid=fun_wifi_secret_equal(a,iv,8);fun_wifi_secret_clear(a,sizeof(a));fun_wifi_secret_clear(block,sizeof(block));
@@ -199,14 +199,16 @@ static inline int fun_wifi_ccm_mac(const fun_wifi_crypto *crypto,const uint8_t k
 {
     if(!key||!nonce||!aad||!mac||(!plain&&bytes)||aad_bytes>30u||bytes>65535u)return FUN_WIFI_CRYPTO_INVALID;
     uint8_t block[32]={0};block[0]=0x59;fun_radio_move(block+1,nonce,13);fun_wifi_put_be16(block+14,bytes);
-    if(fun_wifi_crypto_aes(crypto,key,block,mac,0))return FUN_WIFI_CRYPTO_ERROR;
+    if(fun_wifi_crypto_aes(crypto,key,block,mac,0))goto fail;
     for(unsigned i=0;i<32;++i)block[i]=0;
     fun_wifi_put_be16(block,aad_bytes);fun_radio_move(block+2,aad,aad_bytes);
     unsigned length=(aad_bytes+2u+15u)&~15u;
-    for(unsigned i=0;i<length;i+=16)if(fun_wifi_ccm_block(crypto,key,mac,block+i,16))return FUN_WIFI_CRYPTO_ERROR;
+    for(unsigned i=0;i<length;i+=16)if(fun_wifi_ccm_block(crypto,key,mac,block+i,16))goto fail;
     for(unsigned i=0;i<bytes;i+=16){unsigned take=bytes-i;if(take>16)take=16;
-        if(fun_wifi_ccm_block(crypto,key,mac,plain+i,take))return FUN_WIFI_CRYPTO_ERROR;}
+        if(fun_wifi_ccm_block(crypto,key,mac,plain+i,take))goto fail;}
     fun_wifi_secret_clear(block,sizeof(block));return 0;
+fail:
+    fun_wifi_secret_clear(block,sizeof(block));fun_wifi_secret_clear(mac,16);return FUN_WIFI_CRYPTO_ERROR;
 }
 static inline int fun_wifi_ccm_stream(const fun_wifi_crypto *crypto,const uint8_t key[16],const uint8_t nonce[13],
                                      unsigned counter,uint8_t out[16])
@@ -284,11 +286,12 @@ typedef int (*fun_wifi_random_callback)(void *,uint8_t *,size_t);
 typedef struct {
     fun_wifi_crypto crypto;fun_wifi_random_callback random;void *random_user;
     uint8_t pmk[32],own[6],ap[6],snonce[32],anonce[32],ptk[48],candidate_ptk[48];
-    uint8_t gtk[4][16],ap_rsn[FUN_WIFI_WPA2_RSN_MAX],tx[FUN_WIFI_WPA2_EAPOL_MAX],last_key_digest[20];
-    uint64_t replay,tx_pn,rx_pn[17],gtk_rx_pn[4][17];
+    uint8_t gtk[4][16],pending_gtk[16],ap_rsn[FUN_WIFI_WPA2_RSN_MAX],tx[FUN_WIFI_WPA2_EAPOL_MAX],last_key_digest[20];
+    uint64_t replay,candidate_replay,pending_gtk_rsc,tx_pn,rx_pn[17],gtk_rx_pn[4][17];
     uint32_t deadline_ms,tx_deadline_ms,next_tx_ms,token_counter,tx_token,pairwise_installs,gtk_installs;
     uint16_t tx_bytes;uint8_t initialized,state,ap_rsn_bytes,gtk_valid,replay_valid,candidate_valid,tk_valid;
-    uint8_t pending,inflight,tx_kind,attempts,last_key_pairwise;int error;
+    uint8_t pending,inflight,tx_kind,tx_protected,attempts,last_key_pairwise,last_key_valid;
+    uint8_t pending_install,pending_gtk_id;int error;
 } fun_wifi_wpa2;
 static inline int fun_wifi_wpa2_due(uint32_t now,uint32_t deadline)
 {return (uint32_t)(now-deadline)<0x80000000u;}
@@ -315,17 +318,29 @@ static inline int fun_wifi_wpa2_init(fun_wifi_wpa2 *out,const uint8_t pmk[32],co
 {
     if(!out||!pmk||!own||!random||(own[0]&1u))return FUN_WIFI_CRYPTO_INVALID;
     uint8_t any=0;for(unsigned i=0;i<6;++i)any|=own[i];if(!any)return FUN_WIFI_CRYPTO_INVALID;
-    fun_wifi_wpa2 result={0};if(crypto)result.crypto=*crypto;result.random=random;result.random_user=random_user;
-    fun_radio_move(result.pmk,pmk,32);fun_radio_move(result.own,own,6);result.initialized=1;*out=result;return 0;
+    fun_wifi_secret_clear(out,sizeof(*out));
+    if(crypto)out->crypto=*crypto;
+    out->random=random;out->random_user=random_user;
+    fun_radio_move(out->pmk,pmk,32);fun_radio_move(out->own,own,6);out->initialized=1;return 0;
 }
 static inline void fun_wifi_wpa2_stop(fun_wifi_wpa2 *security)
 {
     if(!security)return;
     fun_wifi_secret_clear(security->ptk,sizeof(security->ptk));fun_wifi_secret_clear(security->candidate_ptk,sizeof(security->candidate_ptk));
-    fun_wifi_secret_clear(security->gtk,sizeof(security->gtk));fun_wifi_secret_clear(security->snonce,sizeof(security->snonce));
-    fun_wifi_secret_clear(security->anonce,sizeof(security->anonce));fun_wifi_secret_clear(security->tx,sizeof(security->tx));
+    fun_wifi_secret_clear(security->gtk,sizeof(security->gtk));fun_wifi_secret_clear(security->pending_gtk,sizeof(security->pending_gtk));
+    fun_wifi_secret_clear(security->snonce,sizeof(security->snonce));fun_wifi_secret_clear(security->anonce,sizeof(security->anonce));
+    fun_wifi_secret_clear(security->tx,sizeof(security->tx));fun_wifi_secret_clear(security->last_key_digest,sizeof(security->last_key_digest));
+    fun_wifi_secret_clear(security->rx_pn,sizeof(security->rx_pn));fun_wifi_secret_clear(security->gtk_rx_pn,sizeof(security->gtk_rx_pn));
+    security->tx_pn=security->replay=security->candidate_replay=security->pending_gtk_rsc=0;
     security->pending=security->inflight=security->tk_valid=security->gtk_valid=security->candidate_valid=security->replay_valid=0;
+    security->pending_install=security->pending_gtk_id=security->tx_protected=security->last_key_valid=security->last_key_pairwise=0;
     security->tx_bytes=0;security->state=FUN_WIFI_WPA2_IDLE;security->error=0;
+}
+static inline void fun_wifi_wpa2_deinit(fun_wifi_wpa2 *security)
+{
+    if(!security)return;
+    fun_wifi_wpa2_stop(security);
+    fun_wifi_secret_clear(security,sizeof(*security));
 }
 static inline int fun_wifi_wpa2_start(fun_wifi_wpa2 *security,const uint8_t ap[6],const uint8_t *rsn,size_t rsn_bytes,uint32_t now)
 {
@@ -367,7 +382,9 @@ static inline int fun_wifi_wpa2_queue(fun_wifi_wpa2 *security,unsigned kind,uint
     fun_wifi_put_be16(security->tx+97,data_bytes);uint8_t mic[20];
     const uint8_t *ptk=kind==6u?security->ptk:security->candidate_ptk;
     fun_wifi_wpa2_mic(ptk,security->tx,bytes,mic);fun_radio_move(security->tx+81,mic,16);fun_wifi_secret_clear(mic,sizeof(mic));
-    security->tx_bytes=(uint16_t)bytes;security->tx_kind=(uint8_t)kind;security->pending=1;security->inflight=0;
+    security->tx_bytes=(uint16_t)bytes;security->tx_kind=(uint8_t)kind;
+    security->tx_protected=(uint8_t)(security->tk_valid?1u:0u);
+    security->pending=1;security->inflight=0;
     security->attempts=0;security->next_tx_ms=now;return 0;
 }
 /* Checks only plaintext key-data IE structure. GTK installation is committed
@@ -393,10 +410,29 @@ static inline int fun_wifi_wpa2_key_data(fun_wifi_wpa2 *security,const uint8_t *
     }
     return found==1u&&(!need_rsn||rsn_found==1u)?0:FUN_WIFI_CRYPTO_INVALID;
 }
+static inline void fun_wifi_wpa2_install_gtk(fun_wifi_wpa2 *security,unsigned key_id,
+    const uint8_t gtk[16],uint64_t rsc)
+{
+    for(unsigned other=0;other<4u;++other){
+        if(other!=key_id&&(security->gtk_valid&(1u<<other))){
+            fun_wifi_secret_clear(security->gtk[other],sizeof(security->gtk[other]));
+            fun_wifi_secret_clear(security->gtk_rx_pn[other],sizeof(security->gtk_rx_pn[other]));
+            security->gtk_valid&=(uint8_t)~(1u<<other);
+        }
+    }
+    if(!(security->gtk_valid&(1u<<key_id))||!fun_wifi_secret_equal(security->gtk[key_id],gtk,16)){
+        fun_radio_move(security->gtk[key_id],gtk,16);
+        for(unsigned i=0;i<17;++i)security->gtk_rx_pn[key_id][i]=rsc;
+        ++security->gtk_installs;
+    }else for(unsigned i=0;i<17;++i)if(security->gtk_rx_pn[key_id][i]<rsc)security->gtk_rx_pn[key_id][i]=rsc;
+    security->gtk_valid|=(uint8_t)(1u<<key_id);
+}
 /* EAPOL-Key input, without Ethernet/LLC headers. Frames are never accepted
  * solely because a header says MIC: it is recomputed over the exact EAPOL
- * length with the MIC field zeroed. Invalid frames do not install keys. */
-static inline int fun_wifi_wpa2_receive(fun_wifi_wpa2 *security,const uint8_t *packet,size_t bytes,uint32_t now)
+ * length with the MIC field zeroed. Unprotected EAPOL is rejected once a PTK
+ * is installed. Invalid frames do not install keys or advance replay. */
+static inline int fun_wifi_wpa2_receive_ex(fun_wifi_wpa2 *security,const uint8_t *packet,size_t bytes,
+    int was_protected,uint32_t now)
 {
     if(!security||!security->initialized||!packet)return FUN_WIFI_CRYPTO_INVALID;
     int error=fun_wifi_wpa2_poll(security,now);if(error)return error;
@@ -404,22 +440,25 @@ static inline int fun_wifi_wpa2_receive(fun_wifi_wpa2 *security,const uint8_t *p
        fun_wifi_be16(packet+2)+4u!=bytes||packet[4]!=2u||fun_wifi_be16(packet+97)+99u!=bytes)return FUN_WIFI_CRYPTO_INVALID;
     unsigned info=fun_wifi_be16(packet+5),key_bytes=fun_wifi_be16(packet+97);uint64_t replay=fun_wifi_be64(packet+9);
     if(security->state==FUN_WIFI_WPA2_IDLE)return FUN_WIFI_CRYPTO_NOT_READY;
+    if(security->tk_valid&&!was_protected)return FUN_WIFI_CRYPTO_NOT_READY;
     if(info==0x008au){
         if(fun_wifi_be16(packet+7)!=16u)return FUN_WIFI_CRYPTO_INVALID;
         uint8_t any=0;for(unsigned i=0;i<32;++i)any|=packet[17+i];if(!any)return FUN_WIFI_CRYPTO_INVALID;
         if(security->replay_valid&&replay<security->replay)return FUN_WIFI_CRYPTO_REPLAY;
-        unsigned same=security->candidate_valid&&fun_radio_equal(packet+17,security->anonce,32)&&
-                      security->state==FUN_WIFI_WPA2_WAIT_M3;
+        unsigned same=security->candidate_valid&&!security->pending_install&&
+                      replay==security->candidate_replay&&fun_radio_equal(packet+17,security->anonce,32);
         if(security->replay_valid&&replay==security->replay&&!same)return FUN_WIFI_CRYPTO_REPLAY;
         if(!same){
             if(security->random(security->random_user,security->snonce,32))return FUN_WIFI_CRYPTO_ERROR;
             any=0;for(unsigned i=0;i<32;++i)any|=security->snonce[i];if(!any)return FUN_WIFI_CRYPTO_ERROR;
             fun_radio_move(security->anonce,packet+17,32);
             fun_wifi_wpa2_ptk(security->pmk,security->own,security->ap,security->snonce,security->anonce,security->candidate_ptk);
-            security->candidate_valid=1;
-            if(security->state==FUN_WIFI_WPA2_ESTABLISHED)security->deadline_ms=now+5000u;
+            security->candidate_valid=1;security->candidate_replay=replay;
+            security->pending_install=0;fun_wifi_secret_clear(security->pending_gtk,sizeof(security->pending_gtk));
         }
-        security->replay=replay;security->replay_valid=1;security->state=FUN_WIFI_WPA2_WAIT_M3;
+        /* IEEE 802.11-2016 12.7.6.2: do not update replay or leave ESTABLISHED
+         * on an unauthenticated M1. */
+        if(!security->tk_valid)security->state=FUN_WIFI_WPA2_WAIT_M3;
         return fun_wifi_wpa2_queue(security,2,replay,now);
     }
     unsigned pairwise=info==0x13cau,group=info==0x1382u;
@@ -434,7 +473,7 @@ static inline int fun_wifi_wpa2_receive(fun_wifi_wpa2 *security,const uint8_t *p
     if(!valid)return FUN_WIFI_CRYPTO_MIC;
     uint8_t digest[20];fun_wifi_sha1_digest(packet,bytes,digest);
     if(security->replay_valid&&replay==security->replay){
-        if(!security->tk_valid||security->last_key_pairwise!=pairwise||!fun_wifi_secret_equal(digest,security->last_key_digest,20))return FUN_WIFI_CRYPTO_REPLAY;
+        if(!security->last_key_valid||security->last_key_pairwise!=pairwise||!fun_wifi_secret_equal(digest,security->last_key_digest,20))return FUN_WIFI_CRYPTO_REPLAY;
         return fun_wifi_wpa2_queue(security,pairwise?4u:6u,replay,now); /* no key/PN reinstallation */
     }
     uint8_t plain[256],gtk[16];unsigned key_id=0;
@@ -444,22 +483,21 @@ static inline int fun_wifi_wpa2_receive(fun_wifi_wpa2 *security,const uint8_t *p
     fun_wifi_secret_clear(plain,sizeof(plain));if(error){fun_wifi_secret_clear(gtk,sizeof(gtk));return error;}
     if(packet[71]||packet[72]){fun_wifi_secret_clear(gtk,sizeof(gtk));return FUN_WIFI_CRYPTO_INVALID;}
     uint64_t rsc=0;for(unsigned i=0;i<6;++i)rsc|=(uint64_t)packet[65+i]<<(8u*i);
-    if(pairwise){
-        if(!security->tk_valid||!fun_wifi_secret_equal(security->ptk+32,security->candidate_ptk+32,16)){
-            security->tx_pn=0;for(unsigned i=0;i<17;++i)security->rx_pn[i]=0;++security->pairwise_installs;
-        }
-        fun_radio_move(security->ptk,security->candidate_ptk,48);security->tk_valid=1;
-    }
-    if(!(security->gtk_valid&(1u<<key_id))||!fun_wifi_secret_equal(security->gtk[key_id],gtk,16)){
-        fun_radio_move(security->gtk[key_id],gtk,16);for(unsigned i=0;i<17;++i)security->gtk_rx_pn[key_id][i]=rsc;
-        ++security->gtk_installs;
-    }else for(unsigned i=0;i<17;++i)if(security->gtk_rx_pn[key_id][i]<rsc)security->gtk_rx_pn[key_id][i]=rsc;
-    security->gtk_valid|=(uint8_t)(1u<<key_id);fun_wifi_secret_clear(gtk,sizeof(gtk));
     fun_radio_move(security->last_key_digest,digest,20);security->last_key_pairwise=(uint8_t)pairwise;
-    security->replay=replay;security->replay_valid=1;
-    if(pairwise&&security->state!=FUN_WIFI_WPA2_ESTABLISHED)security->state=FUN_WIFI_WPA2_WAIT_M4_TX;
-    return fun_wifi_wpa2_queue(security,pairwise?4u:6u,replay,now);
+    security->last_key_valid=1;security->replay=replay;security->replay_valid=1;
+    if(pairwise){
+        /* Defer PTK/GTK installation until M4 TX completes so M4 is sent under
+         * the previous key state per IEEE 802.11-2016 12.7.6.5. */
+        fun_radio_move(security->pending_gtk,gtk,16);fun_wifi_secret_clear(gtk,sizeof(gtk));
+        security->pending_gtk_id=(uint8_t)key_id;security->pending_gtk_rsc=rsc;security->pending_install=1;
+        if(!security->tk_valid)security->state=FUN_WIFI_WPA2_WAIT_M4_TX;
+        return fun_wifi_wpa2_queue(security,4u,replay,now);
+    }
+    fun_wifi_wpa2_install_gtk(security,key_id,gtk,rsc);fun_wifi_secret_clear(gtk,sizeof(gtk));
+    return fun_wifi_wpa2_queue(security,6u,replay,now);
 }
+static inline int fun_wifi_wpa2_receive(fun_wifi_wpa2 *security,const uint8_t *packet,size_t bytes,uint32_t now)
+{return fun_wifi_wpa2_receive_ex(security,packet,bytes,0,now);}
 static inline int fun_wifi_wpa2_tx(fun_wifi_wpa2 *security,uint32_t now,uint8_t *out,size_t capacity,uint32_t *token)
 {
     if(!security||!out||!token)return FUN_WIFI_CRYPTO_INVALID;
@@ -482,7 +520,19 @@ static inline int fun_wifi_wpa2_tx_done(fun_wifi_wpa2 *security,uint32_t token,i
         if(security->attempts>=3u){fun_wifi_wpa2_failure(security,FUN_WIFI_CRYPTO_ERROR);return security->error;}
         security->pending=1;security->next_tx_ms=now+100u;return 0;
     }
-    if(security->tx_kind==4u)security->state=FUN_WIFI_WPA2_ESTABLISHED;
+    if(security->tx_kind==4u){
+        if(security->pending_install){
+            if(!security->tk_valid||!fun_wifi_secret_equal(security->ptk+32,security->candidate_ptk+32,16)){
+                security->tx_pn=0;for(unsigned i=0;i<17;++i)security->rx_pn[i]=0;++security->pairwise_installs;
+            }
+            fun_radio_move(security->ptk,security->candidate_ptk,48);security->tk_valid=1;
+            fun_wifi_wpa2_install_gtk(security,security->pending_gtk_id,security->pending_gtk,security->pending_gtk_rsc);
+            fun_wifi_secret_clear(security->candidate_ptk,sizeof(security->candidate_ptk));
+            fun_wifi_secret_clear(security->pending_gtk,sizeof(security->pending_gtk));
+            security->candidate_valid=0;security->pending_install=0;security->pending_gtk_id=0;security->pending_gtk_rsc=0;
+        }
+        security->state=FUN_WIFI_WPA2_ESTABLISHED;
+    }
     return 0;
 }
 static inline int fun_wifi_wpa2_seal(fun_wifi_wpa2 *security,const uint8_t *input,size_t bytes,uint8_t *out,size_t capacity)
@@ -490,7 +540,8 @@ static inline int fun_wifi_wpa2_seal(fun_wifi_wpa2 *security,const uint8_t *inpu
     if(!fun_wifi_wpa2_ready(security))return FUN_WIFI_CRYPTO_NOT_READY;
     return fun_wifi_ccmp_seal(&security->crypto,security->ptk+32,&security->tx_pn,0,input,bytes,out,capacity);
 }
-static inline int fun_wifi_wpa2_open(fun_wifi_wpa2 *security,const uint8_t *input,size_t bytes,uint8_t *out,size_t capacity)
+static inline int fun_wifi_wpa2_open_with_pn(fun_wifi_wpa2 *security,const uint8_t *input,size_t bytes,
+    uint8_t *out,size_t capacity,uint64_t *pn_override)
 {
     if(!fun_wifi_wpa2_ready(security))return FUN_WIFI_CRYPTO_NOT_READY;
     fun_wifi_frame frame;int error=fun_wifi_frame_parse(input,bytes,&frame);if(error)return error;
@@ -499,9 +550,13 @@ static inline int fun_wifi_wpa2_open(fun_wifi_wpa2 *security,const uint8_t *inpu
     unsigned tid=(frame.control&0x80u)?input[24]&15u:16u;
     if(group){
         if(!(security->gtk_valid&(1u<<key_id)))return FUN_WIFI_CRYPTO_NOT_READY;
-        return fun_wifi_ccmp_open(&security->crypto,security->gtk[key_id],&security->gtk_rx_pn[key_id][tid],key_id,input,bytes,out,capacity);
+        uint64_t *pn=pn_override?pn_override:&security->gtk_rx_pn[key_id][tid];
+        return fun_wifi_ccmp_open(&security->crypto,security->gtk[key_id],pn,key_id,input,bytes,out,capacity);
     }
     if(key_id||!fun_radio_equal(frame.address1,security->own,6))return FUN_WIFI_CRYPTO_INVALID;
-    return fun_wifi_ccmp_open(&security->crypto,security->ptk+32,&security->rx_pn[tid],0,input,bytes,out,capacity);
+    uint64_t *pn=pn_override?pn_override:&security->rx_pn[tid];
+    return fun_wifi_ccmp_open(&security->crypto,security->ptk+32,pn,0,input,bytes,out,capacity);
 }
+static inline int fun_wifi_wpa2_open(fun_wifi_wpa2 *security,const uint8_t *input,size_t bytes,uint8_t *out,size_t capacity)
+{return fun_wifi_wpa2_open_with_pn(security,input,bytes,out,capacity,NULL);}
 #endif
