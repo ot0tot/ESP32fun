@@ -2,6 +2,798 @@
   "commit": "6b247c7c10f1a96c1f0117edc47a695e9b0ab538",
   "files": [
     {
+      "path": "esp32fun/radio/legacy/power.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/src/phy_init.c",
+      "upstream_sha256": "68af7e762aa8554076ca4479dd7a4c3dc3fa2d0f4625bc7e1c6e15593f0431a3",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "/*\n * SPDX-FileCopyrightText: 2015-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */",
+      "original_header": null,
+      "related_sources": [
+        {
+          "upstream": "components/hal/esp32c3/include/hal/clk_gate_ll.h",
+          "upstream_sha256": "ed437c2ff585e64371929498c798be5bcb17310e6b2c385dad4bde5a60333e93",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2020-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        }
+      ],
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/xtensa/phy_power.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/src/phy_init.c",
+      "upstream_sha256": "68af7e762aa8554076ca4479dd7a4c3dc3fa2d0f4625bc7e1c6e15593f0431a3",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "/*\n * SPDX-FileCopyrightText: 2015-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */",
+      "original_header": null,
+      "related_sources": [
+        {
+          "upstream": "components/hal/esp32s2/include/hal/clk_gate_ll.h",
+          "upstream_sha256": "8bfc635d30ef9776a322094293b1182499f12049442c2383fe83ce4cec1cf6ff",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2015-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        },
+        {
+          "upstream": "components/hal/esp32s3/include/hal/clk_gate_ll.h",
+          "upstream_sha256": "5a1437037fa67c6be5668b4f7d26850b987fc236dfe2e85762bd0c15b74df210",
+          "sha256_normalization": "LF",
+          "original_header": "/*\n * SPDX-FileCopyrightText: 2015-2023 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */"
+        }
+      ],
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/legacy/clock80.h",
+      "origin": "esp-idf",
+      "upstream": "components/hal/esp32c3/include/hal/clk_tree_ll.h",
+      "upstream_sha256": "38577b76e18fa007f4f441db9b6dfab9e617f11edbe44d418f2892ccde2e7caf",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "/*\n * SPDX-FileCopyrightText: 2015-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */",
+      "original_header": null,
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/esp32/bbpll.h",
+      "origin": "esp-idf",
+      "upstream": "components/hal/esp32/include/hal/clk_tree_ll.h",
+      "upstream_sha256": "24b9013e4188f0a0e0fb54088ef33ddea74cfd58f34fac35c4ce206ea07f7981",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "/*\n * SPDX-FileCopyrightText: 2015-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */",
+      "original_header": null,
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/esp32/cpu_clock.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_hw_support/port/esp32/rtc_clk.c",
+      "upstream_sha256": "75256df4aa13454cda1e58a6439ce1bc645c9b6211d97541ff3e3e6d92405ba3",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "/*\n * SPDX-FileCopyrightText: 2015-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */",
+      "original_header": null,
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/xtensa/clock80.h",
+      "origin": "esp-idf",
+      "upstream": "components/hal/esp32s3/include/hal/clk_tree_ll.h",
+      "upstream_sha256": "e6fd4cd083f76917439a55a4da523a426a97f8d7c00341d276244d5a38b6e064",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "/*\n * SPDX-FileCopyrightText: 2015-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */",
+      "original_header": null,
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/legacy/mac_tx.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_wifi/lib/esp32c3/libpp.a",
+      "upstream_sha256": "9776a03743dc86567d5712383f28246af0d7f880b6792b0ab274143e93f8f024",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "adaptation": "Source register reconstruction from ordinary ELF objects. The archive has no source opening header; the exact archive-license copyright notice is retained.",
+      "related_sources": [
+        {
+          "upstream": "components/esp_wifi/lib/LICENSE",
+          "upstream_sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+          "original_header": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems."
+        }
+      ],
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/xtensa/mac_tx.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_wifi/lib/esp32s3/libpp.a",
+      "upstream_sha256": "426e883afc557ace208b9543f59b6a6b7d1a57033c1779273fc207f9bc92851d",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "adaptation": "Source register reconstruction from ordinary ELF objects. The archive has no source opening header; the exact archive-license copyright notice is retained.",
+      "related_sources": [
+        {
+          "upstream": "components/esp_wifi/lib/LICENSE",
+          "upstream_sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+          "original_header": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems."
+        }
+      ],
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/legacy/random.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_hw_support/hw_random.c",
+      "upstream_sha256": "def2590e896c0854ae6eb65f03555081b5a1f45e972dffab969c6f3e4e294d10",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "/*\n * SPDX-FileCopyrightText: 2016-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2016-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */",
+      "adaptation": "C3 RF-enabled random-read spacing and bounded stuck-word fault checks; no entropy qualification",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/ble_c3/bb.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/esp32c3/libbtbb.a",
+      "upstream_sha256": "3b0ba2c4e66029cb41815309674cb51e98342755b4c4c680c13b3a88ea2329b2",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "adaptation": "C3-only source register/exchange-memory behavior reconstructed from pinned ELF/ROM input; no vendor archive linkage. Exact function/object/ROM hashes remain in the dedicated provenance.",
+      "related_sources": [
+        {
+          "upstream": "components/esp_phy/lib/LICENSE",
+          "upstream_sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+          "original_header": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems."
+        }
+      ],
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/ble_c3/em.h",
+      "origin": "esp-idf",
+      "upstream": "components/bt/controller/lib_esp32c3_family/esp32c3/libbtdm_app.a",
+      "upstream_sha256": "7f0b4d1cb7472676ccd87a10ecbaf89092896914e0e882286863a14a0282ac79",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "adaptation": "C3-only source register/exchange-memory behavior reconstructed from pinned ELF/ROM input; no vendor archive linkage. Exact function/object/ROM hashes remain in the dedicated provenance.",
+      "related_sources": [
+        {
+          "upstream": "components/bt/controller/lib_esp32c3_family/LICENSE",
+          "upstream_sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+          "original_header": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems."
+        }
+      ],
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/ble_c3/hw_freq.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/esp32c3/libphy.a",
+      "upstream_sha256": "75ef0f7d268fc7b74c9887631b329cadc44f8dd8a707211a5191f550a790969f",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "adaptation": "C3 hardware-frequency setup (phy_hw_freq.o) reconstructed from the pinned object; records computed from native formulas and live calibration, no vendor archive linkage. Exact object/ROM hashes are in the dedicated provenance.",
+      "related_sources": [
+        {
+          "upstream": "components/esp_phy/lib/LICENSE",
+          "upstream_sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+          "original_header": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems."
+        }
+      ],
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/ble_c3/core.h",
+      "origin": "esp-idf",
+      "upstream": "components/bt/controller/lib_esp32c3_family/esp32c3/libbtdm_app.a",
+      "upstream_sha256": "7f0b4d1cb7472676ccd87a10ecbaf89092896914e0e882286863a14a0282ac79",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "adaptation": "C3-only source register/exchange-memory behavior reconstructed from pinned ELF/ROM input; no vendor archive linkage. Exact function/object/ROM hashes remain in the dedicated provenance.",
+      "related_sources": [
+        {
+          "upstream": "components/bt/controller/lib_esp32c3_family/LICENSE",
+          "upstream_sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+          "original_header": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems."
+        }
+      ],
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/ble_c3/metadata.h",
+      "origin": "esp-idf",
+      "upstream": "components/bt/controller/lib_esp32c3_family/LICENSE",
+      "upstream_sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "adaptation": "The upstream LICENSE supplies the retained notice only. Source register semantics derive from immutable C3 rev3 ROM functions listed below; no controller archive object supplies this metadata implementation.",
+      "related_sources": [
+        {
+          "upstream": "components/bt/controller/lib_esp32c3_family/LICENSE",
+          "upstream_sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+          "original_header": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems."
+        }
+      ],
+      "rom_reference": {
+        "package": "esp-rom-elfs/20240305",
+        "file": "esp32c3_rev3_rom.elf",
+        "sha256": "19ac22e08707df926fb0cf4c54795d4067b983fae8635f396ded173a6d78fc3c",
+        "revision": "ESP32-C3 rev3 only; actual hardware compatibility must be checked",
+        "functions": [
+          "r_lld_con_rx_sync_time_update",
+          "r_lld_con_rx_channel_assess"
+        ],
+        "initialized_scalars": {
+          "sdk_cfg_priv_opts+0x1a": 30,
+          "sdk_cfg_priv_opts+0x2e": 150,
+          "sdk_cfg_priv_opts+0x30": 200
+        }
+      },
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/ble_c3/connection.h",
+      "origin": "esp-idf",
+      "upstream": "components/bt/controller/lib_esp32c3_family/esp32c3/libbtdm_app.a",
+      "upstream_sha256": "7f0b4d1cb7472676ccd87a10ecbaf89092896914e0e882286863a14a0282ac79",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "adaptation": "C3 source register/descriptor behavior reconstructed from pinned archive objects and individually named immutable ROM functions. No linked radio archive or redistributed ROM bytes; see dedicated provenance for exact functions/objects and negative RF evidence.",
+      "related_sources": [
+        {
+          "upstream": "components/bt/controller/lib_esp32c3_family/LICENSE",
+          "upstream_sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+          "original_header": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems."
+        }
+      ],
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/ble_c3/tx_gain.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/esp32c3/libphy.a",
+      "upstream_sha256": "75ef0f7d268fc7b74c9887631b329cadc44f8dd8a707211a5191f550a790969f",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "adaptation": "C3 source register/descriptor behavior reconstructed from pinned archive objects and individually named immutable ROM functions. No linked radio archive or redistributed ROM bytes; see dedicated provenance for exact functions/objects and negative RF evidence.",
+      "related_sources": [
+        {
+          "upstream": "components/esp_phy/lib/LICENSE",
+          "upstream_sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+          "original_header": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems."
+        }
+      ],
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/modern/c5_frontend_production.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "adaptation": "Upstream LICENSE supplies retained notice; production C5 pinned archive/object reconstruction and hashes are recorded separately. This profile never silently replaces the retained failed old-ROM profile.",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/ble_c3/pti.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/esp32c3/libbtbb.a",
+      "upstream_sha256": "3b0ba2c4e66029cb41815309674cb51e98342755b4c4c680c13b3a88ea2329b2",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "adaptation": "C3 source coexistence-priority routing from pinned libbtbb.a bt_bb_v2.o coex_pti_v2; saved/restored controls after engine reset. No radio archive linked; exact object/function/ROM origins in dedicated provenance.",
+      "related_sources": [
+        {
+          "upstream": "components/esp_phy/lib/LICENSE",
+          "upstream_sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+          "original_header": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems."
+        }
+      ],
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/xtensa/random.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_hw_support/hw_random.c",
+      "upstream_sha256": "def2590e896c0854ae6eb65f03555081b5a1f45e972dffab969c6f3e4e294d10",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "/*\n * SPDX-FileCopyrightText: 2016-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */",
+      "original_header": "/*\n * SPDX-FileCopyrightText: 2016-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */",
+      "adaptation": "C3 RF-enabled random-read spacing and bounded stuck-word fault checks; no entropy qualification",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/legacy/duplex.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_wifi/lib/esp32c3/libpp.a",
+      "upstream_sha256": "1668b4c2215a3dadec28612e62979f9ec8999450890b7e9628e8d84cc07813af",
+      "sha256_normalization": "LF",
+      "license": "MIT AND Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "changes": "Caller-owned duplex orchestration; source numeric MAC filtering fields, RX metadata and descriptors. Native queue-timeout classification and pre-reset fault latching are independently sourced in tx_timeout.json; exact raw binary hashes are retained there.",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/xtensa/duplex.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_wifi/lib/esp32s3/libpp.a",
+      "upstream_sha256": "8707efd553b961eb1376060957a3ef640599a8c7f5229a6cbd4fca89fa63dc12",
+      "sha256_normalization": "LF",
+      "license": "MIT AND Apache-2.0",
+      "notice": "/*\nMIT License\n\nCopyright (c) 2023 \"The esp32-open-mac project\"\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/",
+      "original_header": null,
+      "changes": "S3 RX attachment retains the openMAC-derived MIT opening; SDK-native MAC/coexistence numerical fields carry the separately preserved Apache notice. Native queue-timeout classification and pre-reset fault latching are independently sourced in tx_timeout.json; exact raw binary hashes are retained there.",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/esp32/pbus_cold.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete license; exact archive/object and immutable ROM ELF inputs are recorded separately in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/esp32/rfpll_cold.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete license; exact archive/object and immutable ROM ELF inputs are recorded separately in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/esp32/gain_cold.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete license; exact archive/object and immutable ROM ELF inputs are recorded separately in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/modern/c5_fe_dac_clock.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "/*\n * SPDX-FileCopyrightText: 2022-2025 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */",
+      "original_header": null,
+      "upstream_role": "Complete unchanged Apache license only; adapted source is explicitly SDK6.0.2 commit7101770 with exact three source hashes in provenance, NOT the SDK5.3.1 source",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/esp32/bb_cold.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete license; exact archive/object and immutable ROM ELF inputs are recorded separately in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/esp32/pbus_program.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete license; exact archive/object and immutable ROM ELF inputs are recorded separately in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/esp32/gain_table.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete license; exact archive/object and immutable ROM ELF inputs are recorded separately in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/esp32/rx_controls.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete license; exact archive/object and immutable ROM ELF inputs are recorded separately in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/modern/c5_fe_bb_clock.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete unchanged Apache license; exact production archive/object inputs and native function identity are separately pinned in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/modern/c5_mac_bb_clock.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete unchanged Apache license; exact production archive/object inputs and native function identity are separately pinned in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/modern/c5_frequency_reset.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete unchanged Apache license; exact production archive/object inputs and native function identity are separately pinned in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/modern/c5_wifi_mac_clock.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "/*\n * SPDX-FileCopyrightText: 2022-2025 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */",
+      "original_header": null,
+      "upstream_role": "Complete license only; actual adapted source is SDK6.0.2 commit7101770 with hashes in provenance, not the SDK5.3.1 source",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/esp32/rfrx_cap.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete license; exact archive/object and immutable ROM ELF inputs are recorded separately in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/modern/c5_modem_clock_map.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "/*\n * SPDX-FileCopyrightText: 2022-2025 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */",
+      "original_header": null,
+      "upstream_role": "Complete license only; actual adapted source is SDK6.0.2 commit7101770 with hashes in provenance, not the SDK5.3.1 source",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/modern/c5_pmu_active_clock.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */\n/*\n * SPDX-FileCopyrightText: 2023-2025 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */\n/**\n * SPDX-FileCopyrightText: 2024 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */",
+      "original_header": null,
+      "upstream_role": "Complete license only; actual adapted source is SDK6.0.2 commit7101770 with hashes in provenance, not the SDK5.3.1 source",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/modern/c5_lp_wifi_clock.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "/*\n * SPDX-FileCopyrightText: 2022-2025 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */",
+      "original_header": null,
+      "upstream_role": "Complete license only; actual adapted source is SDK6.0.2 commit7101770 with hashes in provenance, not the SDK5.3.1 source",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/modern/c5_generic_init.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete license; exact archive/object and immutable ROM ELF inputs are recorded separately in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/modern/c5_command_memory.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete license; exact archive/object and immutable ROM ELF inputs are recorded separately in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/esp32/rx_request.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete license; exact archive/object and immutable ROM ELF inputs are recorded separately in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/esp32/channel_hw.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete license; exact archive/object and immutable ROM ELF inputs are recorded separately in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/modern/c5_bbpll_clock.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "/*\n * SPDX-FileCopyrightText: 2023-2026 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */\n/*\n * SPDX-FileCopyrightText: 2022-2025 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */\n/*\n * SPDX-FileCopyrightText: 2022-2024 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */\n/**\n * SPDX-FileCopyrightText: 2024 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */\n/**\n * SPDX-FileCopyrightText: 2023-2024 Espressif Systems (Shanghai) CO LTD\n *\n *  SPDX-License-Identifier: Apache-2.0\n */",
+      "original_header": null,
+      "upstream_role": "Complete license only; actual adapted source is SDK6.0.2 commit7101770 with hashes in provenance, not the SDK5.3.1 source",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/modern/c5_hardware_frequency.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete license; exact archive/object and immutable ROM ELF inputs are recorded separately in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/esp32/tx_cold.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete license; exact archive/object and immutable ROM ELF inputs are recorded separately in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/esp32/tx_queue.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete license; exact archive/object and immutable ROM ELF inputs are recorded separately in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/esp32/duplex.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete license; exact archive/object and immutable ROM ELF inputs are recorded separately in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/esp32/rx_queue.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete license; exact archive/object and immutable ROM ELF inputs are recorded separately in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/esp32/rx_dc_cal.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete license; exact archive/object and immutable ROM ELF inputs are recorded separately in provenance",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/modern/c5_cpu_clock.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "/*\n * SPDX-FileCopyrightText: 2023-2026 Espressif Systems (Shanghai) CO LTD\n *\n * SPDX-License-Identifier: Apache-2.0\n */",
+      "original_header": null,
+      "upstream_role": "Complete license only; actual adapted source is SDK6.0.2 commit7101770 with hashes in provenance, not the SDK5.3.1 source",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/modern/c5_rx_estimator.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_phy/lib/LICENSE",
+      "upstream_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "sha256_normalization": "LF",
+      "license": "Apache-2.0",
+      "notice": "/* SPDX-License-Identifier: Apache-2.0 */\n/* Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "upstream_role": "Complete license only; exact production native object/archive inputs in provenance. Bounded source estimator adaptation, not captured calibration.",
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/ble_d4/connection.h",
+      "origin": "esp-idf",
+      "upstream": "components/bt/controller/lib_esp32/esp32/libbtdm_app.a",
+      "upstream_sha256": "6a173adc0b6e5a2ce502035933ab0be9788631de079476761cd47b311fae9634",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "adaptation": "Classic RW BLE descriptor interface, ROM function references and original bounded scheduling; no linked archive or redistributed ROM bytes.",
+      "related_sources": [
+        {
+          "upstream": "components/bt/controller/lib_esp32/LICENSE",
+          "upstream_sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+          "original_header": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems."
+        }
+      ],
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/legacy/rx_policy.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_wifi/lib/esp32c3/libpp.a",
+      "upstream_sha256": "9776a03743dc86567d5712383f28246af0d7f880b6792b0ab274143e93f8f024",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "adaptation": "Diagnostic native ACK/CTS receive policy and opt-in hal_sniffer_disable reconstruction from hal_sniffer.o and wdev.o. Exact archive copyright retained; normal RX uses the native ordered RMW sequence after own-address setup. Observation predicates do not grant ordinary-frame acceptance; no TX/PMD policy writes.",
+      "related_sources": [
+        {
+          "upstream": "components/esp_wifi/lib/LICENSE",
+          "upstream_sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+          "original_header": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems."
+        }
+      ],
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/xtensa/normal_rx.h",
+      "origin": "esp-idf",
+      "upstream": "components/esp_wifi/lib/esp32s3/libpp.a",
+      "upstream_sha256": "426e883afc557ace208b9543f59b6a6b7d1a57033c1779273fc207f9bc92851d",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+      "original_header": null,
+      "adaptation": "Source reconstruction of the independently pinned S3 hal_sniffer_disable bit0-setting operation. Preserve all other fields; full native sniffer-disable writes are rejected broadcast controls. Original Espressif notice retained.",
+      "related_sources": [
+        {
+          "upstream": "components/esp_wifi/lib/LICENSE",
+          "upstream_sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+          "original_header": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems."
+        }
+      ],
+      "upstream_commit": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74"
+    },
+    {
+      "path": "esp32fun/radio/csi/registers.h",
+      "origin": "esp-idf-csi",
+      "upstream": "components/esp_wifi/lib/esp32c3/libpp.a",
+      "upstream_sha256": "9c70d070d3bf8c636ec9f6e388fefd2b6bf8419368de715fd3a69adb3ebd51ee",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2016 Espressif Systems.",
+      "original_header": null,
+      "related_sources": [
+        {
+          "upstream": "components/esp_wifi/lib/README.rst",
+          "upstream_sha256": "022e8b5b4aef443c7284f09ad3b5f78db534b42c7d018bc19c274b8af01cf46e",
+          "original_header": "Files in this repository are Copyright (C) 2015-2016 Espressif Systems.",
+          "sha256_normalization": "LF"
+        },
+        {
+          "upstream": "components/esp_phy/lib/README.rst",
+          "upstream_sha256": "ba87dc777ff15fdf6b10d7a31035fae20c9a30ff0ab3e64a6d9e8cb4aa889382",
+          "original_header": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+          "sha256_normalization": "LF"
+        }
+      ],
+      "upstream_commit": "880a203ae603d08a94d06aa01e0d6761958e5e9e"
+    },
+    {
+      "path": "esp32fun/radio/csi/native.h",
+      "origin": "esp-idf-csi",
+      "upstream": "components/esp_wifi/lib/esp32c3/libpp.a",
+      "upstream_sha256": "9c70d070d3bf8c636ec9f6e388fefd2b6bf8419368de715fd3a69adb3ebd51ee",
+      "license": "Apache-2.0",
+      "notice": "Files in this repository are Copyright (C) 2015-2016 Espressif Systems.",
+      "original_header": null,
+      "related_sources": [
+        {
+          "upstream": "components/esp_wifi/lib/README.rst",
+          "upstream_sha256": "022e8b5b4aef443c7284f09ad3b5f78db534b42c7d018bc19c274b8af01cf46e",
+          "original_header": "Files in this repository are Copyright (C) 2015-2016 Espressif Systems.",
+          "sha256_normalization": "LF"
+        },
+        {
+          "upstream": "components/esp_phy/lib/README.rst",
+          "upstream_sha256": "ba87dc777ff15fdf6b10d7a31035fae20c9a30ff0ab3e64a6d9e8cb4aa889382",
+          "original_header": "Files in this repository are Copyright (C) 2015-2021 Espressif Systems.",
+          "sha256_normalization": "LF"
+        }
+      ],
+      "upstream_commit": "880a203ae603d08a94d06aa01e0d6761958e5e9e"
+    },
+    {
       "path": "examples/breathe/main.c",
       "upstream": "examples/breathe/breathe.c",
       "upstream_sha256": "195f508a700c7660f13d43c159eb0371081dc31cc4359b941a36fe71f5b83701",

@@ -1,0 +1,69 @@
+{
+  "repository": "https://github.com/espressif/esp-idf",
+  "license": "Apache-2.0",
+  "scope": "Reference inputs for radio registers and packet layouts. No binary archive is part of the firmware.",
+  "targets": {
+    "esp32": {
+      "sdk_revision": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+      "sha256": {
+        "components/esp_phy/lib/esp32/libphy.a": "cc9a7460d24dbaeafba1a984767b09299ce1177e694cb642e3277a7fedb6236d",
+        "components/esp_wifi/lib/esp32/libnet80211.a": "8178400a82d16d544611d0ce0d9094925861d6597532e92e3f0c7f1b4341ccb0",
+        "components/esp_wifi/lib/esp32/libpp.a": "642b216870fa485824121b5c6c3e281faf91e1440be0487375808b61acc921ad"
+      }
+    },
+    "esp32c3": {
+      "sdk_revision": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+      "sha256": {
+        "components/esp_phy/lib/esp32c3/libphy.a": "75ef0f7d268fc7b74c9887631b329cadc44f8dd8a707211a5191f550a790969f",
+        "components/esp_wifi/lib/esp32c3/libnet80211.a": "c2c6e50ea182da52151857b22ae44e6d13c2ee903ca0b5553f99c37c688523f7",
+        "components/esp_wifi/lib/esp32c3/libpp.a": "9776a03743dc86567d5712383f28246af0d7f880b6792b0ab274143e93f8f024"
+      }
+    },
+    "esp32s3": {
+      "sdk_revision": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+      "sha256": {
+        "components/esp_phy/lib/esp32s3/libphy.a": "95560823fa3e3cc08858327fabf7146a10914485ff2e5ff2046de852241f9581",
+        "components/esp_wifi/lib/esp32s3/libnet80211.a": "4f1fdf147aac1a527ade4fb1e1a41d285a5c24d9fbc8c5737a43189e4a173796",
+        "components/esp_wifi/lib/esp32s3/libpp.a": "426e883afc557ace208b9543f59b6a6b7d1a57033c1779273fc207f9bc92851d"
+      }
+    },
+    "esp32c5": {
+      "sdk_revision": "880a203ae603d08a94d06aa01e0d6761958e5e9e",
+      "sha256": {
+        "components/esp_phy/lib/esp32c5/libphy.a": "dbf33c418c8d408d4005c849d12a1432deea82e2e5e57de3c8ddf914d104fffb",
+        "components/esp_wifi/lib/esp32c5/libnet80211.a": "6a09e7bf531a1397e3f7523c1e832dca0cb9f1e68f639c320c47a729590d273a",
+        "components/esp_wifi/lib/esp32c5/libpp.a": "2ce6bdbdfe206d38067e5736beeb6aa29f054885c831789802fa3ea86797a6ac"
+      }
+    },
+    "esp32c6": {
+      "sdk_revision": "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74",
+      "sha256": {
+        "components/esp_phy/lib/esp32c6/libphy.a": "057f877aa851bf5996966734b7947d3da9bfef3db3ad33f0fd07e050e65e5849",
+        "components/esp_wifi/lib/esp32c6/libnet80211.a": "62b1e4e4e31744bf3e54cbf1bc0ffbe7408f2808eb9d1e78494afd48b6ff3f73",
+        "components/esp_wifi/lib/esp32c6/libpp.a": "475e3fc0f82066f2f730878455f08682c7b23d6801748d124bc338f927aab803"
+      }
+    }
+  },
+  "additional_inputs": {
+    "esp32-open-mac": {
+      "repository": "https://github.com/esp32-open-mac/esp32-open-mac",
+      "commit": "20ce43d595be914b4d3f553b28352bc07e003fa1",
+      "license": "MIT",
+      "files": {
+        "main/hardware.c": {
+          "sha256": "7c711eca9673097dd07f49ba95d4cf3e7bfd13b057d7edf4d6c6bd10f79b0cee",
+          "canonical_lf_sha256": "b41543baa21058d0822c8a71aea77c75ad2209a2ab81e0c3770bc1b1841c5c53"
+        },
+        "main/hwinit.c": {
+          "sha256": "ba9467ed1211a56457c489e56437d4cf205daa31d0787763396d472ab3aca9f7",
+          "canonical_lf_sha256": "209a40d8f8c3ec2c6737557d876b61e03a299cf2f9ef62008ff58abb4fa41fc2"
+        },
+        "license/LICENSE.md": {
+          "sha256": "c21028fe61aadaab4ee0a0b3fe01d155f1c64c04f83d897abcd646967257edd8",
+          "canonical_lf_sha256": "e3302eaaf9f63d8ab9cfa96c81e73e2bae1ece3228b962c7585ee6c7bac523f7"
+        }
+      }
+    }
+  },
+  "attribution_manifest": "docs/upstream-files.json"
+}
