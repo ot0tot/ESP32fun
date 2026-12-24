@@ -13,8 +13,9 @@
  *         PCR_BUS_CLK_UPDATE (0x60096144). Rejects direct F160M<->F240M cross
  *         per C5 v1.0/1.1 ICG erratum.
  *   - C6: PCR_SYSCLK_CONF (0x60096110), PCR_CPU/AHB/APB_FREQ_CONF
- *         (0x60096118..20, AHB kept at 40 MHz via HS_DIV_NUM=3),
- *         PCR_PLL_DIV_CLK_EN (0x60096128).
+ *         (0x60096118..20, AHB kept at 40 MHz via HS_DIV_NUM=3, clearing
+ *         PCR_CPU_HS_120M_FORCE bit 16), PCR_PLL_DIV_CLK_EN (0x60096128).
+ *         C6 PCR has no PCR_BUS_CLK_UPDATE register; writes take effect directly.
  *
  * Caller owns clock transitions and must restore clocks before returning to
  * ROM or clock-dependent peripherals.
@@ -276,19 +277,23 @@ static inline int fun_clock_set_mhz(fun_clock_state *s, uint32_t target_mhz,
     uint32_t root = FUN_CLOCK_READ(0x60096110u);
     unsigned src = (root >> 16) & 3u;
     if (src > 1u) return FUN_CLOCK_STATE;
+    /* Verify SPLL HS_DIV_NUM == 2 (480 / 3 = 160 MHz PLL root). */
+    if (((root >> 8) & 0xffu) != 2u) return FUN_CLOCK_STATE;
     if (!(FUN_CLOCK_READ(0x60096128u) & 1u)) return FUN_CLOCK_STATE;
     s->r0 = root;
     s->r1 = FUN_CLOCK_READ(0x60096118u);
     s->r2 = FUN_CLOCK_READ(0x6009611cu);
     s->r3 = FUN_CLOCK_READ(0x60096120u);
     s->old_mhz = current_mhz; s->active_mhz = target_mhz; s->active = 1u;
-    /* Program HS dividers before selecting PLL root (160 MHz PLL; AHB max 40 MHz). */
-    fun_clock_update_bits(0x60096118u, 0xff00u, hs_div << 8);
+    /* Program HS dividers and clear PCR_CPU_HS_120M_FORCE (bit 16) before
+     * selecting PLL root (160 MHz PLL; AHB max 40 MHz). */
+    fun_clock_update_bits(0x60096118u, 0x1ff00u, hs_div << 8);
     fun_clock_update_bits(0x6009611cu, 0xff00u, 3u << 8); /* 160 / 4 = 40 MHz */
     fun_clock_update_bits(0x60096120u, 0xff00u, 0u);      /* APB = AHB */
     fun_clock_update_bits(0x60096110u, 0x30000u, 0x10000u); /* SOC_CLK_SEL = PLL */
+    (void)budget;
     if (((FUN_CLOCK_READ(0x60096110u) >> 16) & 3u) != 1u ||
-        ((FUN_CLOCK_READ(0x60096118u) >> 8) & 0xffu) != hs_div ||
+        (FUN_CLOCK_READ(0x60096118u) & 0x1ff00u) != (hs_div << 8) ||
         ((FUN_CLOCK_READ(0x6009611cu) >> 8) & 0xffu) != 3u ||
         (FUN_CLOCK_READ(0x60096120u) & 0xff00u) != 0u) {
         return FUN_CLOCK_VERIFY;
@@ -348,11 +353,12 @@ static inline int fun_clock_restore(fun_clock_state *s, unsigned budget,
     return FUN_CLOCK_TIMEOUT;
 #elif defined(ESP32FUN_ESP32C6)
     fun_clock_update_bits(0x60096110u, 0x30000u, s->r0 & 0x30000u);
-    fun_clock_update_bits(0x60096118u, 0xff00u, s->r1 & 0xff00u);
+    fun_clock_update_bits(0x60096118u, 0x1ff00u, s->r1 & 0x1ff00u);
     fun_clock_update_bits(0x6009611cu, 0xff00u, s->r2 & 0xff00u);
     fun_clock_update_bits(0x60096120u, 0xff00u, s->r3 & 0xff00u);
+    (void)budget;
     int ok = !((FUN_CLOCK_READ(0x60096110u) ^ s->r0) & 0x30000u) &&
-             !((FUN_CLOCK_READ(0x60096118u) ^ s->r1) & 0xff00u) &&
+             !((FUN_CLOCK_READ(0x60096118u) ^ s->r1) & 0x1ff00u) &&
              !((FUN_CLOCK_READ(0x6009611cu) ^ s->r2) & 0xff00u) &&
              !((FUN_CLOCK_READ(0x60096120u) ^ s->r3) & 0xff00u);
     set_mhz(s->old_mhz);

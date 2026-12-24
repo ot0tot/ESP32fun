@@ -270,22 +270,66 @@ static inline uint64_t fun_sleep_ticks_to_us(uint64_t ticks, uint32_t period_q19
 #define FUN_SLEEP_C3_DBIAS_1V10 23u
 #include "fun_sleep_c3_transport.h"
 
+#if defined(FUN_SLEEP_HOST_MODEL)
+#ifndef FUN_SLEEP_SAVE
+#define FUN_SLEEP_SAVE() (0u)
+#define FUN_SLEEP_RESTORE(t) ((void)(t))
+#endif
+#ifndef FUN_SLEEP_IN_ISR
+#define FUN_SLEEP_IN_ISR() (0)
+#endif
+#elif FUN_USE_INTERRUPTS
+#if !FUN_USE_TIME
+#include "fun_interrupts.h"
+#endif
+#ifndef FUN_SLEEP_SAVE
+#define FUN_SLEEP_SAVE() fun_irq_save()
+#define FUN_SLEEP_RESTORE(t) fun_irq_restore(t)
+#endif
+#ifndef FUN_SLEEP_IN_ISR
+#define FUN_SLEEP_IN_ISR() fun_irq_in_handler()
+#endif
+#else
+static inline uintptr_t fun_sleep_irq_save_(void)
+{
+    uintptr_t state;
+    __asm__ volatile("csrrci %0, mstatus, 8\n fence iorw, iorw" : "=r"(state) :: "memory");
+    return state & 8u;
+}
+static inline void fun_sleep_irq_restore_(uintptr_t token)
+{
+    __asm__ volatile("fence iorw, iorw" ::: "memory");
+    if (token & 8u) __asm__ volatile("csrsi mstatus, 8" ::: "memory");
+    else __asm__ volatile("csrci mstatus, 8" ::: "memory");
+}
+#ifndef FUN_SLEEP_SAVE
+#define FUN_SLEEP_SAVE() fun_sleep_irq_save_()
+#define FUN_SLEEP_RESTORE(t) fun_sleep_irq_restore_(t)
+#endif
+#ifndef FUN_SLEEP_IN_ISR
+#define FUN_SLEEP_IN_ISR() (0)
+#endif
+#endif
+
 /* The C3 has no TIME_VALID flag: RTC_CNTL_INT_RAW bit 4 is reserved, and
- * ESP-IDF's rtc_cntl_ll_get_rtc_time() sets TIME_UPDATE and reads
- * TIME_LOW/HIGH. Waiting for the latched low word to change keeps any
- * slow-clock CDC delay from returning the previous snapshot. A request in the
- * same ~7 us slow-clock tick as the last one latches the same value, so one
- * retry follows; a slow clock that never advances returns TIMEOUT. */
+ * RTC_CNTL_TIME_UPDATE is write-trigger (WT). TIME_LOW/HIGH are latched
+ * shadow registers, so polling them without re-writing TIME_UPDATE cannot
+ * observe a later slow-clock tick. Re-trigger periodically within the bounded
+ * spin budget so a call inside the same ~7 us tick catches the next edge; a
+ * slow clock that never advances returns TIMEOUT. */
 #ifndef FUN_SLEEP_C3_LATCH_SPINS
 #define FUN_SLEEP_C3_LATCH_SPINS 8000u
 #endif
 static inline int fun_sleep_c3_rtc_read(uint64_t *out)
 {
     uint32_t before = FUN_SLEEP_READ(FUN_SLEEP_C3_TIME_LOW);
-    for (unsigned attempt = 0; attempt < 2u; ++attempt) {
+    unsigned attempts = FUN_SLEEP_C3_LATCH_SPINS >= 64u ? 4u : 1u;
+    uint32_t window = FUN_SLEEP_C3_LATCH_SPINS / attempts;
+    if (!window) window = 1u;
+    for (unsigned attempt = 0; attempt < attempts; ++attempt) {
         FUN_SLEEP_WRITE(FUN_SLEEP_C3_TIME_UPDATE, 1u << 31);
         FUN_SLEEP_BARRIER();
-        for (uint32_t spin = 0; spin < FUN_SLEEP_C3_LATCH_SPINS; ++spin) {
+        for (uint32_t spin = 0; spin < window; ++spin) {
             uint32_t low = FUN_SLEEP_READ(FUN_SLEEP_C3_TIME_LOW);
             if (low != before) {
                 uint32_t high = FUN_SLEEP_READ(FUN_SLEEP_C3_TIME_HIGH) & 0xffffu;
@@ -305,7 +349,9 @@ static inline int fun_sleep_c3_rtc_read(uint64_t *out)
  * timeout, about 7.5 ms for 1,024 cycles at 136 kHz. */
 static inline int fun_sleep_c3_calibrate(uint32_t *period_q19)
 {
-    uint32_t cfg = FUN_SLEEP_READ(FUN_SLEEP_C3_TIMG0_CAL);
+    uint32_t orig_cfg = FUN_SLEEP_READ(FUN_SLEEP_C3_TIMG0_CAL);
+    uint32_t orig_cal2 = FUN_SLEEP_READ(FUN_SLEEP_C3_TIMG0_CAL2);
+    uint32_t cfg = orig_cfg;
     if (cfg & (1u << 12)) {
         /* Continuous cycling is the reset default: let the running cycle end
          * (shortest timeout) and take the unit over, as IDF's rtc_clk_cal(). */
@@ -328,7 +374,8 @@ static inline int fun_sleep_c3_calibrate(uint32_t *period_q19)
         if (FUN_SLEEP_READ(FUN_SLEEP_C3_TIMG0_CAL2) & 1u) break;
         FUN_SLEEP_SPIN();
     }
-    FUN_SLEEP_WRITE(FUN_SLEEP_C3_TIMG0_CAL, cfg);
+    FUN_SLEEP_WRITE(FUN_SLEEP_C3_TIMG0_CAL, orig_cfg & ~(1u << 31));
+    FUN_SLEEP_WRITE(FUN_SLEEP_C3_TIMG0_CAL2, orig_cal2);
     return fun_sleep_period_from_cal(value, FUN_SLEEP_C3_CAL_CYCLES, 40u, period_q19);
 }
 
@@ -343,18 +390,27 @@ static inline void fun_sleep_c3_hold(uint32_t mask, int enable)
 
 /* Everything fun_sleep_deep() changes before SLEEP_EN, so a refused entry
  * puts each register back exactly as it was. */
-typedef struct { uint32_t gpio, ext, pad_hold, dig_hold, pwc, wake, timer1, usb; } fun_sleep_c3_saved;
+typedef struct {
+    uint32_t gpio, ext, pad_hold, dig_hold, pwc, wake, timer0, timer1, usb;
+    uint32_t store6, reject, state0;
+} fun_sleep_c3_saved;
 static inline void fun_sleep_c3_save(fun_sleep_c3_saved *s)
 {
     s->gpio = FUN_SLEEP_READ(FUN_SLEEP_C3_GPIO_WAKEUP); s->ext = FUN_SLEEP_READ(FUN_SLEEP_C3_EXT_WAKEUP_CONF);
     s->pad_hold = FUN_SLEEP_READ(FUN_SLEEP_C3_PAD_HOLD); s->dig_hold = FUN_SLEEP_READ(FUN_SLEEP_C3_DIG_PAD_HOLD);
     s->pwc = FUN_SLEEP_READ(FUN_SLEEP_C3_DIG_PWC); s->wake = FUN_SLEEP_READ(FUN_SLEEP_C3_WAKEUP_STATE);
-    s->timer1 = FUN_SLEEP_READ(FUN_SLEEP_C3_SLP_TIMER1); s->usb = FUN_SLEEP_READ(FUN_SLEEP_C3_USB_CONF0);
+    s->timer0 = FUN_SLEEP_READ(FUN_SLEEP_C3_SLP_TIMER0); s->timer1 = FUN_SLEEP_READ(FUN_SLEEP_C3_SLP_TIMER1);
+    s->usb = FUN_SLEEP_READ(FUN_SLEEP_C3_USB_CONF0); s->store6 = FUN_SLEEP_READ(FUN_SLEEP_C3_STORE6);
+    s->reject = FUN_SLEEP_READ(FUN_SLEEP_C3_SLP_REJECT_CONF); s->state0 = FUN_SLEEP_READ(FUN_SLEEP_C3_STATE0);
 }
 static inline void fun_sleep_c3_restore(const fun_sleep_c3_saved *s)
 {
+    FUN_SLEEP_WRITE(FUN_SLEEP_C3_STATE0, s->state0 & ~(1u << 31));
     FUN_SLEEP_WRITE(FUN_SLEEP_C3_WAKEUP_STATE, s->wake);
     FUN_SLEEP_WRITE(FUN_SLEEP_C3_SLP_TIMER1, s->timer1 & ~(1u << 16));
+    FUN_SLEEP_WRITE(FUN_SLEEP_C3_SLP_TIMER0, s->timer0);
+    FUN_SLEEP_WRITE(FUN_SLEEP_C3_SLP_REJECT_CONF, s->reject);
+    FUN_SLEEP_WRITE(FUN_SLEEP_C3_STORE6, s->store6);
     FUN_SLEEP_WRITE(FUN_SLEEP_C3_GPIO_WAKEUP, s->gpio & ~0x7fu);
     FUN_SLEEP_WRITE(FUN_SLEEP_C3_EXT_WAKEUP_CONF, s->ext);
     FUN_SLEEP_WRITE(FUN_SLEEP_C3_PAD_HOLD, s->pad_hold);
@@ -362,7 +418,6 @@ static inline void fun_sleep_c3_restore(const fun_sleep_c3_saved *s)
     FUN_SLEEP_WRITE(FUN_SLEEP_C3_DIG_PWC, s->pwc);
     FUN_SLEEP_WRITE(FUN_SLEEP_C3_USB_CONF0, s->usb);
     FUN_SLEEP_WRITE(FUN_SLEEP_C3_INT_CLR, 3u | (1u << 10));
-    FUN_SLEEP_RTC_RECORD->magic = 0;
 }
 
 static inline int fun_sleep_deep(const fun_sleep_request *request, fun_resource *const *resources,
@@ -372,17 +427,22 @@ static inline int fun_sleep_deep(const fun_sleep_request *request, fun_resource 
     int result = fun_sleep_validate(request, FUN_SLEEP_C3_WAKE_GPIO, FUN_SLEEP_C3_HOLD_GPIO);
     if (result) return result;
     if (user_bytes > FUN_SLEEP_USER_BYTES || (user_bytes && !user)) return FUN_RUNTIME_INVALID;
+    if (FUN_SLEEP_IN_ISR()) return FUN_RUNTIME_BUSY;
+    uintptr_t irq_token = FUN_SLEEP_SAVE();
+    unsigned completed = 0;
+    int record_written = 0;
     /* An enabled RTC watchdog keeps counting in deep sleep and would reset the
      * chip before a long timer wake; the caller must stop or hand it over. */
-    if (FUN_SLEEP_READ(FUN_SLEEP_C3_RTC_WDT_CONFIG) & (1u << 31)) return FUN_RUNTIME_BUSY;
-    if (fun_sleep_pending(request, FUN_SLEEP_READ(FUN_SLEEP_C3_GPIO_IN)) && !(request->flags & FUN_SLEEP_ALLOW_PENDING))
+    if (FUN_SLEEP_READ(FUN_SLEEP_C3_RTC_WDT_CONFIG) & (1u << 31)) { FUN_SLEEP_RESTORE(irq_token); return FUN_RUNTIME_BUSY; }
+    if (fun_sleep_pending(request, FUN_SLEEP_READ(FUN_SLEEP_C3_GPIO_IN)) && !(request->flags & FUN_SLEEP_ALLOW_PENDING)) {
+        FUN_SLEEP_RESTORE(irq_token);
         return FUN_SLEEP_WAKE_PENDING;
-    unsigned completed;
+    }
     result = fun_sleep_suspend(resources, resource_count, hooks, hook_count, &completed);
-    if (result) { fun_sleep_resume(hooks, completed); return result; }
+    if (result) { fun_sleep_resume(hooks, completed); FUN_SLEEP_RESTORE(irq_token); return result; }
     uint32_t period;
     result = fun_sleep_c3_calibrate(&period);
-    if (result) { fun_sleep_resume(hooks, completed); return result; }
+    if (result) { fun_sleep_resume(hooks, completed); FUN_SLEEP_RESTORE(irq_token); return result; }
 
     /* Retained record: count consecutive cycles across deep-sleep boots. */
     fun_sleep_record *record = FUN_SLEEP_RTC_RECORD, next;
@@ -414,10 +474,11 @@ static inline int fun_sleep_deep(const fun_sleep_request *request, fun_resource 
     fun_sleep_c3_hold(request->hold_mask, 1);
     uint64_t now;
     result = fun_sleep_c3_rtc_read(&now);
-    if (result) { fun_sleep_c3_restore(&saved); fun_sleep_resume(hooks, completed); return result; }
+    if (result) { fun_sleep_c3_restore(&saved); fun_sleep_resume(hooks, completed); FUN_SLEEP_RESTORE(irq_token); return result; }
     next.entry_lo = (uint32_t)now; next.entry_hi = (uint32_t)(now >> 32);
     fun_sleep_record_seal(&next);
     *record = next;
+    record_written = 1;
     if (request->timer_us) {
         uint64_t target = now + fun_sleep_us_to_ticks(request->timer_us, period);
         FUN_SLEEP_WRITE(FUN_SLEEP_C3_SLP_TIMER0, (uint32_t)target);
@@ -440,16 +501,17 @@ static inline int fun_sleep_deep(const fun_sleep_request *request, fun_resource 
         for (uint32_t spin = 0; spin < 200000u; ++spin) FUN_SLEEP_SPIN(); /* a few ms */
     }
     FUN_SLEEP_WRITE(FUN_SLEEP_C3_INT_CLR, 3u);
-    FUN_SLEEP_WRITE(FUN_SLEEP_C3_STATE0, FUN_SLEEP_READ(FUN_SLEEP_C3_STATE0) | (1u << 31));
+    FUN_SLEEP_WRITE(FUN_SLEEP_C3_STATE0, saved.state0 | (1u << 31));
     /* Deep sleep powers the CPU down within microseconds. Still running after
      * this bounded wait, or a reject flag, means it did not happen. */
     for (uint32_t spin = 0; spin < 4000000u; ++spin) {
         if (FUN_SLEEP_READ(FUN_SLEEP_C3_INT_RAW) & 2u) break;
         FUN_SLEEP_SPIN();
     }
-    FUN_SLEEP_WRITE(FUN_SLEEP_C3_STATE0, FUN_SLEEP_READ(FUN_SLEEP_C3_STATE0) & ~(1u << 31));
     fun_sleep_c3_restore(&saved);
+    if (record_written) record->magic = 0;
     fun_sleep_resume(hooks, completed);
+    FUN_SLEEP_RESTORE(irq_token);
     return FUN_SLEEP_REJECTED;
 }
 
@@ -475,7 +537,8 @@ static inline int fun_sleep_wake_get(fun_sleep_wake_info *info)
                 info->record_valid = 1;
                 info->cycles = record->cycles;
                 info->requested_us = record->requested_lo | ((uint64_t)record->requested_hi << 32);
-                info->slept_us = now >= entry ? fun_sleep_ticks_to_us(now - entry, record->period_q19) : 0;
+                uint64_t ticks = (now - entry) & UINT64_C(0xffffffffffff);
+                info->slept_us = ticks <= UINT64_C(0x7fffffffffff) ? fun_sleep_ticks_to_us(ticks, record->period_q19) : 0;
                 memcpy(info->user, record->user, FUN_SLEEP_USER_BYTES);
             } else {
                 record->magic = 0; /* unknown sleep time: the next entry restarts counting */

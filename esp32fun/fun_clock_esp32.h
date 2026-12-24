@@ -22,8 +22,11 @@ static inline unsigned fun_esp32_clock_mhz(uint32_t clock, uint32_t period,
     }
     if (source != 0u) return 0;
     unsigned xtal = fallback_xtal;
-    if ((stored & 65535u) == (stored >> 16) && (stored & 0x7fffu))
-        xtal = stored & 0x7fffu;
+    if ((stored & 65535u) == (stored >> 16) && stored && stored != UINT32_MAX) {
+        /* Bit 0 in each halfword is RTC_DISABLE_ROM_LOG, not part of XTAL MHz. */
+        unsigned decoded = stored & 0xfffeu;
+        if (decoded) xtal = decoded;
+    }
     if (xtal != 24u && xtal != 26u && xtal != 40u) return 0;
     return xtal / ((divider & 1023u) + 1u);
 }

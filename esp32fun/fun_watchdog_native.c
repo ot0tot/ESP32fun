@@ -229,6 +229,15 @@ static int arm(void *context,uint32_t timeout,uint32_t *actual)
         result=write_config(n,0,n->expected[0],&budget);
     }
     if(!result){wr(n,bases[g]+FUN_WDT_WDTFEED,1);n->armed=1;*actual=timeout;}
+    if(result && !n->programmed){
+        /* No WDT register was unlocked or modified; roll back bus clock and
+         * ownership so a failed preflight check does not wedge the group. */
+        if(n->bus_saved && (n->saved_bus&bus_masks[g])!=bus_masks[g]){
+            uint32_t rb=n->poll_budget;
+            (void)update(n,bus_clocks[g],bus_masks[g],n->saved_bus,&rb);
+        }
+        owners[g]=0;n->owned=n->bus_saved=n->snapshot=0;
+    }
     if(n->programmed){int status=lock(n,&budget);if(!result)result=status;}
     return leave(n,token,result);
 }
