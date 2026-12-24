@@ -67,18 +67,23 @@ static inline int fun_ble_c3_em_bank(unsigned bank,uint32_t *logical,uint32_t *b
     if(bank>=8 || !logical || !bytes)return -1;
     *logical=base[bank];*bytes=size[bank];return 0;
 }
+#if defined(ESP32FUN_ESP32S3)
+#define FUN_BLE_C3_EM_RAM_END 0x3fd00000u
+#else
+#define FUN_BLE_C3_EM_RAM_END 0x3fce0000u
+#endif
 static inline int fun_ble_c3_em_encode(unsigned bank,uintptr_t physical,uint32_t *encoded)
 {
     uint32_t logical,bytes;
     if(!encoded || fun_ble_c3_em_bank(bank,&logical,&bytes) || (physical&3u) ||
-       physical<0x3fc80000u || physical>0x3fd00000u-bytes)return -1;
+       physical<0x3fc80000u || physical>FUN_BLE_C3_EM_RAM_END-bytes)return -1;
     *encoded=(logical<<16)|((uint32_t)(physical-0x3fc00000u)>>2);return 0;
 }
 static inline int fun_ble_c3_em_map(fun_ble_c3_core *state,fun_ble_c3_em *memory,
                                   uintptr_t physical)
 {
     if(!state || !memory || state->mapped || (physical&1023u) ||
-       physical<0x3fc80000u || physical>0x3fd00000u-FUN_BLE_C3_EM_BYTES)return -1;
+       physical<0x3fc80000u || physical>FUN_BLE_C3_EM_RAM_END-FUN_BLE_C3_EM_BYTES)return -1;
     uint32_t values[8],rx_values[FUN_BLE_C3_RX_COUNT];
     for(unsigned n=0;n<FUN_BLE_C3_RX_COUNT;++n)
         rx_values[n]=((uint32_t)fun_ble_c3_rx_logical(n)<<16)|

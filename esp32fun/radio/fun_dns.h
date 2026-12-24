@@ -108,6 +108,7 @@ static inline int fun_dns_receive(fun_dns *ctx,const fun_ipv4_udp_packet *packet
 {
     if(!ctx||!ctx->ip||!packet)return FUN_RADIO_INVALID;
     if(ctx->state!=FUN_DNS_WAIT||packet->source!=ctx->server||packet->source_port!=53||
+       !ctx->ip->storage.address||packet->destination!=ctx->ip->storage.address||
        packet->destination_port!=ctx->port)return FUN_IPV4_FILTERED;
     if(now>=ctx->deadline_us)return fun_dns_poll(ctx,now);
     if(!packet->checksum_verified)return FUN_RADIO_CRC;

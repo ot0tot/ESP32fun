@@ -88,6 +88,14 @@ static inline int fun_ble_ll_parameters_valid(const fun_ble_ll_parameters *p)
         p->window_offset<=p->interval &&
         (uint64_t)p->timeout*10000u>(uint64_t)(p->latency+1u)*p->interval*2500u;
 }
+static inline int fun_ble_ll_update_parameters_valid(const fun_ble_ll_parameters *p,uint16_t old_interval)
+{
+    return p && p->interval>=6u && p->interval<=3200u && p->latency<=499u &&
+        p->timeout>=10u && p->timeout<=3200u && p->window_size>=1u &&
+        p->window_size<=8u && p->window_size<p->interval &&
+        p->window_offset<=old_interval &&
+        (uint64_t)p->timeout*10000u>(uint64_t)(p->latency+1u)*p->interval*2500u;
+}
 static inline unsigned fun_ble_ll_channel(const uint8_t map[5],unsigned unmapped)
 {
     if(!map || unmapped>=37u || fun_ble_ll_map_count(map)<2u)return 37u;
@@ -220,7 +228,6 @@ static inline void fun_ble_ll_close_event(fun_ble_ll *ll)
     ++ll->event;ll->anchor_min_us+=interval;ll->anchor_max_us+=interval;
     ll->event_open=ll->reply_pending=0;ll->next_rx_us=0;ll->prepared_token=0;
     if(ll->have_update && ll->event==ll->update_instant) {
-        ll->last_valid_us=ll->anchor_min_us;
         ll->parameters.interval=ll->update.interval;ll->parameters.latency=ll->update.latency;
         ll->parameters.timeout=ll->update.timeout;ll->parameters.window_offset=ll->update.window_offset;
         ll->parameters.window_size=ll->update.window_size;
@@ -280,8 +287,10 @@ static inline int fun_ble_ll_enqueue(fun_ble_ll *ll,unsigned llid,const uint8_t 
 static inline int fun_ble_ll_control(fun_ble_ll *ll,const uint8_t *data,unsigned bytes)
 {
     if(!bytes)return FUN_RADIO_INVALID;
+    if(ll->state==FUN_BLE_LL_TERMINATING)return FUN_BLE_LL_STATE;
     uint8_t response[9]={7,data[0]};unsigned count=2,op=data[0];
-    if(op==2u && bytes==2u && data[1]) {
+    if(op==2u) {
+        if(bytes!=2u || !data[1])return FUN_RADIO_INVALID;
         ll->remote_terminate=1;ll->close_reason=data[1];ll->state=FUN_BLE_LL_TERMINATING;return 0;
     }
     if((op==7u && bytes==2u) || (op==0x0du && bytes==2u) || (op==9u && bytes==9u))return 0;
@@ -292,30 +301,30 @@ static inline int fun_ble_ll_control(fun_ble_ll *ll,const uint8_t *data,unsigned
         response[0]=0x0c;response[1]=6;fun_radio_put16(response+2,ll->company);
         fun_radio_put16(response+4,1);count=6;
     } else if(op==3u && bytes==23u) {response[0]=0x0d;response[1]=0x1a;}
-    else if(op==1u && bytes==8u && !ll->have_map) {
+    else if(op==1u) {
+        if(bytes!=8u || ll->have_map)return FUN_RADIO_INVALID;
         unsigned used=fun_ble_ll_map_count(data+1),instant=fun_radio_le16(data+6);
         unsigned distance=(uint16_t)(instant-ll->event);
         if(!distance || distance>=0x8000u) {fun_ble_ll_disconnect(ll,0x28);return FUN_BLE_LL_STATE;}
-        if(used>=2u) {
-            fun_radio_move(ll->pending_map,data+1,5);ll->map_instant=(uint16_t)instant;ll->have_map=1;return 0;
-        }
-    } else if(op==0u && bytes==12u && !ll->have_update) {
+        if(used<2u)return FUN_RADIO_INVALID;
+        fun_radio_move(ll->pending_map,data+1,5);ll->map_instant=(uint16_t)instant;ll->have_map=1;return 0;
+    } else if(op==0u) {
+        if(bytes!=12u || ll->have_update)return FUN_RADIO_INVALID;
         fun_ble_ll_parameters p=ll->parameters;
         p.window_size=data[1];p.window_offset=fun_radio_le16(data+2);p.interval=fun_radio_le16(data+4);
         p.latency=fun_radio_le16(data+6);p.timeout=fun_radio_le16(data+8);
         unsigned instant=fun_radio_le16(data+10),distance=(uint16_t)(instant-ll->event);
         if(!distance || distance>=0x8000u) {fun_ble_ll_disconnect(ll,0x28);return FUN_BLE_LL_STATE;}
-        if(fun_ble_ll_parameters_valid(&p)) {
-            ll->update=p;ll->update_instant=(uint16_t)instant;ll->have_update=1;return 0;
-        }
+        if(!fun_ble_ll_update_parameters_valid(&p,ll->parameters.interval))return FUN_RADIO_INVALID;
+        ll->update=p;ll->update_instant=(uint16_t)instant;ll->have_update=1;return 0;
     }
     int result=fun_ble_ll_enqueue(ll,3,response,count,0);
     if(!result && op==0x0cu && bytes==6u)ll->version_sent=1;
     return result;
 }
 
-/* CRC failure can still establish the first anchor from a real AA detection
- * (Core4.5.5), but never acknowledges data or trusts header sequence bits. */
+/* Require CRC and PDU validation before transitioning ESTABLISHING->CONNECTED
+ * or locking/shifting the connection anchor. */
 static inline int fun_ble_ll_receive(fun_ble_ll *ll,uint32_t aa,unsigned channel,
     uint64_t start,uint64_t end,const uint8_t *pdu,size_t bytes,int crc_ok)
 {
@@ -324,23 +333,24 @@ static inline int fun_ble_ll_receive(fun_ble_ll *ll,uint32_t aa,unsigned channel
     if(result)return result;
     if(aa!=window.access_address || channel!=window.channel)return FUN_RADIO_INVALID;
     if(start<window.open_us || start>window.last_start_us)return FUN_BLE_LL_DEADLINE;
-    if(!ll->event_open) {
-        ll->anchor_min_us=ll->anchor_max_us=start;ll->sync_us=start;ll->anchor_pending=0;
-        ll->state=ll->state==FUN_BLE_LL_ESTABLISHING?FUN_BLE_LL_CONNECTED:ll->state;
-    }
-    ll->event_open=1;
-    if(!crc_ok) {fun_ble_ll_close_event(ll);return FUN_RADIO_CRC;}
+    if(!crc_ok) {ll->event_open=1;fun_ble_ll_close_event(ll);return FUN_RADIO_CRC;}
     if(bytes<2u || bytes>29u || pdu[1]>27u || bytes!=(size_t)pdu[1]+2u ||
        (pdu[0]&0xe0u) || !(pdu[0]&3u) || ((pdu[0]&3u)==3u && !pdu[1]) ||
        end-start!=fun_ble_ll_airtime_us(bytes)) {
-        ++ll->malformed;fun_ble_ll_close_event(ll);return FUN_RADIO_INVALID;
+        ++ll->malformed;ll->event_open=1;fun_ble_ll_close_event(ll);return FUN_RADIO_INVALID;
     }
+    if(!ll->event_open) {
+        ll->anchor_min_us=ll->anchor_max_us=start;ll->sync_us=start;ll->anchor_pending=0;
+        if(ll->state==FUN_BLE_LL_ESTABLISHING)ll->state=FUN_BLE_LL_CONNECTED;
+    }
+    ll->event_open=1;
     ll->last_valid_us=end;ll->last_rx_end_us=end;++ll->received;
     ll->peer_md=(pdu[0]>>4)&1u;
     if(ll->tx_active && ll->tx_sent && (((pdu[0]>>2)&1u)!=ll->tx_sn)) {
         unsigned terminate=ll->tx.terminate;ll->tx_active=ll->tx_sent=0;ll->tx_sn^=1u;
         if(terminate) {fun_ble_ll_disconnect(ll,ll->close_reason);return 0;}
     }
+    if(ll->state==FUN_BLE_LL_TERMINATING)return 0;
     ll->reply_pending=1;ll->reply_us=end+FUN_BLE_LL_IFS_US;ll->next_rx_us=0;
     if(((pdu[0]>>3)&1u)!=ll->rx_sn) {++ll->duplicates;return FUN_BLE_LL_DUPLICATE;}
     unsigned llid=pdu[0]&3u;

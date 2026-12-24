@@ -196,9 +196,15 @@ static inline fun_ipv4_neighbor *fun_ipv4_neighbor_find(fun_ipv4 *ctx,uint32_t a
 }
 static inline fun_ipv4_neighbor *fun_ipv4_neighbor_space(fun_ipv4 *ctx,uint64_t now)
 {
-    for(unsigned i=0;i<ctx->storage.neighbor_capacity;++i)
-        if(!ctx->storage.neighbors[i].state || now>=ctx->storage.neighbors[i].expires_us)return &ctx->storage.neighbors[i];
-    return NULL;
+    fun_ipv4_neighbor *oldest=NULL,*oldest_any=NULL;
+    for(unsigned i=0;i<ctx->storage.neighbor_capacity;++i){
+        fun_ipv4_neighbor *entry=&ctx->storage.neighbors[i];
+        if(!entry->state || now>=entry->expires_us)return entry;
+        if(!oldest_any || entry->expires_us<oldest_any->expires_us)oldest_any=entry;
+        if(entry->address!=ctx->storage.gateway && (!oldest || entry->expires_us<oldest->expires_us))
+            oldest=entry;
+    }
+    return oldest?oldest:oldest_any;
 }
 static inline int fun_ipv4_arp_request(fun_ipv4 *ctx,fun_ipv4_neighbor *entry,uint64_t now)
 {
@@ -279,8 +285,21 @@ static inline int fun_ipv4_receive_arp(fun_ipv4 *ctx,const uint8_t *p,unsigned b
        (~ctx->storage.netmask>1u && ((source&~ctx->storage.netmask)==0 || (source&~ctx->storage.netmask)==~ctx->storage.netmask))))return FUN_RADIO_INVALID;
     if(source){
         fun_ipv4_neighbor *entry=fun_ipv4_neighbor_find(ctx,source);
-        if(!entry && opcode==1)entry=fun_ipv4_neighbor_space(ctx,now);
-        if(entry){entry->address=source;entry->state=FUN_IPV4_ARP_RESOLVED;fun_radio_move(entry->mac,p+22,6);entry->expires_us=fun_ipv4_later(now,ctx->storage.arp_lifetime_us);}
+        if(opcode==2){
+            /* Reject unsolicited ARP replies; require an active ARP_WAITING entry. */
+            if(entry && entry->state==FUN_IPV4_ARP_WAITING){
+                entry->state=FUN_IPV4_ARP_RESOLVED;fun_radio_move(entry->mac,p+22,6);
+                entry->expires_us=fun_ipv4_later(now,ctx->storage.arp_lifetime_us);
+            }
+        }else if(opcode==1){
+            int is_new=0;
+            if(!entry){entry=fun_ipv4_neighbor_space(ctx,now);is_new=1;}
+            if(entry && (is_new || entry->state!=FUN_IPV4_ARP_RESOLVED || now>=entry->expires_us)){
+                entry->address=source;entry->state=FUN_IPV4_ARP_RESOLVED;
+                fun_radio_move(entry->mac,p+22,6);
+                entry->expires_us=fun_ipv4_later(now,ctx->storage.arp_lifetime_us);
+            }
+        }
     }
     if(opcode==1)return fun_ipv4_arp_emit(ctx,2,p+22,source,p+22,now,fun_ipv4_later(now,ctx->storage.arp_retry_us));
     return 0;
@@ -375,6 +394,18 @@ static inline void fun_ipv4_configure(fun_ipv4 *ctx,uint32_t ip,uint32_t mask,ui
     ++ctx->generation; /* old queued frames expire; borrowed DMA stays intact */
     for(unsigned i=0;i<ctx->storage.neighbor_capacity;++i)ctx->storage.neighbors[i].state=FUN_IPV4_ARP_EMPTY;
 }
+static inline uint32_t fun_ipv4_dhcp_next_xid(fun_ipv4_dhcp_client *d)
+{
+    uint32_t x=d->random_state;if(!x)x=0x9e3779b9u;
+    x^=x<<13;x^=x>>17;x^=x<<5;d->random_state=x;
+    return x?x:1u;
+}
+static inline void fun_ipv4_dhcp_seed(fun_ipv4 *ctx,uint32_t entropy)
+{
+    if(!ctx)return;
+    ctx->dhcp.random_state^=entropy^0x9e3779b9u;
+    if(!ctx->dhcp.random_state)ctx->dhcp.random_state=1u;
+}
 static inline int fun_ipv4_dhcp_start(fun_ipv4 *ctx,uint32_t xid,uint64_t now,uint64_t deadline)
 {
     if(!ctx || now>=deadline)return FUN_RADIO_INVALID;
@@ -459,8 +490,9 @@ static inline int fun_ipv4_dhcp_receive(fun_ipv4 *ctx,const uint8_t *packet,unsi
     if(d->state!=FUN_IPV4_DHCP_REQUESTING && d->state!=FUN_IPV4_DHCP_RENEWING && d->state!=FUN_IPV4_DHCP_REBINDING)return FUN_IPV4_FILTERED;
     if(d->state!=FUN_IPV4_DHCP_REBINDING && options.server!=d->server)return FUN_IPV4_FILTERED;
     if(options.message==6){
+        if(options.server!=d->server)return FUN_IPV4_FILTERED;
         fun_ipv4_configure(ctx,0,0,0);d->state=FUN_IPV4_DHCP_SELECTING;d->offered=0;d->offered_mask=0;d->offered_gateway=0;d->offered_dns=0;
-        ++d->xid;d->started_us=now;d->next_us=fun_ipv4_later(now,1000000u);d->deadline_us=fun_ipv4_later(now,d->timeout_us);d->attempts=0;return 0;
+        d->xid=fun_ipv4_dhcp_next_xid(d);d->started_us=now;d->next_us=fun_ipv4_later(now,1000000u);d->deadline_us=fun_ipv4_later(now,d->timeout_us);d->attempts=0;return 0;
     }
     if(options.message!=5)return FUN_IPV4_FILTERED;
     if(!(options.seen&16u) || !options.lease || !d->request_started)return FUN_RADIO_INVALID;
@@ -511,12 +543,12 @@ static inline int fun_ipv4_dhcp_poll(fun_ipv4 *ctx,uint64_t now)
     if(d->state==FUN_IPV4_DHCP_STOPPED || d->state==FUN_IPV4_DHCP_FAILED)return 0;
     if((d->state==3 || d->state==4 || d->state==5) && now>=d->expires_us){
         fun_ipv4_configure(ctx,0,0,0);d->state=FUN_IPV4_DHCP_SELECTING;d->server=0;d->offered=0;d->offered_mask=0;d->offered_gateway=0;d->offered_dns=0;
-        ++d->xid;d->started_us=now;d->deadline_us=fun_ipv4_later(now,d->timeout_us);d->next_us=now;d->attempts=0;d->request_started=0;
+        d->xid=fun_ipv4_dhcp_next_xid(d);d->started_us=now;d->deadline_us=fun_ipv4_later(now,d->timeout_us);d->next_us=now;d->attempts=0;d->request_started=0;
     } else if((d->state==3 || d->state==4) && now>=d->rebind_us){
-        if(d->state==3)++d->xid;
+        if(d->state==3)d->xid=fun_ipv4_dhcp_next_xid(d);
         d->state=FUN_IPV4_DHCP_REBINDING;d->deadline_us=d->expires_us;d->started_us=now;d->next_us=now;d->attempts=0;d->request_started=0;
     } else if(d->state==3 && now>=d->renew_us){
-        d->state=FUN_IPV4_DHCP_RENEWING;d->deadline_us=d->rebind_us;d->started_us=now;d->next_us=now;d->attempts=0;d->request_started=0;++d->xid;
+        d->state=FUN_IPV4_DHCP_RENEWING;d->deadline_us=d->rebind_us;d->started_us=now;d->next_us=now;d->attempts=0;d->request_started=0;d->xid=fun_ipv4_dhcp_next_xid(d);
     }
     if(d->state==FUN_IPV4_DHCP_BOUND)return 0;
     if(now>=d->deadline_us){d->state=FUN_IPV4_DHCP_FAILED;fun_ipv4_configure(ctx,0,0,0);return 0;}

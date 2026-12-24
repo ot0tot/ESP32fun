@@ -64,7 +64,7 @@ typedef struct {
 typedef struct {
     fun_espnow_config storage;
     uint8_t local_address[6];
-    unsigned next_sequence,rx_head,rx_tail,rx_count;
+    unsigned next_sequence,rx_head,rx_tail,rx_count,replay_cursor;
     uint64_t next_token;
 } fun_espnow;
 typedef struct {
@@ -278,14 +278,21 @@ static inline int fun_espnow_receive(fun_espnow *ctx,const uint8_t *frame,size_t
     if((ctx->storage.require_registered_rx && !peer) || (peer && peer->channel && peer->channel!=channel))
         return FUN_ESPNOW_FILTERED;
     if(now_us>UINT64_MAX-ctx->storage.duplicate_window_us)return FUN_RADIO_INVALID;
-    fun_espnow_replay *available=NULL;
-    for(unsigned i=0;i<ctx->storage.replay_capacity;++i){
+    fun_espnow_replay *available=NULL,*oldest=NULL;unsigned oldest_index=0;
+    for(unsigned k=0;k<ctx->storage.replay_capacity;++k){
+        unsigned i=(ctx->replay_cursor+k)%ctx->storage.replay_capacity;
         fun_espnow_replay *entry=&ctx->storage.replay[i];
         if(!entry->used || now_us>=entry->expires_us){if(!available)available=entry;continue;}
         if(entry->sequence==parsed.sequence && entry->random_value==parsed.random_value &&
            fun_radio_equal(entry->source,parsed.source,6))return FUN_ESPNOW_DUPLICATE;
+        if(!oldest || entry->expires_us<oldest->expires_us){oldest=entry;oldest_index=i;}
     }
-    if(!available || ctx->rx_count>=ctx->storage.rx_capacity)return FUN_RADIO_CAPACITY;
+    if(ctx->rx_count>=ctx->storage.rx_capacity)return FUN_RADIO_CAPACITY;
+    if(!available){
+        if(!oldest)return FUN_RADIO_CAPACITY;
+        available=oldest;
+        ctx->replay_cursor=(oldest_index+1u)%ctx->storage.replay_capacity;
+    }
     fun_espnow_rx_packet packet={0};packet.timestamp_us=now_us;packet.random_value=parsed.random_value;
     packet.sequence=parsed.sequence;packet.bytes=(uint16_t)parsed.bytes;packet.channel=(uint8_t)channel;
     packet.broadcast=(uint8_t)fun_espnow_is_broadcast(parsed.destination);
