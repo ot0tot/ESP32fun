@@ -9,8 +9,8 @@ notices. No ESP-IDF libraries are linked. See [source attribution](THIRD_PARTY_N
 
 ## Quick start
 
-Use Python 3.12 or newer. Setup installs pinned GCC and flashing dependencies
-into `.tools/` and `.venv/` inside the checkout.
+Use Python 3.12 or newer. Setup installs Espressif GCC 16.2.0 and the
+flashing dependencies in `.tools/` and `.venv/` inside the checkout.
 
 ```sh
 python tools/setup.py --chip esp32c3

@@ -14,24 +14,42 @@ ROOT = Path(__file__).resolve().parent.parent
 RUNTIME = ROOT / "esp32fun"
 
 
+def _compiler_path(found):
+    path = Path(found).absolute()
+    if os.name == "nt" and path.suffix.lower() == ".exe":
+        return path.with_suffix(".exe")
+    return path
+
+
 def find_compiler(explicit=None, chip=DEFAULT_TARGET, cxx=False):
     name = TARGETS[chip]["compiler"].replace("gcc", "g++") if cxx else TARGETS[chip]["compiler"]
     requested = explicit or os.environ.get("ESP32FUN_CC")
     if requested:
         resolved = shutil.which(requested)
         if resolved:
-            return Path(resolved).resolve()
+            return _compiler_path(resolved)
         raise RuntimeError(f"Compiler not found: {requested}")
-    found = shutil.which(name)
-    if found:
-        return Path(found).resolve()
-    suffix = ".exe" if os.name == "nt" else ""
-    roots = [ROOT / ".tools", Path(os.environ.get("IDF_TOOLS_PATH",
-                                                    str(Path.home() / ".espressif"))) / "tools"]
+    # Keep the target-specific driver name even when it is a symlink.
+    arch = TARGETS[chip]["architecture"]
+    version = json.loads((ROOT / "tools" / "toolchains.json").read_text())[arch]["version"]
+    package = "xtensa-esp-elf" if arch == "xtensa" else "riscv32-esp-elf"
+    idf = Path(os.environ.get("IDF_TOOLS_PATH", Path.home() / ".espressif"))
+    roots = (ROOT / ".tools" / f"{arch}-{version}", idf / "tools" / package / version)
+    executable = name + (".exe" if os.name == "nt" else "")
     for root in roots:
-        candidates = sorted(root.glob(f"**/bin/{name}{suffix}"))
-        if candidates:
-            return candidates[-1].resolve()
+        found = shutil.which(str(root / package / "bin" / executable))
+        if found:
+            return _compiler_path(found)
+
+    found = shutil.which(executable)
+    if found:
+        try:
+            banner = subprocess.run([found, "--version"], capture_output=True, timeout=5)
+        except (OSError, subprocess.TimeoutExpired):
+            pass  # A broken PATH entry should not prevent setup from installing GCC.
+        else:
+            if banner.returncode == 0 and f"(crosstool-NG {version})".encode() in banner.stdout:
+                return _compiler_path(found)
     raise RuntimeError(f"Install {name} with python tools/setup.py --chip {chip}, "
                        "or set ESP32FUN_CC to the compiler path.")
 

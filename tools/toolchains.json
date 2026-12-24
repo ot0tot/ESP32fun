@@ -1,53 +1,53 @@
 {
   "riscv": {
-    "version": "esp-13.2.0_20240530",
-    "source": "https://github.com/espressif/esp-idf/blob/v5.3.1/tools/tools.json",
+    "version": "esp-16.2.0_20261109",
+    "source": "https://github.com/espressif/esp-idf/blob/910013c2c49e0c1fd10448d788b15ef71490a592/tools/tools.json",
     "hosts": {
       "win64": {
-        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-13.2.0_20240530/riscv32-esp-elf-13.2.0_20240530-x86_64-w64-mingw32.zip",
-        "sha256": "413eb9f6adf8fdaf25544d014c850fc09eb38bb93a2fc5ebd107ab1b0de1bb3a"
+        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-16.2.0_20261109/riscv32-esp-elf-16.2.0_20261109-x86_64-w64-mingw32.zip",
+        "sha256": "96b611f0f91de7689f616e3feefd1ce555a81e419b2b313218759fe0788fea54"
       },
       "linux-amd64": {
-        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-13.2.0_20240530/riscv32-esp-elf-13.2.0_20240530-x86_64-linux-gnu.tar.xz",
-        "sha256": "f69a491d2f42f63e119f9077da995f7743ea8e1bf6944166a42a312cf60728a8"
+        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-16.2.0_20261109/riscv32-esp-elf-16.2.0_20261109-x86_64-linux-gnu.tar.xz",
+        "sha256": "3d2c4207421b46e0b442ec294b4fed6ab8019f82e6d0c61d7e02b962c75cbcc0"
       },
       "linux-arm64": {
-        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-13.2.0_20240530/riscv32-esp-elf-13.2.0_20240530-aarch64-linux-gnu.tar.xz",
-        "sha256": "276351b883a53e81b695d858be74114a8b627bbe4fc9c69ef46a7127ab143680"
+        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-16.2.0_20261109/riscv32-esp-elf-16.2.0_20261109-aarch64-linux-gnu.tar.xz",
+        "sha256": "eb4299b837f12c96c2fb19712ec8bf3e9737b4102b27522a9130613346a475a7"
       },
       "macos": {
-        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-13.2.0_20240530/riscv32-esp-elf-13.2.0_20240530-x86_64-apple-darwin.tar.xz",
-        "sha256": "cfbf5deaba05bf217701c8ceab7396bb0c2ca95ab58e134d4b2e175b86c2fd6c"
+        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-16.2.0_20261109/riscv32-esp-elf-16.2.0_20261109-x86_64-apple-darwin.tar.xz",
+        "sha256": "0d85515bd4f67ce34a4edf079170f9525ce12a428765f119ea547d0fbda405a7"
       },
       "macos-arm64": {
-        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-13.2.0_20240530/riscv32-esp-elf-13.2.0_20240530-aarch64-apple-darwin.tar.xz",
-        "sha256": "230628fcf464ca8856c82c55514e40a8919e97fbc5e66b7165ca42c9653d2302"
+        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-16.2.0_20261109/riscv32-esp-elf-16.2.0_20261109-aarch64-apple-darwin.tar.xz",
+        "sha256": "668e41b490bebc9a8eb3a7faa8be825e53222921954f724a71726fcd396b38fd"
       }
     }
   },
   "xtensa": {
-    "version": "esp-13.2.0_20240530",
-    "source": "https://github.com/espressif/esp-idf/blob/v5.3.1/tools/tools.json",
+    "version": "esp-16.2.0_20261109",
+    "source": "https://github.com/espressif/esp-idf/blob/910013c2c49e0c1fd10448d788b15ef71490a592/tools/tools.json",
     "hosts": {
       "win64": {
-        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-13.2.0_20240530/xtensa-esp-elf-13.2.0_20240530-x86_64-w64-mingw32_hotfix.zip",
-        "sha256": "155ee97b531236e6a7c763395c68ca793e55e74d2cb4d38a23057a153e01e7d0"
+        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-16.2.0_20261109/xtensa-esp-elf-16.2.0_20261109-x86_64-w64-mingw32.zip",
+        "sha256": "8de83704fdcf58189e337cbc63a1167a3c3cc078e193efa7fdc113bdf000c337"
       },
       "linux-amd64": {
-        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-13.2.0_20240530/xtensa-esp-elf-13.2.0_20240530-x86_64-linux-gnu.tar.xz",
-        "sha256": "fcef03d87eac44c0dbee2bbee98443ed2fcf82720dcd8ebfe00640807b0f07c2"
+        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-16.2.0_20261109/xtensa-esp-elf-16.2.0_20261109-x86_64-linux-gnu.tar.xz",
+        "sha256": "085098d02d56c7b2c8942ccb3c934b610adb57aa5b687e3fc1fc4e26b8f2fe40"
       },
       "linux-arm64": {
-        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-13.2.0_20240530/xtensa-esp-elf-13.2.0_20240530-aarch64-linux-gnu.tar.xz",
-        "sha256": "cfe55b92b4baeaa4309a948ba65e2adfc2d17a542c64856e36650869b419574a"
+        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-16.2.0_20261109/xtensa-esp-elf-16.2.0_20261109-aarch64-linux-gnu.tar.xz",
+        "sha256": "c900eab5483fba42b6ba43fe2b7a411ec8d3aaaa304fe666ba6753ebdf6acc48"
       },
       "macos": {
-        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-13.2.0_20240530/xtensa-esp-elf-13.2.0_20240530-x86_64-apple-darwin.tar.xz",
-        "sha256": "39ee7df749f4ceb93624d73627688d5b86269a7429022f986f2940499936aacd"
+        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-16.2.0_20261109/xtensa-esp-elf-16.2.0_20261109-x86_64-apple-darwin.tar.xz",
+        "sha256": "117e79a903437e6c0a9eed9f4728e68df6251ac89f04cd5b9eaf2116d06718a8"
       },
       "macos-arm64": {
-        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-13.2.0_20240530/xtensa-esp-elf-13.2.0_20240530-aarch64-apple-darwin.tar.xz",
-        "sha256": "d967e49a64f823e18fbae273efb1b094ac55e2207aa21fd3947c9d59f999f47e"
+        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-16.2.0_20261109/xtensa-esp-elf-16.2.0_20261109-aarch64-apple-darwin.tar.xz",
+        "sha256": "0da96eb709a16cb5fd09bbf4ef573b27c4896a8a626208bfccdb267b6833756a"
       }
     }
   }
