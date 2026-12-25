@@ -151,6 +151,7 @@ int main(void)
     def test_pwm_timer_uint64_truncation(self):
         code = r'''
 #include <assert.h>
+#include <stddef.h>
 #include <stdint.h>
 #define ESP32FUN_ESP32C3 1
 #define FUN_TARGET_NAME "esp32c3"
@@ -271,12 +272,12 @@ int main(void)
     assert(reg_map == 0xaa && reg_addr == 0x1111 && reg_size == 0x2222);
     assert(irq_depth == 0);
 
-    /* 5. writeback_invalidate runs WB then INV on data map. */
+    /* 5. writeback_invalidate runs a single atomic WB+INV op (0x8u) on data map. */
     op_count = 0;
     assert(fun_retained_writeback_invalidate((const void *)(uintptr_t)FUN_SRAM_BEGIN, 128u) == 0);
-    assert(op_count == 2);
-    assert(ops_seen[0] == FUN_SRAM_WRITEBACK && maps_seen[0] == FUN_SRAM_DATA_MAP);
-    assert(ops_seen[1] == FUN_SRAM_INVALIDATE && maps_seen[1] == FUN_SRAM_DATA_MAP);
+    assert(op_count == 1);
+    assert(ops_seen[0] == FUN_SRAM_WRITEBACK_INVALIDATE && ops_seen[0] == 0x8u);
+    assert(maps_seen[0] == FUN_SRAM_DATA_MAP);
     assert(reg_map == 0xaa && reg_addr == 0x1111 && reg_size == 0x2222);
 
     /* 6. sync_icache runs data WB then inst INV. */
@@ -376,8 +377,7 @@ static void dummy_worker(void *arg)
 
 int main(void)
 {
-    fun_core_lock lock;
-    assert(fun_core_lock_init(&lock) == FUN_RUNTIME_OK);
+    fun_core_lock lock = { 0 };
     fun_core_lock_take(&lock, 0);
     fun_core_lock_give(&lock, 0);
 

@@ -91,8 +91,9 @@ static inline void fun_async_spi_dma_cancel_(fun_async_op *op)
     FUN_REG(FUN_DMA_SPI_RESET) &= ~FUN_BIT(6);
     fun_dma_reset();
     fun_digital_write(t->select, 1);
-    int init_error = fun_spi_dma_init(t->clock, t->mosi, t->miso, t->select, t->divider);
-    if (init_error && !op->result) op->result = init_error;
+    /* fun_async.h overwrites op->result after cancel(), and start_() validates
+     * pins and divider before hardware is touched. */
+    (void)fun_spi_dma_init(t->clock, t->mosi, t->miso, t->select, t->divider);
     op->transferred = 0;
 }
 

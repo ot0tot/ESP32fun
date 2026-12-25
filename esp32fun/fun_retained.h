@@ -42,6 +42,9 @@ static inline void fun_retained_barrier_(void)
 
 #if defined(ESP32FUN_ESP32P4)
 #include "targets/boot_sram_p4.h"
+#ifndef FUN_SRAM_WRITEBACK_INVALIDATE
+#define FUN_SRAM_WRITEBACK_INVALIDATE 0x8u /* CACHE_WRITEBACK_INVALIDATE_ENA (BIT(3)) */
+#endif
 #ifndef FUN_RETAINED_REG_
 #define FUN_RETAINED_REG_(a) (*(volatile uint32_t *)(uintptr_t)(a))
 #endif
@@ -121,8 +124,7 @@ static inline int fun_retained_writeback(const volatile void *data, uint32_t byt
 
 static inline int fun_retained_writeback_invalidate(const volatile void *data, uint32_t bytes)
 {
-    return fun_retained_sync_ops_(data, bytes, FUN_SRAM_DATA_MAP, FUN_SRAM_WRITEBACK,
-                                  FUN_SRAM_DATA_MAP, FUN_SRAM_INVALIDATE);
+    return fun_retained_sync_ops_(data, bytes, FUN_SRAM_DATA_MAP, FUN_SRAM_WRITEBACK_INVALIDATE, 0u, 0u);
 }
 
 static inline int fun_retained_sync_icache(const volatile void *data, uint32_t bytes)

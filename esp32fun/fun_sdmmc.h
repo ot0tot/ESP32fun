@@ -196,7 +196,9 @@ static inline int fun_sdmmc_app_(fun_sdmmc *sd, unsigned index, uint32_t arg, ui
     int r = fun_sdmmc_command_(sd, 55, sd->rca << 16, FUN_SDMMC_R1);
     if (r) return r;
     r = fun_sdmmc_check_r1_(sd);
-    return r ? r : fun_sdmmc_command_(sd, index, arg, flags);
+    if (r) return r;
+    if (!(FUN_SDMMC_RESP(0) & (1u << 5))) { sd->last_status = FUN_SDMMC_RESP(0); return FUN_BLOCK_IO; }
+    return fun_sdmmc_command_(sd, index, arg, flags);
 }
 
 static inline void fun_sdmmc_long_(uint8_t out[16])
@@ -343,6 +345,8 @@ static inline int fun_sdmmc_init(fun_sdmmc *sd, fun_block_device *device)
     int v2 = 0;
     if (!r) { if ((FUN_SDMMC_RESP(0) & 0xfffu) != 0x1aau) return fun_sdmmc_fail_(sd, FUN_SD_UNSUPPORTED); v2 = 1; }
     else if (r != FUN_BLOCK_NO_MEDIA) return fun_sdmmc_fail_(sd, r);
+    /* Re-issue CMD0 for SD v1.x cards to clear any ILLEGAL_COMMAND latched by CMD8. */
+    if (!v2 && (r = fun_sdmmc_command_(sd, 0, 0, 0))) return fun_sdmmc_fail_(sd, r);
     uint64_t t0 = sd->now(sd->clock_context);
     for (uint32_t attempts = 0;; ++attempts) {
         r = fun_sdmmc_app_(sd, 41, (v2 ? (1u << 30) : 0u) | 0x00ff8000u, FUN_SDMMC_R3);

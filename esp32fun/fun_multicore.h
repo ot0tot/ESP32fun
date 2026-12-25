@@ -21,16 +21,15 @@
  * in flash; ESP32fun images execute from SRAM.
  *
  * Cache coherency: on ESP32 and ESP32-S3, internal SRAM is uncached; on
- * ESP32-P4, HP L2MEM is reached through a write-back L1 data cache and core 0
- * and core 1 L1 DCaches are not hardware-coherent. On ESP32-P4 this header
- * writes back and invalidates shared control/mailbox/worker state on init and
- * accesses those fields through the non-cacheable alias (+0x40000000).
- * Call fun_core_lock_init() before first use of a fun_core_lock on ESP32-P4.
+ * ESP32-P4, both HP cores share a single L1 data cache (only L1 ICache0/1 are
+ * per-core). Keep shared locks, mailboxes, worker structs, and handoff globals
+ * in uniform cached access with explicit barriers (fence rw,rw). Never mix
+ * cached and non-cacheable (+0x40000000) aliases on the same cache line, or
+ * dirty write-back evictions overwrite uncached updates in L2MEM.
  */
 #ifndef FUN_MULTICORE_H
 #define FUN_MULTICORE_H
 #include "fun_runtime.h"
-#include "fun_retained.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -39,49 +38,6 @@ extern "C" {
 #define FUN_MULTICORE_AVAILABLE 1
 #else
 #define FUN_MULTICORE_AVAILABLE 0 /* single application CPU: workers refuse to start */
-#endif
-
-#if defined(ESP32FUN_ESP32P4) && !defined(FUN_RUNTIME_HOST_MODEL)
-static inline volatile uint32_t *fun_core_u32_(const volatile uint32_t *p)
-{
-    uintptr_t a = (uintptr_t)p;
-    if (a >= FUN_SRAM_BEGIN && a < FUN_SRAM_END) a += FUN_SRAM_UNCACHED;
-    return (volatile uint32_t *)a;
-}
-static inline volatile uint8_t *fun_core_u8_(const volatile uint8_t *p)
-{
-    uintptr_t a = (uintptr_t)p;
-    if (a >= FUN_SRAM_BEGIN && a < FUN_SRAM_END) a += FUN_SRAM_UNCACHED;
-    return (volatile uint8_t *)a;
-}
-static inline volatile uintptr_t *fun_core_uptr_(const volatile void *p)
-{
-    uintptr_t a = (uintptr_t)p;
-    if (a >= FUN_SRAM_BEGIN && a < FUN_SRAM_END) a += FUN_SRAM_UNCACHED;
-    return (volatile uintptr_t *)a;
-}
-static inline int fun_core_sync_uncached_(const volatile void *p, uint32_t bytes)
-{
-    return fun_retained_writeback_invalidate(p, bytes);
-}
-#else
-static inline volatile uint32_t *fun_core_u32_(const volatile uint32_t *p)
-{
-    return (volatile uint32_t *)(uintptr_t)p;
-}
-static inline volatile uint8_t *fun_core_u8_(const volatile uint8_t *p)
-{
-    return (volatile uint8_t *)(uintptr_t)p;
-}
-static inline volatile uintptr_t *fun_core_uptr_(const volatile void *p)
-{
-    return (volatile uintptr_t *)(uintptr_t)p;
-}
-static inline int fun_core_sync_uncached_(const volatile void *p, uint32_t bytes)
-{
-    (void)p; (void)bytes;
-    return FUN_RUNTIME_OK;
-}
 #endif
 
 /* ---- Barriers ----------------------------------------------------------- */
@@ -105,29 +61,17 @@ static inline void fun_core_barrier(void)
  * the other core; not usable from interrupt handlers. */
 typedef struct { volatile uint32_t want[2]; volatile uint32_t turn; uint32_t contended; } fun_core_lock;
 
-static inline int fun_core_lock_init(fun_core_lock *lock)
-{
-    if (!lock) return FUN_RUNTIME_INVALID;
-    lock->want[0] = 0u; lock->want[1] = 0u; lock->turn = 0u; lock->contended = 0u;
-    fun_core_barrier();
-    return fun_core_sync_uncached_(lock, (uint32_t)sizeof(*lock));
-}
-
 static inline void fun_core_lock_take(fun_core_lock *lock, unsigned core)
 {
     if (!lock || core > 1u) return;
     unsigned other = core ^ 1u;
-    volatile uint32_t *want_self = fun_core_u32_(&lock->want[core]);
-    volatile uint32_t *want_other = fun_core_u32_(&lock->want[other]);
-    volatile uint32_t *turn = fun_core_u32_(&lock->turn);
-    volatile uint32_t *contended = fun_core_u32_(&lock->contended);
-    *want_self = 1u;
+    lock->want[core] = 1u;
     fun_core_barrier();
-    *turn = other;
+    lock->turn = other;
     fun_core_barrier();
     int waited = 0;
-    while (*want_other && *turn == other) { waited = 1; fun_core_barrier(); }
-    if (waited) *contended = *contended + 1u; /* only the holder writes it */
+    while (lock->want[other] && lock->turn == other) { waited = 1; fun_core_barrier(); }
+    if (waited) ++lock->contended; /* only the holder writes it */
     fun_core_barrier();
 }
 
@@ -135,7 +79,7 @@ static inline void fun_core_lock_give(fun_core_lock *lock, unsigned core)
 {
     if (!lock || core > 1u) return;
     fun_core_barrier();
-    *fun_core_u32_(&lock->want[core]) = 0u;
+    lock->want[core] = 0u;
     fun_core_barrier();
 }
 
@@ -157,37 +101,29 @@ static inline int fun_mailbox_init(fun_mailbox *box, void *storage, uint32_t siz
     box->storage = (uint8_t *)storage; box->size = size; box->slots = slots;
     box->head = box->tail = 0; box->full = box->empty = 0;
     fun_core_barrier();
-    int r = fun_core_sync_uncached_(storage, size * slots);
-    if (r) return r;
-    return fun_core_sync_uncached_(box, (uint32_t)sizeof(*box));
+    return FUN_RUNTIME_OK;
 }
 
 static inline uint32_t fun_mailbox_count(const fun_mailbox *box)
 {
-    return box ? (*fun_core_u32_(&box->head) - *fun_core_u32_(&box->tail)) : 0u;
+    return box ? (box->head - box->tail) : 0u;
 }
 
 static inline int fun_mailbox_send(fun_mailbox *box, const void *message)
 {
     if (!box || !message) return FUN_RUNTIME_INVALID;
-    uint8_t *storage = (uint8_t *)*fun_core_uptr_(&box->storage);
-    uint32_t size = *fun_core_u32_(&box->size);
-    uint32_t slots = *fun_core_u32_(&box->slots);
+    uint8_t *storage = box->storage;
+    uint32_t size = box->size;
+    uint32_t slots = box->slots;
     if (!storage || !size || slots < 2u || (slots & (slots - 1u))) return FUN_RUNTIME_INVALID;
-    volatile uint32_t *head_p = fun_core_u32_(&box->head);
-    volatile uint32_t *tail_p = fun_core_u32_(&box->tail);
-    uint32_t head = *head_p;
+    uint32_t head = box->head;
     fun_core_barrier();
-    if (head - *tail_p >= slots) {
-        volatile uint32_t *full_p = fun_core_u32_(&box->full);
-        *full_p = *full_p + 1u;
-        return FUN_RUNTIME_FULL;
-    }
-    volatile uint8_t *slot = fun_core_u8_(storage + (size_t)(head & (slots - 1u)) * size);
+    if (head - box->tail >= slots) { ++box->full; return FUN_RUNTIME_FULL; }
+    uint8_t *slot = storage + (size_t)(head & (slots - 1u)) * size;
     const uint8_t *from = (const uint8_t *)message;
     for (uint32_t i = 0; i < size; ++i) slot[i] = from[i];
     fun_core_barrier(); /* payload before the index that publishes it */
-    *head_p = head + 1u;
+    box->head = head + 1u;
     fun_core_barrier();
     return FUN_RUNTIME_OK;
 }
@@ -195,25 +131,19 @@ static inline int fun_mailbox_send(fun_mailbox *box, const void *message)
 static inline int fun_mailbox_receive(fun_mailbox *box, void *message)
 {
     if (!box || !message) return FUN_RUNTIME_INVALID;
-    uint8_t *storage = (uint8_t *)*fun_core_uptr_(&box->storage);
-    uint32_t size = *fun_core_u32_(&box->size);
-    uint32_t slots = *fun_core_u32_(&box->slots);
+    uint8_t *storage = box->storage;
+    uint32_t size = box->size;
+    uint32_t slots = box->slots;
     if (!storage || !size || slots < 2u || (slots & (slots - 1u))) return FUN_RUNTIME_INVALID;
-    volatile uint32_t *head_p = fun_core_u32_(&box->head);
-    volatile uint32_t *tail_p = fun_core_u32_(&box->tail);
-    uint32_t tail = *tail_p;
+    uint32_t tail = box->tail;
     fun_core_barrier();
-    if (*head_p == tail) {
-        volatile uint32_t *empty_p = fun_core_u32_(&box->empty);
-        *empty_p = *empty_p + 1u;
-        return FUN_RUNTIME_EMPTY;
-    }
+    if (box->head == tail) { ++box->empty; return FUN_RUNTIME_EMPTY; }
     fun_core_barrier(); /* index before the payload it covers */
-    volatile uint8_t *slot = fun_core_u8_(storage + (size_t)(tail & (slots - 1u)) * size);
+    const uint8_t *slot = storage + (size_t)(tail & (slots - 1u)) * size;
     uint8_t *to = (uint8_t *)message;
     for (uint32_t i = 0; i < size; ++i) to[i] = slot[i];
     fun_core_barrier(); /* finish reading before the slot is handed back */
-    *tail_p = tail + 1u;
+    box->tail = tail + 1u;
     fun_core_barrier();
     return FUN_RUNTIME_OK;
 }
@@ -291,8 +221,7 @@ typedef struct {
 static inline void fun_worker_beat(fun_worker *w)
 {
     if (!w) return;
-    volatile uint32_t *hb = fun_core_u32_(&w->heartbeat);
-    *hb = *hb + 1u;
+    w->heartbeat = w->heartbeat + 1u;
     fun_core_barrier();
 }
 
@@ -318,10 +247,11 @@ static inline uint32_t fun_worker_stack_used(const fun_worker *w)
 static inline int fun_worker_alive(fun_worker *w, uint64_t now_us, uint64_t limit_us)
 {
     if (!w || !w->stack) return FUN_RUNTIME_INVALID;
-    if (fun_worker_check(w)) return FUN_RUNTIME_OVERFLOW;
+    int r = fun_worker_check(w);
+    if (r) return r;
     fun_core_barrier();
-    if (*fun_core_u32_(&w->state) != FUN_WORKER_RUNNING) return FUN_RUNTIME_STATE;
-    uint32_t beat = *fun_core_u32_(&w->heartbeat);
+    if (w->state != FUN_WORKER_RUNNING) return FUN_RUNTIME_STATE;
+    uint32_t beat = w->heartbeat;
     /* First observation after a start: the limit counts from here, so a
      * worker that never beats is reported `limit_us` later, not at once. */
     if (w->last_change_us == UINT64_MAX) { w->last_seen = beat; w->last_change_us = now_us; return FUN_RUNTIME_OK; }
@@ -334,8 +264,7 @@ static inline int fun_worker_prepare_(fun_worker *w, fun_worker_entry entry, voi
 {
     if (!w || !entry || !stack || ((uintptr_t)stack & 15u) || stack_bytes < FUN_WORKER_MIN_STACK ||
         (stack_bytes & 15u)) return FUN_RUNTIME_INVALID;
-    uint32_t state = *fun_core_u32_(&w->state);
-    if (state == FUN_WORKER_STARTING || state == FUN_WORKER_RUNNING) return FUN_RUNTIME_BUSY;
+    if (w->state == FUN_WORKER_STARTING || w->state == FUN_WORKER_RUNNING) return FUN_RUNTIME_BUSY;
     w->entry = entry; w->argument = argument;
     w->stack = (uint32_t *)stack; w->stack_words = stack_bytes / 4u;
     for (uint32_t i = 0; i < w->stack_words; ++i) w->stack[i] = 0xa5a5a5a5u;
@@ -343,26 +272,21 @@ static inline int fun_worker_prepare_(fun_worker *w, fun_worker_entry entry, voi
     w->heartbeat = 0; w->last_seen = 0; w->last_change_us = UINT64_MAX; /* not observed yet */
     w->state = FUN_WORKER_STARTING;
     fun_core_barrier();
-    int r = fun_core_sync_uncached_(w->stack, stack_bytes);
-    if (r) return r;
-    return fun_core_sync_uncached_(w, (uint32_t)sizeof(*w));
+    return FUN_RUNTIME_OK;
 }
 
 /* Called on core 1 by the entry code. */
 static inline void fun_worker_run_(fun_worker *w)
 {
     if (!w) return;
-    volatile uint32_t *starts = fun_core_u32_(&w->starts);
-    volatile uint32_t *returns = fun_core_u32_(&w->returns);
-    volatile uint32_t *state = fun_core_u32_(&w->state);
-    fun_worker_entry entry = (fun_worker_entry)*fun_core_uptr_(&w->entry);
-    void *argument = (void *)*fun_core_uptr_(&w->argument);
-    *starts = *starts + 1u;
-    *state = FUN_WORKER_RUNNING;
+    fun_worker_entry entry = w->entry;
+    void *argument = w->argument;
+    w->starts = w->starts + 1u;
+    w->state = FUN_WORKER_RUNNING;
     fun_core_barrier();
     if (entry) entry(argument);
-    *returns = *returns + 1u;
-    *state = FUN_WORKER_RETURNED;
+    w->returns = w->returns + 1u;
+    w->state = FUN_WORKER_RETURNED;
     fun_core_barrier();
 }
 
@@ -466,22 +390,15 @@ static inline void fun_core1_reg_rmw_(uint32_t address, uint32_t clear_mask, uin
 }
 #endif
 
-/* Boot handoff read by the entry stub on core 1. Align to P4's 128-byte
- * cache-sync granule so unrelated globals never share these cache lines. */
-#if defined(ESP32FUN_ESP32P4)
-__attribute__((aligned(FUN_SRAM_ALIGN)))
-#endif
+/* Boot handoff read by the entry stub on core 1. */
 volatile uint32_t fun_core1_stack_top_;
-#if defined(ESP32FUN_ESP32P4)
-__attribute__((aligned(FUN_SRAM_ALIGN)))
-#endif
 fun_worker *volatile fun_core1_worker_;
 
 void fun_core1_main_(void);
 void fun_core1_main_(void)
 {
     FUN_CORE1_SET_BOOT(0); /* a later core-1 reset must not re-enter */
-    fun_worker *w = (fun_worker *)*fun_core_uptr_(&fun_core1_worker_);
+    fun_worker *w = fun_core1_worker_;
     fun_worker_run_(w);
     for (;;) fun_core_barrier(); /* returned: idle until stopped */
 }
@@ -537,15 +454,6 @@ __asm__(
     "    csrw mtvec, t0\n"
     "    fence.i\n"
     "    la t0, fun_core1_stack_top_\n"
-#if defined(ESP32FUN_ESP32P4)
-    "    li t1, 0x4ff00000\n"
-    "    bltu t0, t1, 2f\n"
-    "    li t1, 0x4ffc0000\n"
-    "    bgeu t0, t1, 2f\n"
-    "    li t1, 0x40000000\n"
-    "    add t0, t0, t1\n"
-    "2:\n"
-#endif
     "    fence rw,rw\n"
     "    lw sp, 0(t0)\n"
     "    call fun_core1_main_\n"
@@ -576,10 +484,10 @@ void fun_worker_stop(fun_worker *w)
     fun_core1_reg_rmw_(FUN_CORE1_CLOCK_REG, FUN_CORE1_CLOCK_BIT, 0u);
 #endif
     FUN_CORE1_SET_BOOT(0);
-    *fun_core_uptr_(&fun_core1_worker_) = 0u;
-    *fun_core_u32_(&fun_core1_stack_top_) = 0u;
+    fun_core1_worker_ = 0;
+    fun_core1_stack_top_ = 0u;
     fun_core_barrier();
-    if (w) { *fun_core_u32_(&w->state) = FUN_WORKER_STOPPED; fun_core_barrier(); }
+    if (w) { w->state = FUN_WORKER_STOPPED; fun_core_barrier(); }
 }
 
 int fun_worker_start(fun_worker *w, fun_worker_entry entry, void *argument, void *stack, uint32_t stack_bytes)
@@ -587,21 +495,17 @@ int fun_worker_start(fun_worker *w, fun_worker_entry entry, void *argument, void
     uint32_t mhz = fun_cpu_mhz();
     if (!mhz) return FUN_RUNTIME_INVALID;
 #if defined(ESP32FUN_ESP32P4)
-    int sync_r = fun_core_sync_uncached_(&fun_core1_worker_, (uint32_t)sizeof(fun_core1_worker_));
-    if (sync_r) return sync_r;
-    sync_r = fun_core_sync_uncached_(&fun_core1_stack_top_, (uint32_t)sizeof(fun_core1_stack_top_));
-    if (sync_r) return sync_r;
     /* On the P4 a watchdog system reset (reason 7, HP_SYS_HP_WDT_RESET) leaves
      * HP_SYS_CLKRST's core-1 clock on and reset released (bench, 2026-11-22),
      * so core 1 looks running although this boot never started it. Nothing
      * started since boot (no worker handed over): take it back first. */
-    if (fun_worker_core_running() && !*fun_core_uptr_(&fun_core1_worker_)) fun_worker_stop(0);
+    if (fun_worker_core_running() && !fun_core1_worker_) fun_worker_stop(0);
 #endif
     if (fun_worker_core_running()) return FUN_RUNTIME_BUSY; /* a debugger or earlier start owns it */
     int r = fun_worker_prepare_(w, entry, argument, stack, stack_bytes);
     if (r) return r;
-    *fun_core_uptr_(&fun_core1_worker_) = (uintptr_t)w;
-    *fun_core_u32_(&fun_core1_stack_top_) = (uint32_t)(uintptr_t)(w->stack + w->stack_words) & ~15u;
+    fun_core1_worker_ = w;
+    fun_core1_stack_top_ = (uint32_t)(uintptr_t)(w->stack + w->stack_words) & ~15u;
     fun_core_barrier();
     /* start_other_core(): clock on, unstall, pulse reset, then boot address. */
 #if defined(ESP32FUN_ESP32P4)
@@ -618,7 +522,7 @@ int fun_worker_start(fun_worker *w, fun_worker_entry entry, void *argument, void
     unsigned start = fun_cycle_count(), budget = mhz * 10000u;
     for (;;) {
         fun_core_barrier();
-        if (*fun_core_u32_(&w->state) != FUN_WORKER_STARTING) return FUN_RUNTIME_OK;
+        if (w->state != FUN_WORKER_STARTING) return FUN_RUNTIME_OK;
         if ((unsigned)(fun_cycle_count() - start) >= budget) break;
     }
     fun_worker_stop(w);
