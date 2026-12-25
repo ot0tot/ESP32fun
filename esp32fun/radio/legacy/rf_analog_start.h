@@ -102,6 +102,9 @@ static inline int legacy_c3_rf_start(unsigned mhz,legacy_c3_rf_result *out)
 {
     if(!out || mhz<2400 || mhz>2500)return -2;
     typedef uintptr_t (*getter)(void);
+    /* Silicon-revision gate: these 8 immutable ROM PHY helpers are verified
+     * only against ESP32-C3 v0.4 (table 0x3fcdf300). Other revisions return -4
+     * rather than jumping into mismatched ROM entries. */
     uintptr_t address=((getter)(uintptr_t)0x400018fcu)();
     if(address!=0x3fcdf300u)return -4;
     const uint32_t *rom=(const uint32_t *)address;
@@ -110,7 +113,7 @@ static inline int legacy_c3_rf_start(unsigned mhz,legacy_c3_rf_result *out)
        rom[120]!=0x400394f2u || rom[118]!=0x4003946cu)return -4;
     legacy_c3_rf_result result={0};int error;unsigned budget=10000;
 #define LEGACY_STEP(n,expr) do { result.stage=(n);*out=result;LEGACY_RF_STAGE(n); \
-    error=(expr);*out=result;if(error)return error; } while(0)
+    error=(expr);*out=result;if(error){fun_c3_radio_power_off();return error;} } while(0)
     fun_c3_radio_power_off();Delay_Us(10);
     LEGACY_STEP(1,fun_c3_radio_power_on()?0:-5);
     fun_c3_radio_update(0x6000e0c4u,1u<<25,1u<<25);Delay_Us(2);
@@ -133,7 +136,7 @@ static inline int legacy_c3_rf_start(unsigned mhz,legacy_c3_rf_result *out)
     LEGACY_STEP(5,legacy_c3_pll_read(0x66,5,&reg5,budget));
     /* This C3 has native USB: preserve BBPLL_EN_USB bit7 rather than applying
      * UART-only archive defaults that disable the debug transport. */
-    if(!(reg5&128u))return -6;
+    if(!(reg5&128u)){fun_c3_radio_power_off();return -6;}
     fun_c3_radio_update(0x6000e130u,1u<<17,0);
     fun_c3_radio_update(0x6000e130u,1u<<17,1u<<17);
     result.stage=6;*out=result;LEGACY_RF_STAGE(6);
@@ -174,7 +177,8 @@ static inline int legacy_c3_rf_start(unsigned mhz,legacy_c3_rf_result *out)
     result.usb_enabled=(usb>>7)&1u;
     result.stage=18;*out=result;LEGACY_RF_STAGE(18);
 #undef LEGACY_STEP
-    return result.usb_enabled?0:-6;
+    if(!result.usb_enabled){fun_c3_radio_power_off();return -6;}
+    return 0;
 }
 #endif
 #endif

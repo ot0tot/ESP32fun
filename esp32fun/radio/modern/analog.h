@@ -196,10 +196,14 @@ static inline int fun_modern_c5_pll_word(unsigned mhz, unsigned xtal_mhz,
         (xtal_mhz != 26u && xtal_mhz != 32u && xtal_mhz != 40u && xtal_mhz != 48u) ||
         offset_khz < -8191 || offset_khz > 8191) return FUN_MODERN_INVALID;
     int64_t offset = (int64_t)offset_khz * 262144 / 1000;
-    uint32_t coordinate = (uint32_t)((int64_t)mhz*262144 + offset);
-    uint64_t divided = mhz <= 4000u ? (uint64_t)coordinate * 3u / xtal_mhz :
-                         ((uint64_t)coordinate * 4u / 3u) / xtal_mhz;
-    *word = (uint32_t)(divided - 0x01000000u);
+    int64_t coord_signed = (int64_t)mhz * 262144 + offset;
+    if (coord_signed <= 0 || coord_signed > 0xffffffffll) return FUN_MODERN_INVALID;
+    uint64_t coordinate = (uint64_t)coord_signed;
+    uint64_t divided = mhz <= 4000u ? coordinate * 3u / xtal_mhz :
+                         (coordinate * 4u / 3u) / xtal_mhz;
+    if (divided < 0x01000000ull || (divided - 0x01000000ull) > 0xffffffffull)
+        return FUN_MODERN_INVALID;
+    *word = (uint32_t)(divided - 0x01000000ull);
     return 0;
 }
 

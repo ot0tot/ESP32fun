@@ -133,7 +133,7 @@ static inline int fun_modern_c5_rfpll_tune(fun_modern_phy_bus *bus,
     FUN_MODERN_DELAY_US(305);
     /* Preserve the vendor's bounded ten-attempt TM7 centering heuristic.
      * Exiting it is not interpreted as independent physical PLL lock. */
-    unsigned tm7=1;
+    unsigned tm7=1,tm7_ok=0;
     state->attempts=0;
     do {
         C5_PLL_FIELD(0x63,0x0f,7,7,tm7);
@@ -141,12 +141,14 @@ static inline int fun_modern_c5_rfpll_tune(fun_modern_phy_bus *bus,
         FUN_MODERN_DELAY_US(20);
         result=fun_modern_phy_read(bus,0x63,0x0b,&state->code,budget);if(result)return result;
         ++state->attempts;
-        if((uint8_t)(state->code-125u)>5u)break;
+        if((uint8_t)(state->code-125u)>5u){tm7_ok=1;break;}
         tm7=!tm7;
     } while(state->attempts<10u);
     result=fun_modern_phy_read(bus,0x63,0x0c,&state->status,budget);
+    if(result)return result;
+    if(!tm7_ok)return -4;
 #undef C5_PLL_FIELD
-    return result;
+    return 0;
 }
 
 static inline int fun_modern_c5_rfpll_restore(fun_modern_phy_bus *bus,

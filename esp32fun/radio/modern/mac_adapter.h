@@ -134,8 +134,9 @@ static inline int fun_c5_mac_adapter_receive(fun_c5_mac_adapter *state,fun_c5_ma
     if(!state||!packet||!state->active||state->poisoned)return FUN_C5_MAC_INVALID;
     if(state->borrowed)return FUN_C5_MAC_BUSY;
     for(unsigned count=1;count<=FUN_C5_MAC_RX_MASK;++count){
-        unsigned index=(state->head+count-1u)&FUN_C5_MAC_RX_MASK;if(index==state->tail)return 0;
+        unsigned index=(state->head+count-1u)&FUN_C5_MAC_RX_MASK;if(index==state->tail)break;
         uint32_t flags=state->rx[index].flags;FUN_C5_MAC_FENCE();
+        if(flags&FUN_C5_MAC_OWNER)break;
         if(!(flags&FUN_C5_MAC_EOF))continue;
         if(!fun_c5_mac_adapter_guard_valid(state->rx_bytes[index])){
             if(!state->poison_reason)state->poison_reason=1;
@@ -152,6 +153,7 @@ static inline int fun_c5_mac_adapter_receive(fun_c5_mac_adapter *state,fun_c5_ma
         if(result>0){++state->received;state->borrowed=1;return result;}
         ++state->rejected;int recycled=fun_c5_mac_adapter_recycle(state,1);return recycled?recycled:result;
     }
+    FUN_C5_MAC_FENCE();
     if(state->rx[state->tail].flags&FUN_C5_MAC_EOF){
         if(!state->poison_reason)state->poison_reason=2;
         state->poisoned=1;fun_c5_mac_adapter_stop(state);return FUN_C5_MAC_RX_INTEGRITY;

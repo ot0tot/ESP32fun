@@ -35,6 +35,9 @@ typedef struct {
     int last_hw_error;
 } fun_rf_rx_hw_ctx;
 
+/* Caller must zero-initialize *ctx before first init so ctx->active is defined.
+ * Backend assumes reference crystal frequencies of 40 MHz (ESP32/C3/S3/C6)
+ * and 48 MHz (C5); other crystal rates are not supported here. */
 static inline int fun_rf_rx_c3_init(void *vctx)
 {
     fun_rf_rx_hw_ctx *ctx = (fun_rf_rx_hw_ctx *)vctx;
@@ -513,7 +516,7 @@ static inline int fun_rf_rx_c5_rfpll_tune_khz(fun_rf_rx_hw_ctx *ctx, uint32_t fr
     C5_RX_PLL_FIELD(0x68u, 0u, 6u, 6u, 0u);
     FUN_MODERN_DELAY_US(305);
 
-    unsigned tm7 = 1u;
+    unsigned tm7 = 1u, tm7_ok = 0u;
     ctx->rfpll.attempts = 0u;
     do {
         C5_RX_PLL_FIELD(0x63u, 0x0fu, 7u, 7u, tm7);
@@ -523,12 +526,14 @@ static inline int fun_rf_rx_c5_rfpll_tune_khz(fun_rf_rx_hw_ctx *ctx, uint32_t fr
         r = fun_modern_phy_read(&ctx->rf_bus, 0x63u, 0x0bu, &ctx->rfpll.code, budget);
         if (r) return r;
         ++ctx->rfpll.attempts;
-        if ((uint8_t)(ctx->rfpll.code - 125u) > 5u) break;
+        if ((uint8_t)(ctx->rfpll.code - 125u) > 5u) { tm7_ok = 1u; break; }
         tm7 = !tm7;
     } while (ctx->rfpll.attempts < 10u);
     r = fun_modern_phy_read(&ctx->rf_bus, 0x63u, 0x0cu, &ctx->rfpll.status, budget);
+    if (r) return r;
+    if (!tm7_ok) return -4;
 #undef C5_RX_PLL_FIELD
-    return r;
+    return 0;
 }
 
 static inline int fun_rf_rx_c5_rollback(fun_rf_rx_hw_ctx *ctx)
@@ -895,31 +900,31 @@ typedef struct {
 
 static inline int fun_rf_rx_esp32_rollback(fun_rf_rx_hw_ctx *ctx)
 {
-    int r = 0;
+    int first_err = 0, r = 0;
     const unsigned polls = 10000u;
     esp32_radio_force_off(1);
-    if (!r && ctx->hw_channel.active) r = esp32_radio_hw_channel_restore(&ctx->hw_channel, polls);
-    if (!r && ctx->channel_collect.active) r = esp32_radio_hw_channel_collect_recover(&ctx->channel_collect, polls);
+    if (ctx->hw_channel.active) { r = esp32_radio_hw_channel_restore(&ctx->hw_channel, polls); if (r && !first_err) first_err = r; ctx->hw_channel.active = 0u; }
+    if (ctx->channel_collect.active) { r = esp32_radio_hw_channel_collect_recover(&ctx->channel_collect, polls); if (r && !first_err) first_err = r; ctx->channel_collect.active = 0u; }
     esp32_radio_coex_restore(&ctx->coex);
-    if (!r && ctx->rx_request.active) r = esp32_radio_rx_request_restore(&ctx->rx_request);
-    if (!r && ctx->bg_control.active) r = esp32_radio_bg_control_restore(&ctx->bg_control);
-    if (!r && ctx->rx_controls.active) r = esp32_radio_rx_controls_restore(&ctx->rx_controls, polls);
-    if (!r && ctx->rx_cap.active) r = esp32_radio_rfrx_cap_restore(&ctx->rx_cap, polls);
-    if (!r && ctx->program.active) r = esp32_radio_pbus_program_restore(&ctx->program);
-    if (!r && ctx->bb.active) r = esp32_radio_bb_restore(&ctx->bb);
-    if (!r && ctx->rfpll.active) r = esp32_radio_rfpll_restore(&ctx->rfpll, polls);
-    if (!r && ctx->pbus.active) r = esp32_radio_pbus_restore(&ctx->pbus, polls);
-    if (!r && ctx->rx_outer_active) {
+    if (ctx->rx_request.active) { r = esp32_radio_rx_request_restore(&ctx->rx_request); if (r && !first_err) first_err = r; ctx->rx_request.active = 0u; }
+    if (ctx->bg_control.active) { r = esp32_radio_bg_control_restore(&ctx->bg_control); if (r && !first_err) first_err = r; ctx->bg_control.active = 0u; }
+    if (ctx->rx_controls.active) { r = esp32_radio_rx_controls_restore(&ctx->rx_controls, polls); if (r && !first_err) first_err = r; ctx->rx_controls.active = 0u; }
+    if (ctx->rx_cap.active) { r = esp32_radio_rfrx_cap_restore(&ctx->rx_cap, polls); if (r && !first_err) first_err = r; ctx->rx_cap.active = 0u; }
+    if (ctx->program.active) { r = esp32_radio_pbus_program_restore(&ctx->program); if (r && !first_err) first_err = r; ctx->program.active = 0u; }
+    if (ctx->bb.active) { r = esp32_radio_bb_restore(&ctx->bb); if (r && !first_err) first_err = r; ctx->bb.active = 0u; }
+    if (ctx->rfpll.active) { r = esp32_radio_rfpll_restore(&ctx->rfpll, polls); if (r && !first_err) first_err = r; ctx->rfpll.active = 0u; }
+    if (ctx->pbus.active) { r = esp32_radio_pbus_restore(&ctx->pbus, polls); if (r && !first_err) first_err = r; ctx->pbus.active = 0u; }
+    if (ctx->rx_outer_active) {
         ESP32_RADIO_WRITE(0x3ff450dcu, ctx->gain_control_saved);
         ESP32_RADIO_WRITE(0x3ff00024u, ctx->bb_clock_saved);
         ctx->rx_outer_active = 0u;
     }
-    if (!r && ctx->early_bb.active) r = esp32_radio_bb_clock_restore(&ctx->early_bb);
-    if (!r && ctx->cpu.active) r = esp32_radio_cpu_restore(&ctx->cpu);
-    if (!r && ctx->bbpll.saved) r = esp32_radio_bbpll_restore(&ctx->bbpll, polls);
-    if (!r) esp32_radio_power_off();
-    ctx->restore_error = r;
-    return r;
+    if (ctx->early_bb.active) { r = esp32_radio_bb_clock_restore(&ctx->early_bb); if (r && !first_err) first_err = r; ctx->early_bb.active = 0u; }
+    if (ctx->cpu.active) { r = esp32_radio_cpu_restore(&ctx->cpu); if (r && !first_err) first_err = r; ctx->cpu.active = 0u; }
+    if (ctx->bbpll.saved) { r = esp32_radio_bbpll_restore(&ctx->bbpll, polls); if (r && !first_err) first_err = r; ctx->bbpll.saved = 0u; }
+    esp32_radio_power_off();
+    ctx->restore_error = first_err;
+    return first_err;
 }
 
 /* Update the active hardware-frequency slot with the freshly tuned RFPLL SDM,

@@ -30,9 +30,9 @@ static inline int fun_csi_plan_add(fun_csi_hardware *h,uint32_t address,uint32_t
 static inline int fun_csi_register_plan(fun_csi_hardware *h,const fun_wifi_csi_config *c)
 {
     if(!h || h->owned)return FUN_CSI_BUSY;
+    h->count=0;
     fun_wifi_csi_caps caps;int rc=fun_wifi_csi_target_caps(h->target,&caps);if(rc)return rc;
     rc=fun_wifi_csi_config_valid(&caps,c);if(rc)return rc;
-    h->count=0;
     uint32_t mac=0,ack=0,phy=0;
     switch(h->target){
         case FUN_CSI_ESP32:mac=0x3ff7309cu;ack=0x3ff730f8u;phy=0x3ff5cd0cu;break;
@@ -62,6 +62,9 @@ static inline int fun_csi_register_plan(fun_csi_hardware *h,const fun_wifi_csi_c
             filter|=(uint32_t)c->he_stbc<<9;
         }else if(c->he_stbc!=2u)filter|=0x200u;
         (void)fun_csi_plan_add(h,h->target==FUN_CSI_C5?0x600a411cu:0x600a4118u,mask,filter);
+        /* C5 0x600a790cu currently encodes only 1 scale bit (bit 3) without
+         * overlapping 0x10u (bit 4). Reject >1 instead of silently truncating. */
+        if(h->target==FUN_CSI_C5 && c->scale>1u){h->count=0;return FUN_CSI_UNSUPPORTED;}
         uint32_t control=((uint32_t)(c->scale&1u)<<3)|0x10u;
         uint32_t pmask=0xfcu;
         if(h->target==FUN_CSI_C5){

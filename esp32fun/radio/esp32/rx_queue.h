@@ -26,7 +26,7 @@ static inline unsigned esp32_radio_rx_completed(const esp32_mac_descriptor *ring
     uint32_t last=ESP32_RADIO_READ(0x3ff73090u);unsigned completed=0;
     for(unsigned i=0;i<count;++i){
         unsigned index=(head+i)%count;
-        if(!(ring[index].flags&ESP32_MAC_DMA_EOF))return 0;
+        if(ring[index].flags&ESP32_MAC_DMA_OWNER)return 0;
         if(last==(uint32_t)(uintptr_t)(ring+index)){completed=i+1u;break;}
     }
     ESP32_RADIO_FENCE();
@@ -36,7 +36,7 @@ static inline int esp32_radio_rx_append(esp32_mac_descriptor *tail,esp32_mac_des
 {
     if(!tail||!item||tail==item||!polls||tail->next||((uintptr_t)tail&3u)||((uintptr_t)item&3u))return -2;
     unsigned capacity=item->flags&4095u;
-    if(!capacity||!(item->flags&ESP32_MAC_DMA_EOF)||!esp32_mac_dma_address(item->buffer,capacity))return -2;
+    if(!capacity||(item->flags&ESP32_MAC_DMA_OWNER)||!esp32_mac_dma_address(item->buffer,capacity))return -2;
     item->next=0;item->flags=capacity|(capacity<<12)|ESP32_MAC_DMA_OWNER;ESP32_RADIO_FENCE();
     tail->next=(uint32_t)(uintptr_t)item;ESP32_RADIO_FENCE();
     esp32_radio_update(0x3ff73084u,1u,1u);

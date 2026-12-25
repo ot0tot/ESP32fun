@@ -152,10 +152,18 @@ static inline int fun_c5_radio_tx_poll(fun_c5_radio *r)
 static inline int fun_c5_radio_random(void *user,uint8_t *out,size_t n)
 {
     fun_c5_radio *r=(fun_c5_radio *)user;
-    if(!r||!r->active||(!out&&n))return -2;
-    *(volatile uint32_t *)(uintptr_t)0x600b2800u|=1u<<24;
+    if(!r||!r->active||(!out&&n)||n>256u)return -2;
+    if(!n)return 0;
+    volatile uint32_t *clk=(volatile uint32_t *)(uintptr_t)0x600b2800u;
+    *clk|=1u<<24;
+    FUN_C5_MAC_FENCE();
+    if(!(*clk&(1u<<24)))return -4;
+    uint32_t previous=*(volatile uint32_t *)(uintptr_t)0x600b2808u;
     for(size_t i=0;i<n;i+=4){
-        Delay_Us(2);uint32_t v=*(volatile uint32_t *)(uintptr_t)0x600b2808u;
+        Delay_Us(2);
+        uint32_t v=*(volatile uint32_t *)(uintptr_t)0x600b2808u;
+        if(!v||v==0xffffffffu||v==previous)return -4;
+        previous=v;
         for(size_t k=0;k<4u&&i+k<n;k++)out[i+k]=(uint8_t)(v>>(8u*k));
     }
     return 0;
