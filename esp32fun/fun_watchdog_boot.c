@@ -10,6 +10,7 @@ static fun_watchdog_native native;
 static fun_watchdog_backend backend;
 static fun_watchdog_boot_status status;
 static const uint32_t bases[]=FUN_WDT_BASES,bus_clocks[]=FUN_WDT_BUS_CLOCKS,bus_masks[]=FUN_WDT_BUS_MASKS;
+static const uint32_t resets[]=FUN_WDT_RESETS,reset_masks[]=FUN_WDT_RESET_MASKS;
 static int startup_only(void *unused){(void)unused;return 0;}
 static void fail(int error) __attribute__((noreturn));
 static void fail(int error){status.error=error;fun_reset();}
@@ -19,9 +20,10 @@ void fun_watchdog_boot_capture(void)
     if(p->timeout_us<1000u || p->require_inherited>1u)fail(FUN_RUNTIME_INVALID);
     int result=fun_watchdog_native_prepare(&native,p->group,p->input_hz,p->poll_budget,startup_only,0,&backend);
     if(result)fail(result);
-    /* Register access may be gated even with a functional WDT clock. Reserve
-     * and enable only this group's register bus before inspecting EN. Do not
-     * reset the group, change its functional clock or touch a WDT register. */
+    /* Register access may be gated even with a functional WDT clock. Refuse a
+     * group held in reset, then enable only this group's register bus before
+     * inspecting EN. Do not reset the group or change its functional clock. */
+    if(FUN_WDT_READ(resets[p->group])&reset_masks[p->group])fail(FUN_RUNTIME_STATE);
     uint32_t address=bus_clocks[p->group],mask=bus_masks[p->group],got=FUN_WDT_READ(address);
     if((got&mask)!=mask){
         FUN_WDT_WRITE(address,got|mask);

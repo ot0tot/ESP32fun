@@ -24,6 +24,13 @@
  * The mapped region is CPU-addressable data memory: FUN_MEMORY_EXTERNAL only.
  * It is not DMA-capable under this runtime's DMA contract (fun_dma_buffer.h
  * accepts internal SRAM only) and is not executable.
+ *
+ * Core 0 only: FUN_PSRAM_DCACHE_SHUT_CORE1 remains set so core 1 must not
+ * access mapped PSRAM, and core 1 must be parked during fun_psram_init() and
+ * fun_psram_set_divider() (both return FUN_RUNTIME_BUSY if core 1 is running).
+ * On ID-probe failure or unsupported size, fun_psram_init() restores the
+ * saved CS1 IO_MUX and SPI0/SPI1 timing/clock registers; WP/HD pads touched
+ * by ROM select_qio_pins() are not restored.
  */
 #ifndef FUN_PSRAM_H
 #define FUN_PSRAM_H
@@ -75,7 +82,45 @@ typedef struct {               /* esp_rom_spi_cmd_t, esp_rom/include/esp32s3/rom
 } fun_psram_rom_cmd_;
 
 #define FUN_PSRAM_SPI_REG_(spi, offset) FUN_REG(FUN_PSRAM_SPI_BASE(spi) + (offset))
+#ifndef FUN_PSRAM_ROM_
 #define FUN_PSRAM_ROM_(type, address) ((type)(uintptr_t)(address))
+#endif
+
+#ifndef FUN_PSRAM_CORE1_CTL
+#define FUN_PSRAM_CORE1_CTL 0x600c0000u /* SYSTEM_CORE_1_CONTROL_0 */
+#endif
+static inline int fun_psram_core1_running_(void)
+{
+    uint32_t ctl = FUN_REG(FUN_PSRAM_CORE1_CTL);
+    return (ctl & 2u) && !(ctl & 1u) && !(ctl & 4u);
+}
+
+#ifndef FUN_PSRAM_SAVE
+static inline uintptr_t fun_psram_irq_save_(void)
+{
+#if defined(__XTENSA__)
+    uintptr_t state;
+    __asm__ volatile("rsil %0,15\n memw" : "=a"(state) :: "memory");
+    return (state & 15u) ^ 15u;
+#else
+    return 0u;
+#endif
+}
+static inline void fun_psram_irq_restore_(uintptr_t token)
+{
+#if defined(__XTENSA__)
+    uintptr_t current, level;
+    __asm__ volatile("rsil %0,15\n memw\n movi %1,15\n xor %1,%1,%2\n"
+        "extui %1,%1,0,4\n rsr %0,PS\n srli %0,%0,4\n slli %0,%0,4\n"
+        "or %0,%0,%1\n wsr %0,PS\n rsync"
+        : "=&a"(current), "=&a"(level) : "a"(token) : "memory");
+#else
+    (void)token;
+#endif
+}
+#define FUN_PSRAM_SAVE() fun_psram_irq_save_()
+#define FUN_PSRAM_RESTORE(t) fun_psram_irq_restore_(t)
+#endif
 
 static inline void fun_psram_cmd_(int spi, int qpi, unsigned cmd, uint32_t addr, unsigned addr_bits,
                                   unsigned dummy, uint8_t *rx, unsigned rx_bits)
@@ -111,16 +156,19 @@ static inline void fun_psram_writeback(void) { FUN_PSRAM_ROM_(void (*)(void), FU
 static inline void fun_psram_invalidate(void) { FUN_PSRAM_ROM_(void (*)(void), FUN_PSRAM_ROM_DCACHE_INVALIDATE_ALL)(); }
 
 /* Change the SPI0 PSRAM clock: divider 1, 2 or 4 of the 80 MHz MSPI core
- * (80, 40 or 20 MHz). Dirty lines are written back first and the cache is
- * invalidated afterwards, so no line crosses a clock change. */
+ * (80, 40 or 20 MHz). Masks interrupts and requires core 1 to be parked so
+ * no write slips between writeback and invalidate. */
 static inline int fun_psram_set_divider(fun_psram *p, unsigned divider)
 {
     if (!p || !p->initialized) return FUN_RUNTIME_STATE;
     if (divider != 1u && divider != 2u && divider != 4u) return FUN_RUNTIME_INVALID;
+    uintptr_t token = FUN_PSRAM_SAVE();
+    if (fun_psram_core1_running_()) { FUN_PSRAM_RESTORE(token); return FUN_RUNTIME_BUSY; }
     fun_psram_writeback();
     FUN_PSRAM_SPI_REG_(0, FUN_PSRAM_SRAM_CLK) = fun_psram_clock_bits_(divider);
     fun_psram_invalidate();
     p->divider = divider;
+    FUN_PSRAM_RESTORE(token);
     return FUN_RUNTIME_OK;
 }
 
@@ -129,24 +177,34 @@ static inline int fun_psram_init(fun_psram *p, unsigned divider)
     if (!p) return FUN_RUNTIME_INVALID;
     if (p->initialized) return FUN_RUNTIME_STATE;
     if (divider != 1u && divider != 2u && divider != 4u) return FUN_RUNTIME_INVALID;
+    if (fun_psram_core1_running_()) return FUN_RUNTIME_BUSY;
     p->id = p->eid = p->size = p->mapped = 0; p->base = 0; p->divider = 0; p->id_reads = 0;
     /* The DCache must be off: an enabled DCache means another mapping (e.g.
      * flash rodata after a flash boot) may be live. MMU entries are not used
      * as the test, since a ROM download boot leaves them valid but unused. */
     if (FUN_REG(FUN_PSRAM_DCACHE_CTRL) & 1u) return FUN_RUNTIME_BUSY;
 
+    /* Save CS1 IO_MUX and SPI0/SPI1 timing/clock registers so probe failure
+     * restores them instead of leaving MSPI half-reconfigured. */
+    uint32_t saved_cs1 = FUN_REG(FUN_PSRAM_CS1_IOMUX);
+    uint32_t saved_smem_ac = FUN_PSRAM_SPI_REG_(0, FUN_PSRAM_SMEM_AC);
+    uint32_t saved_clk_sel0 = FUN_PSRAM_SPI_REG_(0, FUN_PSRAM_CORE_CLK_SEL);
+    uint32_t saved_clk_sel1 = FUN_PSRAM_SPI_REG_(1, FUN_PSRAM_CORE_CLK_SEL);
+    uint32_t saved_sram_clk0 = FUN_PSRAM_SPI_REG_(0, FUN_PSRAM_SRAM_CLK);
+    uint32_t saved_clk1 = FUN_PSRAM_SPI_REG_(1, FUN_PSRAM_CLOCK);
+
     /* 1. psram_gpio_config / psram_set_cs_timing: esp_psram_impl_quad.c:271-305 */
     FUN_REG(FUN_PSRAM_CS1_IOMUX) &= ~FUN_PSRAM_IOMUX_MCU_SEL;            /* FUNC_SPICS1_SPICS1 = 0 */
     uint32_t spiconfig = FUN_PSRAM_ROM_(uint32_t (*)(void), FUN_PSRAM_ROM_EFUSE_SPICONFIG)();
     unsigned wp = spiconfig ? (unsigned)FUN_PSRAM_ROM_(uint32_t (*)(void), FUN_PSRAM_ROM_EFUSE_WP_PAD)() : FUN_PSRAM_WP_GPIO;
     FUN_PSRAM_ROM_(void (*)(uint8_t, uint32_t), FUN_PSRAM_ROM_SELECT_QIO_PINS)((uint8_t)wp, spiconfig);
-    uint32_t ac = FUN_PSRAM_SPI_REG_(0, FUN_PSRAM_SMEM_AC);
+    uint32_t ac = saved_smem_ac;
     ac &= ~((0x1fu << FUN_PSRAM_AC_HOLD_TIME_S) | (0x1fu << FUN_PSRAM_AC_SETUP_TIME_S));
     FUN_PSRAM_SPI_REG_(0, FUN_PSRAM_SMEM_AC) = ac | FUN_PSRAM_AC_CS_HOLD | FUN_PSRAM_AC_CS_SETUP;
 
     /* 2. Low-speed init clock: 80 MHz core, divider 4 on SPI0 PSRAM and SPI1. */
-    FUN_PSRAM_SPI_REG_(0, FUN_PSRAM_CORE_CLK_SEL) &= ~FUN_PSRAM_CORE_CLK_MASK;
-    FUN_PSRAM_SPI_REG_(1, FUN_PSRAM_CORE_CLK_SEL) &= ~FUN_PSRAM_CORE_CLK_MASK;
+    FUN_PSRAM_SPI_REG_(0, FUN_PSRAM_CORE_CLK_SEL) = saved_clk_sel0 & ~FUN_PSRAM_CORE_CLK_MASK;
+    FUN_PSRAM_SPI_REG_(1, FUN_PSRAM_CORE_CLK_SEL) = saved_clk_sel1 & ~FUN_PSRAM_CORE_CLK_MASK;
     FUN_PSRAM_SPI_REG_(0, FUN_PSRAM_SRAM_CLK) = fun_psram_clock_bits_(4u);
     FUN_PSRAM_SPI_REG_(1, FUN_PSRAM_CLOCK) = fun_psram_clock_bits_(4u);
 
@@ -159,13 +217,27 @@ static inline int fun_psram_init(fun_psram *p, unsigned divider)
         if (((id >> 8) & 0xffu) == FUN_PSRAM_ID_KGD) break;
     }
     p->id = id & 0xffffffu;
-    if (((id >> 8) & 0xffu) != FUN_PSRAM_ID_KGD) { p->id_reads = 2; return FUN_PSRAM_ABSENT; }
-    p->eid = (id >> 16) & 0xffu;
-    unsigned density = (p->eid >> 5) & 7u;
-    p->size = p->eid == 0x26u ? 8u << 20 : density == 0u ? 2u << 20 : density == 1u ? 4u << 20 :
-              density == 2u ? 8u << 20 : 0u;
-    /* An 8 MB part in 2T mode is used as 4 MB by IDF (:357-359); refuse rather than guess. */
-    if (!p->size || p->size > (4u << 20)) return FUN_RUNTIME_INVALID;
+    int fail = 0;
+    if (((id >> 8) & 0xffu) != FUN_PSRAM_ID_KGD) {
+        p->id_reads = 2;
+        fail = FUN_PSRAM_ABSENT;
+    } else {
+        p->eid = (id >> 16) & 0xffu;
+        unsigned density = (p->eid >> 5) & 7u;
+        p->size = p->eid == 0x26u ? 8u << 20 : density == 0u ? 2u << 20 : density == 1u ? 4u << 20 :
+                  density == 2u ? 8u << 20 : 0u;
+        /* An 8 MB part in 2T mode is used as 4 MB by IDF (:357-359); refuse rather than guess. */
+        if (!p->size || p->size > (4u << 20)) fail = FUN_RUNTIME_INVALID;
+    }
+    if (fail) {
+        FUN_PSRAM_SPI_REG_(1, FUN_PSRAM_CLOCK) = saved_clk1;
+        FUN_PSRAM_SPI_REG_(0, FUN_PSRAM_SRAM_CLK) = saved_sram_clk0;
+        FUN_PSRAM_SPI_REG_(1, FUN_PSRAM_CORE_CLK_SEL) = saved_clk_sel1;
+        FUN_PSRAM_SPI_REG_(0, FUN_PSRAM_CORE_CLK_SEL) = saved_clk_sel0;
+        FUN_PSRAM_SPI_REG_(0, FUN_PSRAM_SMEM_AC) = saved_smem_ac;
+        FUN_REG(FUN_PSRAM_CS1_IOMUX) = saved_cs1;
+        return fail;
+    }
     fun_psram_cmd_(1, 0, FUN_PSRAM_CMD_RESET_EN, 0, 0, 0, 0, 0);
     fun_psram_cmd_(1, 0, FUN_PSRAM_CMD_RESET, 0, 0, 0, 0, 0);
     fun_psram_cmd_(1, 0, FUN_PSRAM_CMD_ENTER_QMODE, 0, 0, 0, 0, 0);

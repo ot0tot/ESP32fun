@@ -6,6 +6,7 @@
 #ifdef ESP32FUN_ESP32
 #include "fun_clock_esp32.h"
 #endif
+#include "targets/watchdog_native.h"
 
 volatile struct fun_trap_record fun_last_trap;
 const uintptr_t fun_pin_mux[FUN_GPIO_COUNT] = FUN_PIN_MUX_ADDRESSES;
@@ -112,14 +113,37 @@ void SystemInit(void)
     FUN_REG(FUN_SWD_PROTECT) = 0;
 #endif
 
+    static const uint32_t wdt_bus_clocks[FUN_WDT_GROUPS] = FUN_WDT_BUS_CLOCKS;
+    static const uint32_t wdt_bus_masks[FUN_WDT_GROUPS] = FUN_WDT_BUS_MASKS;
+    static const uint32_t wdt_resets[FUN_WDT_GROUPS] = FUN_WDT_RESETS;
+    static const uint32_t wdt_reset_masks[FUN_WDT_GROUPS] = FUN_WDT_RESET_MASKS;
     for (unsigned group = 0; group < FUN_TIMER_GROUPS; ++group) {
 #if FUN_USE_WATCHDOG_BOOT
         if(fun_watchdog_boot_preserve(group))continue;
 #endif
+        if (FUN_REG(wdt_resets[group]) & wdt_reset_masks[group]) continue;
+        uint32_t bus_addr = wdt_bus_clocks[group];
+        uint32_t bus_mask = wdt_bus_masks[group];
+        uint32_t saved_bus = FUN_REG(bus_addr);
+        if (!(saved_bus & bus_mask)) {
+            FUN_REG(bus_addr) = saved_bus | bus_mask;
+            uint32_t budget = 1024u;
+            while (!(FUN_REG(bus_addr) & bus_mask) && --budget) {}
+            if (!(FUN_REG(bus_addr) & bus_mask)) {
+                FUN_REG(bus_addr) = saved_bus;
+                continue;
+            }
+        }
         uintptr_t base = FUN_TIMER_BASE + group * 0x1000;
         FUN_REG(base + FUN_TIMER_WDT_PROTECT_OFFSET) = 0x50d83aa1;
-        FUN_REG(base + FUN_TIMER_WDT_CONFIG_OFFSET) &= ~(FUN_BIT(31) | FUN_TIMER_WDT_FLASH_MASK);
+        uint32_t cfg = FUN_REG(base + FUN_TIMER_WDT_CONFIG_OFFSET);
+        cfg &= ~(FUN_BIT(31) | FUN_TIMER_WDT_FLASH_MASK);
+        FUN_REG(base + FUN_TIMER_WDT_CONFIG_OFFSET) = cfg | FUN_WDT_UPDATE;
         FUN_REG(base + FUN_TIMER_WDT_PROTECT_OFFSET) = 0;
+        if (!(saved_bus & bus_mask)) {
+            (void)FUN_REG(base + FUN_TIMER_WDT_PROTECT_OFFSET);
+            FUN_REG(bus_addr) = saved_bus;
+        }
     }
 #if FUN_USE_WATCHDOG_BOOT
     fun_watchdog_boot_enter();

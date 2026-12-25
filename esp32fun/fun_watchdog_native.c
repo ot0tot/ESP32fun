@@ -229,6 +229,19 @@ static int arm(void *context,uint32_t timeout,uint32_t *actual)
         result=write_config(n,0,n->expected[0],&budget);
     }
     if(!result){wr(n,bases[g]+FUN_WDT_WDTFEED,1);n->armed=1;*actual=timeout;}
+    if(result && !n->programmed){
+        /* No WDT register was unlocked or modified; roll back any modified
+         * function clock before gating off the bus clock (on C2/C3 clocks[g]
+         * lives inside the timer group block). Keep owners[g] held if rollback
+         * fails so unknown hardware state is not silently released. */
+        int rollback=0;
+        uint32_t rb=n->poll_budget;
+        if(n->snapshot && clock_writes[g])
+            rollback=update(n,clocks[g],clock_writes[g],n->saved_clock,&rb);
+        if(!rollback && n->bus_saved && (n->saved_bus&bus_masks[g])!=bus_masks[g])
+            rollback=update(n,bus_clocks[g],bus_masks[g],n->saved_bus,&rb);
+        if(!rollback){owners[g]=0;n->owned=n->bus_saved=n->snapshot=0;}
+    }
     if(n->programmed){int status=lock(n,&budget);if(!result)result=status;}
     return leave(n,token,result);
 }

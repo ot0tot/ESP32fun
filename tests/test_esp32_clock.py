@@ -44,7 +44,17 @@ class ClassicClock(unittest.TestCase):
             self.assertEqual(self.decode(0,0,xtal*0x10001,1,40),xtal//2)
         self.assertEqual(self.decode(0,0,0x12340028,0,26),26)
         self.assertEqual(self.decode(0,0,0,1023,40),0)
-        self.assertEqual(self.decode(0,0,25*0x10001,0,40),0)
+        self.assertEqual(self.decode(0,0,30*0x10001,0,40),0)
+
+    def test_rom_log_disable_bit0(self):
+        # Bit 0 of each halfword is RTC_DISABLE_ROM_LOG, not part of XTAL MHz.
+        for xtal in (24,26,40):
+            stored = (xtal | 1) * 0x10001
+            self.assertEqual(self.decode(0,0,stored,0,26),xtal)
+            self.assertEqual(self.decode(0,0,stored,1,26),xtal//2)
+        self.assertEqual(self.decode(0,0,0x00290029,0,40),40)
+        self.assertEqual(self.decode(0,0,0x00010001,0,40),40)
+        self.assertEqual(self.decode(0,0,0xffffffff,0,40),40)
 
     def test_pll_and_unsupported_modes(self):
         for select,expected in enumerate((80,160,240,0)):
