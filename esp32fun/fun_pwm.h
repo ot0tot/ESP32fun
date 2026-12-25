@@ -24,9 +24,12 @@ typedef struct { unsigned channel, timer, pin, bits; } fun_pwm;
 static inline int fun_pwm_timer(unsigned timer, unsigned bits, uint32_t hz)
 {
     if (timer >= 4u || bits < 1u || bits > FUN_PWM_BITS || !hz) return -1;
+    uint64_t source = (uint64_t)FUN_PWM_SOURCE_HZ;
+    if (!source) return -1;
     uint64_t denominator = (uint64_t)hz << bits;
-    uint32_t divider = (uint32_t)(((uint64_t)FUN_PWM_SOURCE_HZ * 256u + denominator / 2u) / denominator);
-    if (divider < 256u || divider > FUN_PWM_DIV_MAX) return -2;
+    uint64_t divider64 = (source * 256u + denominator / 2u) / denominator;
+    if (divider64 < 256u || divider64 > (uint64_t)FUN_PWM_DIV_MAX) return -2;
+    uint32_t divider = (uint32_t)divider64;
     FUN_REG(FUN_PWM_BUS_CLOCK) |= FUN_PWM_BUS_ENABLE;
     FUN_REG(FUN_PWM_BUS_RESET) &= ~FUN_PWM_BUS_RESET_MASK;
     FUN_REG(FUN_PWM_CONF) = (FUN_REG(FUN_PWM_CONF) & ~FUN_PWM_CLOCK_SELECT_MASK) |
@@ -40,7 +43,7 @@ static inline int fun_pwm_timer(unsigned timer, unsigned bits, uint32_t hz)
 
 static inline int fun_pwm_duty(const fun_pwm *pwm, uint32_t duty, uint32_t phase)
 {
-    if (pwm->channel >= FUN_PWM_CHANNELS || pwm->bits < 1u || pwm->bits > FUN_PWM_BITS ||
+    if (!pwm || pwm->channel >= FUN_PWM_CHANNELS || pwm->bits < 1u || pwm->bits > FUN_PWM_BITS ||
         duty > (1u << pwm->bits) || phase >= (1u << pwm->bits)) return -1;
     /* Full duty at maximum resolution can overflow the hardware counter. */
     if (pwm->bits == FUN_PWM_BITS && duty == (1u << pwm->bits)) return -1;
@@ -57,7 +60,7 @@ static inline int fun_pwm_duty(const fun_pwm *pwm, uint32_t duty, uint32_t phase
 
 static inline int fun_pwm_bind(const fun_pwm *pwm)
 {
-    if (pwm->channel >= FUN_PWM_CHANNELS || pwm->timer >= 4u ||
+    if (!pwm || pwm->channel >= FUN_PWM_CHANNELS || pwm->timer >= 4u ||
         pwm->bits < 1u || pwm->bits > FUN_PWM_BITS || fun_pin_mode(pwm->pin, FUN_OUTPUT)) return -1;
     uintptr_t channel = FUN_PWM_CHANNEL_BASE + FUN_PWM_CHANNEL_STRIDE * pwm->channel;
     FUN_REG(channel) = pwm->timer | FUN_BIT(2);

@@ -428,6 +428,7 @@ static inline int fun_sd_soft_transport(fun_sd_transport *out, fun_sd_soft *s)
     if (fun_spi_init(&s->bus)) return FUN_BLOCK_INVALID;
     out->context = s; out->exchange = fun_sd_soft_exchange_;
     out->select = fun_sd_soft_select_; out->speed = fun_sd_soft_speed_;
+    out->receive = 0; out->send = 0;
     return 0;
 }
 #endif

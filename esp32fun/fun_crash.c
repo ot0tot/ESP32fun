@@ -15,17 +15,56 @@ static void crash_barrier(void)
 #endif
 }
 
-static uint32_t crash_crc32_bytes(const void *data, size_t length)
+static uintptr_t crash_irq_save(void)
+{
+#if defined(__XTENSA__)
+    unsigned state;
+    __asm__ volatile("rsil %0, 15\n memw" : "=a"(state) :: "memory");
+    return (state & 15u) ^ 15u;
+#elif defined(__riscv)
+    uintptr_t state;
+    __asm__ volatile("csrrci %0, mstatus, 8" : "=r"(state) :: "memory");
+    return state & 8u;
+#else
+    return 0u;
+#endif
+}
+
+static void crash_irq_restore(uintptr_t token)
+{
+#if defined(__XTENSA__)
+    unsigned state, level;
+    __asm__ volatile(
+        "rsil %0, 15\n memw\n movi %1, 15\n xor %1, %1, %2\n"
+        "extui %1, %1, 0, 4\n rsr %0, PS\n srli %0, %0, 4\n slli %0, %0, 4\n"
+        "or %0, %0, %1\n wsr %0, PS\n rsync"
+        : "=&a"(state), "=&a"(level) : "a"(token) : "memory");
+#elif defined(__riscv)
+    if (token & 8u) __asm__ volatile("csrsi mstatus, 8" ::: "memory");
+#else
+    (void)token;
+#endif
+}
+
+static volatile uint32_t crash_writing;
+
+static uint32_t crash_crc32_update(uint32_t crc, const void *data, size_t length)
 {
     const uint8_t *p = (const uint8_t *)data;
-    uint32_t crc = UINT32_MAX;
     for (size_t i = 0; i < length; ++i) {
         crc ^= p[i];
         for (unsigned bit = 0; bit < 8u; ++bit)
             crc = (crc >> 1) ^ (UINT32_C(0xedb88320) & (0u - (crc & 1u)));
     }
-    return ~crc;
+    return crc;
 }
+
+static uint32_t crash_crc32_bytes(const void *data, size_t length)
+{
+    return ~crash_crc32_update(UINT32_MAX, data, length);
+}
+
+_Static_assert(offsetof(fun_crash_record, magic) == 0u, "magic must be the first field");
 
 uint32_t fun_crash_record_crc32(const fun_crash_record *record)
 {
@@ -57,9 +96,10 @@ static int crash_latest_index(const fun_crash_store *store)
     return store->slots[1].sequence > store->slots[0].sequence ? 1 : 0;
 }
 
-static uint32_t crash_exported_crc(uint32_t seq)
+static uint32_t crash_exported_crc(uint32_t seq, uint32_t record_crc)
 {
-    return crash_crc32_bytes(&seq, sizeof(seq)) ^ UINT32_C(0x5a3c96a5);
+    uint32_t words[2] = { seq, record_crc };
+    return crash_crc32_bytes(words, sizeof(words)) ^ UINT32_C(0x5a3c96a5);
 }
 
 int fun_crash_store_clear(fun_crash_store *store)
@@ -68,8 +108,7 @@ int fun_crash_store_clear(fun_crash_store *store)
     volatile uint8_t *p = (volatile uint8_t *)store;
     for (size_t i = 0; i < sizeof(*store); ++i) p[i] = 0u;
     crash_barrier();
-    (void)fun_retained_writeback(store, sizeof(*store));
-    return FUN_RUNTIME_OK;
+    return fun_retained_writeback(store, sizeof(*store));
 }
 
 int fun_crash_record_write(fun_crash_store *store, const fun_crash_input *input)
@@ -80,9 +119,20 @@ int fun_crash_record_write(fun_crash_store *store, const fun_crash_input *input)
     if ((unsigned)input->reset_class > (unsigned)FUN_RESET_DEEP_SLEEP)
         return FUN_RUNTIME_INVALID;
 
+    uintptr_t irq = crash_irq_save();
+    if (crash_writing) {
+        crash_irq_restore(irq);
+        return FUN_RUNTIME_BUSY;
+    }
+    crash_writing = 1u;
+
     int best = crash_latest_index(store);
     uint32_t prev_seq = best >= 0 ? store->slots[best].sequence : 0u;
-    if (prev_seq == UINT32_MAX) return FUN_RUNTIME_OVERFLOW;
+    if (prev_seq == UINT32_MAX) {
+        crash_writing = 0u;
+        crash_irq_restore(irq);
+        return FUN_RUNTIME_OVERFLOW;
+    }
 
     /* Always write to the inactive slot so the previous valid record survives
      * if this fault path is interrupted or hits a secondary exception. */
@@ -114,16 +164,20 @@ int fun_crash_record_write(fun_crash_store *store, const fun_crash_input *input)
         }
     }
 
-    /* Compute CRC with magic set in a temporary copy of header, then seal magic last. */
-    fun_crash_record sealed = *slot;
-    sealed.magic = FUN_CRASH_MAGIC;
-    slot->crc32 = fun_crash_record_crc32(&sealed);
+    /* Compute CRC in place with virtual magic set, then seal magic last. */
+    uint32_t sealed_magic = FUN_CRASH_MAGIC;
+    uint32_t crc = crash_crc32_update(UINT32_MAX, &sealed_magic, sizeof(sealed_magic));
+    crc = crash_crc32_update(crc, (const uint8_t *)slot + sizeof(sealed_magic),
+                             offsetof(fun_crash_record, crc32) - sizeof(sealed_magic));
+    slot->crc32 = ~crc;
     crash_barrier();
     *magic = FUN_CRASH_MAGIC;
     crash_barrier();
     /* The record must reach SRAM before the reset that usually follows. */
-    (void)fun_retained_writeback(store, sizeof(*store));
-    return FUN_RUNTIME_OK;
+    int wb = fun_retained_writeback(store, sizeof(*store));
+    crash_writing = 0u;
+    crash_irq_restore(irq);
+    return wb;
 }
 
 int fun_crash_read_latest(const fun_crash_store *store, fun_crash_record *out)
@@ -141,7 +195,9 @@ int fun_crash_has_pending(const fun_crash_store *store)
     int best = crash_latest_index(store);
     if (best < 0) return 0;
     uint32_t seq = store->slots[best].sequence;
-    if (store->exported_sequence == seq && store->exported_crc32 == crash_exported_crc(seq))
+    uint32_t rec_crc = store->slots[best].crc32;
+    if (store->exported_sequence == seq &&
+        store->exported_crc32 == crash_exported_crc(seq, rec_crc))
         return 0;
     return 1;
 }
@@ -156,10 +212,9 @@ int fun_crash_persist_pending(fun_crash_store *store, fun_crash_persist_fn write
     r = writer(user, &record);
     if (r) return r;
     store->exported_sequence = record.sequence;
-    store->exported_crc32 = crash_exported_crc(record.sequence);
+    store->exported_crc32 = crash_exported_crc(record.sequence, record.crc32);
     crash_barrier();
-    (void)fun_retained_writeback(store, sizeof(*store));
-    return FUN_RUNTIME_OK;
+    return fun_retained_writeback(store, sizeof(*store));
 }
 
 const char *fun_crash_kind_name(uint32_t kind)

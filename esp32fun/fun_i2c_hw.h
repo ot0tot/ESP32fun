@@ -115,7 +115,9 @@ static inline uint32_t fun_i2c_hw_cmd(unsigned opcode,unsigned n,unsigned ack_ch
  */
 static inline int fun_i2c_hw_transfer(const fun_i2c_hw *bus,uint8_t address,
                                      const uint8_t *tx,size_t tx_length,uint8_t *rx,size_t rx_length) {
-    if(!bus || address>127 || tx_length>254 || rx_length>255 ||
+    if(!bus || !fun_pin_valid(bus->sda) || !fun_pin_valid(bus->scl) || bus->sda==bus->scl ||
+       (bus->hz!=100000u && bus->hz!=400000u) ||
+       address>127 || tx_length>254 || rx_length>255 ||
        (tx_length && !tx) || (rx_length && !rx) || !bus->timeout_us ||
        !fun_cpu_mhz() ||
        bus->timeout_us>0x7fffffffu/fun_cpu_mhz()) return FUN_I2C_INVALID;
@@ -158,6 +160,11 @@ static inline int fun_i2c_hw_transfer(const fun_i2c_hw *bus,uint8_t address,
         if(raw & FUN_BIT(10)) error=FUN_I2C_NACK;
         else if(raw & FUN_BIT(5)) error=FUN_I2C_ARBITRATION;
         else if(raw & FUN_BIT(8)) error=FUN_I2C_TIMEOUT;
+        else if(raw & FUN_BIT(2)) error=FUN_I2C_FIFO_ERROR; /* RXFIFO_OVF */
+#ifdef ESP32FUN_ESP32C3
+        /* On classic ESP32 bit 6 is MASTER_TRAN_COMP, not an error. */
+        else if(raw & FUN_BIT(6)) error=FUN_I2C_FIFO_ERROR; /* MST_TXFIFO_UDF */
+#endif
         if(error) break;
         if(FUN_I2C_REG(0x58+4u*last)&FUN_BIT(31)) {
             if(received==rx_length && written==total) return 0;

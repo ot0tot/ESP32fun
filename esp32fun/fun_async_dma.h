@@ -31,9 +31,17 @@ static inline int fun_async_spi_dma_start_(fun_async_op *op)
 {
     fun_async_spi_dma *t = (fun_async_spi_dma *)op->context;
     if (!t) return FUN_DMA_INVALID;
+    if (t->divider < 2u || t->divider > 64u || (t->divider & 1u) ||
+        !fun_pin_valid(t->clock) || !fun_pin_valid(t->mosi) ||
+        !fun_pin_valid(t->miso) || !fun_pin_valid(t->select) ||
+        t->clock == t->mosi || t->clock == t->miso || t->clock == t->select ||
+        t->mosi == t->miso || t->mosi == t->select || t->miso == t->select)
+        return FUN_DMA_INVALID;
+    unsigned mhz = fun_cpu_mhz();
+    if (!mhz) return FUN_DMA_INVALID;
     fun_dma_desc *tx = t->tx, *rx = t->rx;
     int bytes = fun_dma_validate(tx, t->tx_count, 0);
-    if (bytes < 0 || bytes > 32768 || !fun_pin_valid(t->select) ||
+    if (bytes < 0 || bytes > 32768 ||
         (rx ? fun_dma_validate(rx, t->rx_count, 1) != bytes || !fun_dma_lists_disjoint(tx, rx)
             : t->rx_count != 0)) return FUN_DMA_INVALID;
     FUN_SPI2_INT_CLEAR = 0x7fff;
@@ -45,7 +53,7 @@ static inline int fun_async_spi_dma_start_(fun_async_op *op)
     fun_dma_start(tx, rx, 0);
     FUN_SPI2_COMMAND = FUN_SPI2_UPDATE;
     /* Clock-domain synchronization: bounded to 1 ms, as in fun_dma.h. */
-    unsigned start = fun_cycle_count(), budget = fun_cpu_mhz() * 1000u;
+    unsigned start = fun_cycle_count(), budget = mhz * 1000u;
     while (FUN_SPI2_COMMAND & FUN_SPI2_UPDATE) {
         if ((unsigned)(fun_cycle_count() - start) >= budget) {
             fun_dma_reset();
@@ -83,6 +91,8 @@ static inline void fun_async_spi_dma_cancel_(fun_async_op *op)
     FUN_REG(FUN_DMA_SPI_RESET) &= ~FUN_BIT(6);
     fun_dma_reset();
     fun_digital_write(t->select, 1);
+    /* fun_async.h overwrites op->result after cancel(), and start_() validates
+     * pins and divider before hardware is touched. */
     (void)fun_spi_dma_init(t->clock, t->mosi, t->miso, t->select, t->divider);
     op->transferred = 0;
 }
