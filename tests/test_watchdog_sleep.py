@@ -110,6 +110,143 @@ int main(void) {
 """
 
 
+WATCHDOG_C3_ROLLBACK_TEST = r"""
+#include <assert.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#define ESP32FUN_ESP32C3 1
+#define FUN_ARCH_XTENSA 0
+
+typedef struct { uint32_t addr; uint32_t val; } reg_entry;
+static reg_entry regs[64];
+static unsigned reg_count;
+static uint32_t write_addrs[64];
+static uint32_t write_vals[64];
+static unsigned write_count;
+
+static int inject_reset_after_clock_write;
+static int drop_clock_enable_read;
+static int stick_clock_enable;
+static int stick_bus_enable;
+
+static reg_entry *find_reg(uint32_t addr) {
+    for (unsigned i = 0; i < reg_count; ++i) {
+        if (regs[i].addr == addr) return &regs[i];
+    }
+    assert(reg_count < 64u);
+    regs[reg_count].addr = addr;
+    regs[reg_count].val = 0;
+    return &regs[reg_count++];
+}
+static uint32_t mock_read(uint32_t addr) {
+    uint32_t val = find_reg(addr)->val;
+    if (addr == 0x6001f0fcu && drop_clock_enable_read) {
+        val &= ~0x20000000u;
+    }
+    return val;
+}
+static void mock_write(uint32_t addr, uint32_t val) {
+    if (write_count < 64u) {
+        write_addrs[write_count] = addr;
+        write_vals[write_count] = val;
+        ++write_count;
+    }
+    if (addr == 0x6001f048u) val &= ~0x400000u; /* CONF_UPDATE is write-triggered */
+    if (addr == 0x6001f0fcu && stick_clock_enable) val |= 0x20000000u;
+    if (addr == 0x600c0010u && stick_bus_enable) val |= 0x2000u;
+    find_reg(addr)->val = val;
+    if (addr == 0x6001f0fcu && inject_reset_after_clock_write && (val & 0x20000000u)) {
+        find_reg(0x600c0018u)->val = 0x2000u; /* fail subsequent clock_guard() */
+    }
+}
+
+#define FUN_WDT_READ(a) mock_read(a)
+#define FUN_WDT_WRITE(a, v) mock_write(a, v)
+#define FUN_WDT_SAVE() (0u)
+#define FUN_WDT_RESTORE(t) ((void)(t))
+
+#include "fun_watchdog_native.c"
+
+static int not_isr(void *ctx) { (void)ctx; return 0; }
+
+static void reset_hw(void) {
+    reg_count = 0u;
+    write_count = 0u;
+    inject_reset_after_clock_write = 0;
+    drop_clock_enable_read = 0;
+    stick_clock_enable = 0;
+    stick_bus_enable = 0;
+    find_reg(0x600c0010u)->val = 0u;         /* bus clock initially off */
+    find_reg(0x600c0018u)->val = 0u;         /* reset deasserted */
+    find_reg(0x6001f0fcu)->val = 0x00000005u;/* bit 29 clear, preserve other bits */
+}
+
+int main(void) {
+    assert(clock_writes[0] == 0x20000000u);
+    assert(clocks[0] == 0x6001f0fcu);
+
+    fun_watchdog_native n = {0};
+    fun_watchdog_backend b = {0};
+    assert(fun_watchdog_native_prepare(&n, 0, 40000000u, 64u, not_isr, 0, &b) == 0);
+
+    /* 1. clock_guard() fails after clocks[0] write: restore clocks[0] before bus_clocks[0]. */
+    reset_hw();
+    inject_reset_after_clock_write = 1;
+    uint32_t actual = 0;
+    assert(b.arm(b.context, 5000u, &actual) == FUN_RUNTIME_STATE);
+    assert(find_reg(0x6001f0fcu)->val == 0x00000005u);
+    assert(find_reg(0x600c0010u)->val == 0u);
+    assert(owners[0] == 0 && n.owned == 0 && n.bus_saved == 0 && n.snapshot == 0);
+    /* Write order: enable bus, enable clock, restore clock, disable bus. */
+    assert(write_count == 4u);
+    assert(write_addrs[0] == 0x600c0010u && write_vals[0] == 0x2000u);
+    assert(write_addrs[1] == 0x6001f0fcu && write_vals[1] == 0x20000005u);
+    assert(write_addrs[2] == 0x6001f0fcu && write_vals[2] == 0x00000005u);
+    assert(write_addrs[3] == 0x600c0010u && write_vals[3] == 0u);
+
+    /* 2. update(clocks[0]) times out after writing clocks[0]: rollback succeeds. */
+    reset_hw();
+    drop_clock_enable_read = 1;
+    assert(b.arm(b.context, 5000u, &actual) == FUN_RUNTIME_TIMEOUT);
+    assert(find_reg(0x6001f0fcu)->val == 0x00000005u);
+    assert(find_reg(0x600c0010u)->val == 0u);
+    assert(owners[0] == 0 && n.owned == 0 && n.bus_saved == 0 && n.snapshot == 0);
+
+    /* 3. Failed clocks[0] rollback keeps owners[0] held and bus_clocks[0] enabled. */
+    reset_hw();
+    inject_reset_after_clock_write = 1;
+    stick_clock_enable = 1;
+    assert(b.arm(b.context, 5000u, &actual) == FUN_RUNTIME_STATE);
+    assert(owners[0] == &n && n.owned == 1 && n.programmed == 0 && n.snapshot == 1 && n.bus_saved == 1);
+    assert(find_reg(0x600c0010u)->val == 0x2000u);
+    assert(b.arm(b.context, 5000u, &actual) == FUN_RUNTIME_BUSY);
+
+    /* Clearing the fault lets disarm() finish rollback and release ownership. */
+    stick_clock_enable = 0;
+    assert(b.disarm(b.context) == 0);
+    assert(find_reg(0x6001f0fcu)->val == 0x00000005u);
+    assert(find_reg(0x600c0010u)->val == 0u);
+    assert(owners[0] == 0 && n.owned == 0);
+
+    /* 4. Failed bus_clocks[0] rollback restores clocks[0] but keeps owners[0] held. */
+    reset_hw();
+    inject_reset_after_clock_write = 1;
+    stick_bus_enable = 1;
+    assert(b.arm(b.context, 5000u, &actual) == FUN_RUNTIME_STATE);
+    assert(find_reg(0x6001f0fcu)->val == 0x00000005u);
+    assert(owners[0] == &n && n.owned == 1 && n.programmed == 0 && n.snapshot == 1 && n.bus_saved == 1);
+    assert(b.arm(b.context, 5000u, &actual) == FUN_RUNTIME_BUSY);
+
+    stick_bus_enable = 0;
+    assert(b.disarm(b.context) == 0);
+    assert(find_reg(0x600c0010u)->val == 0u);
+    assert(owners[0] == 0 && n.owned == 0);
+    return 0;
+}
+"""
+
+
 C6_CLOCK_TEST = r"""
 #include <assert.h>
 #include <stdint.h>
@@ -533,6 +670,10 @@ class WatchdogClocksSleepPsram(unittest.TestCase):
     def test_watchdog_p4_resets_and_arm_rollback(self):
         with tempfile.TemporaryDirectory() as td:
             _compile_and_run(Path(td), 'wdt_test', WATCHDOG_TEST, extra_args=('-DFUN_USE_WATCHDOG=1',))
+
+    def test_watchdog_c3_clock_preflight_rollback(self):
+        with tempfile.TemporaryDirectory() as td:
+            _compile_and_run(Path(td), 'wdt_c3_rollback', WATCHDOG_C3_ROLLBACK_TEST, extra_args=('-DFUN_USE_WATCHDOG=1',))
 
     def test_c6_clock_120m_force_and_update(self):
         with tempfile.TemporaryDirectory() as td:

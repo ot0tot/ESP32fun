@@ -140,7 +140,10 @@ void SystemInit(void)
         cfg &= ~(FUN_BIT(31) | FUN_TIMER_WDT_FLASH_MASK);
         FUN_REG(base + FUN_TIMER_WDT_CONFIG_OFFSET) = cfg | FUN_WDT_UPDATE;
         FUN_REG(base + FUN_TIMER_WDT_PROTECT_OFFSET) = 0;
-        if (!(saved_bus & bus_mask)) FUN_REG(bus_addr) = saved_bus;
+        if (!(saved_bus & bus_mask)) {
+            (void)FUN_REG(base + FUN_TIMER_WDT_PROTECT_OFFSET);
+            FUN_REG(bus_addr) = saved_bus;
+        }
     }
 #if FUN_USE_WATCHDOG_BOOT
     fun_watchdog_boot_enter();

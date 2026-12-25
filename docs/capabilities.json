@@ -61,7 +61,7 @@
     "esp32fun/fun_sd_spi.h": "987e1c2443316faaf828ca23a75f6cc913f1419baea5d118eea58fb2de9db951",
     "esp32fun/fun_sdmmc.h": "fa07b66b8e7fa8341194c08809b3b777b33b35027059e3e8bfc9ba49ba1eb772",
     "esp32fun/fun_settings.h": "0eff190fe2d6acc5bbe89a8ccc6627113f2ca81a4b239d3939b87523d7b81dad",
-    "esp32fun/fun_sleep.h": "797a74082b39aabd359b9c25cac3ce33311b3c01d1edf94e615cb4ec514f0737",
+    "esp32fun/fun_sleep.h": "ccf0c754e23c4aa2952c48b70452ff16c62057be6f8189d5fe1c0072c5475019",
     "esp32fun/fun_sleep_c3_transport.h": "dae9aa57bff6d8b92f0e7c83a29d48f20c20ea9282f21a8d26e269d2ce06a966",
     "esp32fun/fun_sleep_coord.h": "69e494e08bebaf23fb50d48c43d8af767ea26bd18e86da86cf5a8751be317801",
     "esp32fun/fun_systimer.h": "8be33e1146da8f959842621342a5bca5274d412e2ab36fb26b9ad3c4efc3e064",

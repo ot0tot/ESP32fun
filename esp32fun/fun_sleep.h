@@ -76,6 +76,8 @@
 #include "fun_async.h"
 #if FUN_USE_TIME
 #include "fun_time.h"
+#elif defined(ESP32FUN_ESP32C3) && FUN_USE_INTERRUPTS
+#include "fun_interrupts.h"
 #endif
 #define FUN_SLEEP_RESOURCE_OWNED(r) ((r)->owner != 0)
 #else
@@ -279,9 +281,6 @@ static inline uint64_t fun_sleep_ticks_to_us(uint64_t ticks, uint32_t period_q19
 #define FUN_SLEEP_IN_ISR() (0)
 #endif
 #elif FUN_USE_INTERRUPTS
-#if !FUN_USE_TIME
-#include "fun_interrupts.h"
-#endif
 #ifndef FUN_SLEEP_SAVE
 #define FUN_SLEEP_SAVE() fun_irq_save()
 #define FUN_SLEEP_RESTORE(t) fun_irq_restore(t)
