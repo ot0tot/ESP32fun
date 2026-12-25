@@ -233,6 +233,8 @@ static inline int fun_wifi_station_negotiate(const fun_wifi_station_config *conf
     if(!config||!rates||!out||!out_count||!count||count>16u||config->rate_count>16u)return FUN_RADIO_INVALID;
     unsigned common=0;
     for(unsigned i=0;i<count;++i){
+        /* Ignore 802.11n/ac/ax BSS Membership Selectors (0xfd..0xff). */
+        if(rates[i]>=0xfdu)continue;
         unsigned supported=0;
         for(unsigned j=0;j<config->rate_count;++j)if((rates[i]&127u)==(config->rates[j]&127u))supported=1;
         if(!supported&&(rates[i]&128u))return FUN_WIFI_STATION_BAD_RATES;
@@ -282,21 +284,29 @@ static inline int fun_wifi_station_join(fun_wifi_station *station,const fun_wifi
     if(reassociate&&!station->previous_valid)return FUN_WIFI_STATION_BAD_STATE;
     int compatible=fun_wifi_station_compatible(&station->config,bss);
     if(compatible==FUN_RADIO_INVALID)return compatible;
-    station->bss=*bss;station->event=FUN_WIFI_STATION_EVENT_NONE;station->peer_status=station->aid=0;
-    station->error=0;station->reassociate=(uint8_t)reassociate;station->last_rx_valid=0;
     unsigned security_ready=station->config.security==FUN_WIFI_SECURITY_WPA2_PSK&&station->security&&
         station->security->initialized;
     if(compatible==FUN_WIFI_STATION_NOT_READY||
        (station->config.security==FUN_WIFI_SECURITY_WPA2_PSK&&!security_ready)){
+        if(reassociate&&station->state==FUN_WIFI_STATION_CONNECTED)return FUN_WIFI_STATION_NOT_READY;
+        station->bss=*bss;station->event=FUN_WIFI_STATION_EVENT_FAILED;station->peer_status=station->aid=0;
+        station->error=FUN_WIFI_STATION_NOT_READY;station->reassociate=(uint8_t)reassociate;station->last_rx_valid=0;
         station->state=FUN_WIFI_STATION_SECURITY_BLOCKED;station->pending=station->inflight=station->awaiting_response=station->security_inflight=0;
         if(station->security)fun_wifi_wpa2_stop(station->security);
-        station->event=FUN_WIFI_STATION_EVENT_FAILED;station->error=FUN_WIFI_STATION_NOT_READY;
         return station->error;
     }
+    uint8_t rates[16],rate_count=0;
+    int error=fun_wifi_station_negotiate(&station->config,bss->rates,bss->rate_count,rates,&rate_count);
+    if(error){
+        if(reassociate&&station->state==FUN_WIFI_STATION_CONNECTED)return error;
+        station->bss=*bss;station->reassociate=(uint8_t)reassociate;
+        fun_wifi_station_failure(station,error);return error;
+    }
+    station->bss=*bss;station->event=FUN_WIFI_STATION_EVENT_NONE;station->peer_status=station->aid=0;
+    station->error=0;station->reassociate=(uint8_t)reassociate;station->last_rx_valid=0;
+    fun_radio_move(station->rates,rates,rate_count);station->rate_count=rate_count;
     if(station->security)fun_wifi_wpa2_stop(station->security);
     station->security_inflight=0;
-    int error=fun_wifi_station_negotiate(&station->config,bss->rates,bss->rate_count,station->rates,&station->rate_count);
-    if(error){fun_wifi_station_failure(station,error);return error;}
     station->state=FUN_WIFI_STATION_AUTHENTICATING;station->join_deadline_ms=now+station->config.join_timeout_ms;
     fun_wifi_station_pending(station,0xb0u,now);return 0;
 }
@@ -360,7 +370,7 @@ static inline int fun_wifi_station_tx(fun_wifi_station *station,uint32_t now,
     if(station->config.security==FUN_WIFI_SECURITY_WPA2_PSK&&station->security&&
        (station->state==FUN_WIFI_STATION_KEY_EXCHANGE||station->state==FUN_WIFI_STATION_CONNECTED)){
         if(!station->security->pending||station->inflight)return 0;
-        unsigned protect=station->security->tx_kind==6u&&fun_wifi_wpa2_ready(station->security);
+        unsigned protect=station->security->tx_protected&&fun_wifi_wpa2_ready(station->security);
         if(capacity<32u+station->security->tx_bytes+16u*protect)return FUN_RADIO_CAPACITY;
         uint32_t security_token=0;int count=fun_wifi_wpa2_tx(station->security,now,out+32,capacity-32u,&security_token);
         if(count<=0)return count;
@@ -426,7 +436,8 @@ static inline int fun_wifi_station_tx_done(fun_wifi_station *station,uint32_t to
     }
     station->awaiting_response=1;station->deadline_ms=now+station->config.response_timeout_ms;return 0;
 }
-static inline int fun_wifi_station_rx(fun_wifi_station *station,const uint8_t *packet,size_t bytes,uint32_t now)
+static inline int fun_wifi_station_rx_ex(fun_wifi_station *station,const uint8_t *packet,size_t bytes,
+    int was_protected,uint32_t now)
 {
     if(!station||!station->initialized)return FUN_RADIO_INVALID;
     int error=fun_wifi_station_poll(station,now);if(error)return error;
@@ -438,7 +449,7 @@ static inline int fun_wifi_station_rx(fun_wifi_station *station,const uint8_t *p
            !fun_radio_equal(frame.address1,station->config.address,6))return 0;
         fun_wifi_msdu msdu;error=fun_wifi_data_parse(packet,bytes,&msdu);if(error)return error;
         if(msdu.ether_type!=0x888eu)return 0;
-        error=fun_wifi_wpa2_receive(station->security,msdu.payload,msdu.bytes,now);if(error)return error;
+        error=fun_wifi_wpa2_receive_ex(station->security,msdu.payload,msdu.bytes,was_protected,now);if(error)return error;
         error=fun_wifi_station_security_poll(station,now);return error?error:1;
     }
     if((frame.control&0xcu)||(frame.control&0xc700u)||(frame.sequence&15u))return FUN_WIFI_STATION_BAD_FRAME;
@@ -449,9 +460,12 @@ static inline int fun_wifi_station_rx(fun_wifi_station *station,const uint8_t *p
         if(subtype==0x50u&&!fun_radio_equal(frame.address1,station->config.address,6))return 0;
         fun_wifi_bss bss;error=fun_wifi_bss_parse(packet,bytes,station->bss.channel,&bss);if(error)return error;
         if(bss.ssid_bytes!=station->config.ssid_bytes||!fun_radio_equal(bss.ssid,station->config.ssid,bss.ssid_bytes))return 0;
-        if((station->config.security==FUN_WIFI_SECURITY_OPEN&&bss.protected_network)||
-           (station->config.security==FUN_WIFI_SECURITY_WPA2_PSK&&!fun_wifi_wpa2_rsn_compatible(bss.rsn_ie,bss.rsn_ie_bytes))){
+        if(station->config.security==FUN_WIFI_SECURITY_OPEN&&bss.protected_network){
             fun_wifi_station_failure(station,FUN_WIFI_STATION_SECURITY);return station->error;}
+        /* Ignore RSN mismatches in unauthenticated Beacons/Probe Responses
+         * while connected to WPA2; rely on authenticated EAPOL/timeout/roam. */
+        if(station->config.security==FUN_WIFI_SECURITY_WPA2_PSK&&
+           !fun_wifi_wpa2_rsn_compatible(bss.rsn_ie,bss.rsn_ie_bytes))return 0;
         station->last_beacon_ms=now;return 2;
     }
     const uint8_t broadcast[6]={255,255,255,255,255,255};
@@ -470,7 +484,7 @@ static inline int fun_wifi_station_rx(fun_wifi_station *station,const uint8_t *p
         station->event=FUN_WIFI_STATION_EVENT_DISCONNECTED;station->error=0;
     }else if(subtype==0xb0u){
         if(station->state!=FUN_WIFI_STATION_AUTHENTICATING||!station->attempts)return 0;
-        if(frame.body_bytes!=6u)return FUN_WIFI_STATION_BAD_FRAME;
+        if(frame.body_bytes<6u)return FUN_WIFI_STATION_BAD_FRAME;
         if(fun_radio_le16(frame.body)!=0u||fun_radio_le16(frame.body+2)!=2u)return 0;
         station->peer_status=fun_radio_le16(frame.body+4);
         if(station->peer_status){fun_wifi_station_failure(station,FUN_WIFI_STATION_REJECTED);return station->error;}
@@ -487,7 +501,7 @@ static inline int fun_wifi_station_rx(fun_wifi_station *station,const uint8_t *p
         fun_wifi_management_ies ies;error=fun_wifi_management_ies_parse(frame.body+6,frame.body_bytes-6u,&ies);if(error)return error;
         unsigned protected_response=!!(fun_radio_le16(frame.body)&16u);
         if((station->config.security==FUN_WIFI_SECURITY_OPEN&&(protected_response||ies.rsn_present||ies.wpa_present))||
-           (station->config.security==FUN_WIFI_SECURITY_WPA2_PSK&&(!protected_response||ies.wpa_present||
+           (station->config.security==FUN_WIFI_SECURITY_WPA2_PSK&&(!protected_response||
              (ies.rsn_present&&!fun_wifi_wpa2_rsn_compatible(ies.rsn_ie,ies.rsn_ie_bytes))))){
             fun_wifi_station_failure(station,FUN_WIFI_STATION_SECURITY);return station->error;
         }
@@ -508,6 +522,8 @@ static inline int fun_wifi_station_rx(fun_wifi_station *station,const uint8_t *p
     station->last_rx_valid=1;station->last_rx_subtype=(uint8_t)subtype;
     station->last_rx_sequence=frame.sequence>>4;return 1;
 }
+static inline int fun_wifi_station_rx(fun_wifi_station *station,const uint8_t *packet,size_t bytes,uint32_t now)
+{return fun_wifi_station_rx_ex(station,packet,bytes,0,now);}
 static inline int fun_wifi_station_disconnect(fun_wifi_station *station,unsigned reason,int deauthenticate,uint32_t now)
 {
     if(!station||!station->initialized||!reason||reason>65535u||(deauthenticate!=0&&deauthenticate!=1))return FUN_RADIO_INVALID;
@@ -524,10 +540,23 @@ static inline int fun_wifi_station_rx_secure(fun_wifi_station *station,const uin
     uint8_t *scratch,size_t capacity,uint32_t now)
 {
     if(!station||!packet||bytes<2u)return FUN_RADIO_INVALID;
-    if(!(packet[1]&0x40u))return fun_wifi_station_rx(station,packet,bytes,now);
+    if(!(packet[1]&0x40u))return fun_wifi_station_rx_ex(station,packet,bytes,0,now);
     if(!station->security)return FUN_WIFI_STATION_NOT_READY;
-    int count=fun_wifi_wpa2_open(station->security,packet,bytes,scratch,capacity);
-    return count<0?count:fun_wifi_station_rx(station,scratch,(unsigned)count,now);
+    if(!fun_wifi_wpa2_ready(station->security))return FUN_WIFI_CRYPTO_NOT_READY;
+    fun_wifi_frame frame;int error=fun_wifi_frame_parse(packet,bytes,&frame);if(error)return error;
+    if((frame.control&0x300u)!=0x200u||!fun_radio_equal(frame.address2,station->security->ap,6)||frame.body_bytes<16u)
+        return FUN_WIFI_CRYPTO_INVALID;
+    if((frame.address1[0]&1u)||!fun_radio_equal(frame.address1,station->config.address,6))return 0;
+    unsigned tid=(frame.control&0x80u)?packet[24]&15u:16u;
+    uint64_t *real_pn=&station->security->rx_pn[tid];
+    uint64_t trial_pn=*real_pn;
+    int count=fun_wifi_wpa2_open_with_pn(station->security,packet,bytes,scratch,capacity,&trial_pn);
+    if(count<0)return count;
+    /* Do not consume rx_pn for non-EAPOL frames discarded by rx_secure. */
+    fun_wifi_msdu msdu;error=fun_wifi_data_parse(scratch,(unsigned)count,&msdu);
+    if(error||msdu.ether_type!=0x888eu)return 0;
+    *real_pn=trial_pn;
+    return fun_wifi_station_rx_ex(station,scratch,(unsigned)count,1,now);
 }
 static inline int fun_wifi_station_data_tx(fun_wifi_station *station,const uint8_t destination[6],uint16_t ether_type,
     const uint8_t *payload,size_t bytes,uint8_t *out,size_t capacity)
@@ -564,7 +593,7 @@ static inline int fun_wifi_station_data_rx(fun_wifi_station *station,const uint8
         if(!(frame.control&0x4000u)){
             fun_wifi_msdu eapol;error=fun_wifi_data_parse(packet,bytes,&eapol);if(error)return error;
             if(eapol.ether_type!=0x888eu)return FUN_WIFI_STATION_SECURITY;
-            error=fun_wifi_station_rx(station,packet,bytes,now);
+            error=fun_wifi_station_rx_ex(station,packet,bytes,0,now);
             return error<0?error:FUN_RADIO_UNSUPPORTED;
         }
         int count=fun_wifi_wpa2_open(station->security,packet,bytes,scratch,capacity);if(count<0)return count;
@@ -572,7 +601,7 @@ static inline int fun_wifi_station_data_rx(fun_wifi_station *station,const uint8
     }
     fun_wifi_msdu parsed;error=fun_wifi_data_parse(plain,n,&parsed);if(error)return error;
     if(parsed.ether_type==0x888eu){
-        error=fun_wifi_station_rx(station,plain,n,now);
+        error=fun_wifi_station_rx_ex(station,plain,n,station->config.security==FUN_WIFI_SECURITY_WPA2_PSK,now);
         return error<0?error:FUN_RADIO_UNSUPPORTED;
     }
     *out=parsed;station->last_beacon_ms=now;return 0;

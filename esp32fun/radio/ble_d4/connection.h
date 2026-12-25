@@ -63,7 +63,7 @@ static inline int64_t fun_ble_d4_time_elapsed(fun_ble_d4_time a,fun_ble_d4_time 
 static inline int fun_ble_d4_connect_parse(const uint8_t *ind,unsigned bytes,
     const uint8_t address[6],fun_ble_ll_parameters *out)
 {
-    if(!ind || !address || !out || bytes!=36u || (ind[0]&0xbfu)!=0x85u || ind[1]!=34u ||
+    if(!ind || !address || !out || bytes!=36u || (ind[0]&0x3fu)!=5u || ind[1]!=34u ||
        memcmp(ind+8,address,6))return -1;
     fun_ble_ll_parameters p={0};
     p.access_address=(uint32_t)ind[14]|(uint32_t)ind[15]<<8|(uint32_t)ind[16]<<16|(uint32_t)ind[17]<<24;
@@ -80,16 +80,17 @@ static inline int fun_ble_d4_connect_parse(const uint8_t *ind,unsigned bytes,
  * offset; ET supplies the coarse slot. +0x14 is the FULL receive window.
  * SN/NESN and retransmission belong to hardware, not fun_ble_ll_tx_complete.
  */
-static inline int fun_ble_d4_connection_start(fun_ble_d4_connection *c,
-    const fun_ble_ll_parameters *p,fun_ble_d4_time ind_sync,const uint8_t addr[6],uint16_t cs[45])
+static inline int fun_ble_d4_connection_start_ex(fun_ble_d4_connection *c,
+    const fun_ble_ll_parameters *p,fun_ble_d4_time ind_sync,const uint8_t addr[6],
+    unsigned random_address,uint16_t cs[45])
 {
-    if(!c || !p || !addr || !cs || !fun_ble_ll_parameters_valid(p) ||
+    if(!c || !p || !addr || !cs || random_address>1u || !fun_ble_ll_parameters_valid(p) ||
        !fun_ble_ll_access_address_valid(p->access_address) || p->hop<5u || p->hop>16u ||
        p->sca>7u || p->crc_init>0xffffffu || fun_ble_ll_map_count(p->map)<2u ||
        p->used!=fun_ble_ll_map_count(p->map) ||
        ind_sync.slot>0x07ffffffu || ind_sync.us>624u)return -1;
     memset(c,0,sizeof(*c));c->p=*p;c->width=p->window_size*1250u+64u;
-    if(fun_ble_ll_init(&c->ll,addr,1u,50u,0xffffu))return -1;
+    if(fun_ble_ll_init(&c->ll,addr,random_address,50u,0xffffu))return -1;
     c->ll.state=FUN_BLE_LL_CONNECTED;c->ll.parameters=*p;
     c->anchor=ind_sync;
     /* Detection to CONNECT_IND end is 312 us. Track the DATA packet's sync
@@ -104,6 +105,9 @@ static inline int fun_ble_d4_connection_start(fun_ble_d4_connection *c,
     cs[16]=(uint16_t)(p->map[4]|p->used<<8);cs[17]=27u;cs[18]=0x148u;cs[44]=0x2f0fu;
     return 0;
 }
+static inline int fun_ble_d4_connection_start(fun_ble_d4_connection *c,
+    const fun_ble_ll_parameters *p,fun_ble_d4_time ind_sync,const uint8_t addr[6],uint16_t cs[45])
+{return fun_ble_d4_connection_start_ex(c,p,ind_sync,addr,1u,cs);}
 /* Apply accepted LL instants before scheduling that event. The anchor has
  * already advanced by the OLD interval; WinOffset is relative to it. Host
  * tested; an RF witness is required before qualifying dynamic updates. */
@@ -179,8 +183,9 @@ static inline int fun_ble_d4_connection_complete(fun_ble_d4_connection *c,unsign
     if(c->ll.state==FUN_BLE_LL_TERMINATING)return 2;
     if((uint64_t)c->misses*c->p.interval*125u>=(uint64_t)c->p.timeout*1000u)return 1;
     fun_ble_d4_time_add(&c->anchor,(int64_t)c->p.interval*1250);
-    c->width=64u+(unsigned)(((uint64_t)(c->misses+1u)*c->p.interval*1250u*(ppm[c->p.sca]+50u)+499999u)/500000u);
-    if(!c->synced)c->width+=c->p.window_size*1250u;
+    uint64_t wide=64u+(((uint64_t)(c->misses+1u)*c->p.interval*1250u*(ppm[c->p.sca]+50u)+499999u)/500000u);
+    if(!c->synced)wide+=c->p.window_size*1250u;
+    c->width=(unsigned)(wide>0xffffu?0xffffu:wide);
     return 0;
 }
 #endif

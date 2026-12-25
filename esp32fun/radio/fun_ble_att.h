@@ -137,7 +137,7 @@ static inline int fun_ble_att_process(fun_ble_att_server *server, const uint8_t 
             if (element && size != element) break;
             if (used + size > FUN_BLE_ATT_MTU) break;
             element = size;
-            out[1] = (uint8_t)(op == 0x04 ? uuid_bytes == 2 ? 1 : 2 : size);
+            if (op != 0x06) out[1] = (uint8_t)(op == 0x04 ? uuid_bytes == 2 ? 1 : 2 : size);
             fun_radio_put16(out + used, (uint16_t)handle);
             if (op == 0x06 || op == 0x10) fun_radio_put16(out + used + 2, (uint16_t)fun_ble_att_group_end(handle));
             if (op == 0x04) fun_radio_move(out + used + 2, uuid, uuid_bytes);

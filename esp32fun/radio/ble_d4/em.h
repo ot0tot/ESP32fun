@@ -32,21 +32,29 @@
 #define FUN_BLE_D4_RX_BUF_BYTES 0x104u
 #define FUN_BLE_D4_ADV_DATA 0x0b70u
 #define FUN_BLE_D4_RSP_DATA 0x0b4au
+#ifndef FUN_BLE_D4_DMA_FENCE
+#if defined(__XTENSA__)
+#define FUN_BLE_D4_DMA_FENCE() __asm__ volatile("memw":::"memory")
+#else
+#define FUN_BLE_D4_DMA_FENCE() __asm__ volatile("":::"memory")
+#endif
+#endif
 #define FUN_BLE_D4_EM16(offset) (*(volatile uint16_t *)(uintptr_t)(FUN_BLE_D4_EM+(offset)))
 static inline void fun_ble_d4_em_put(uint32_t offset,uint16_t value)
-{FUN_BLE_D4_EM16(offset)=value;__asm__ volatile("memw":::"memory");}
-static inline uint16_t fun_ble_d4_em_get(uint32_t offset){return FUN_BLE_D4_EM16(offset);}
+{FUN_BLE_D4_EM16(offset)=value;FUN_BLE_D4_DMA_FENCE();}
+static inline uint16_t fun_ble_d4_em_get(uint32_t offset)
+{uint16_t value=FUN_BLE_D4_EM16(offset);FUN_BLE_D4_DMA_FENCE();return value;}
 static inline void fun_ble_d4_em_bytes(uint32_t offset,const uint8_t *data,unsigned n)
 {
     volatile uint8_t *p=(volatile uint8_t *)(uintptr_t)(FUN_BLE_D4_EM+offset);
     for(unsigned i=0;i<n;++i)p[i]=data[i];
-    __asm__ volatile("memw":::"memory");
+    FUN_BLE_D4_DMA_FENCE();
 }
 static inline void fun_ble_d4_em_clear(void)
 {
     volatile uint32_t *p=(volatile uint32_t *)(uintptr_t)FUN_BLE_D4_EM;
     for(unsigned i=0;i<FUN_BLE_D4_EM_BYTES/4u;++i)p[i]=0;
-    __asm__ volatile("memw":::"memory");
+    FUN_BLE_D4_DMA_FENCE();
 }
 static inline void fun_ble_d4_rx_ring(void)
 {
@@ -95,8 +103,9 @@ static inline void fun_ble_d4_core_init(const uint8_t bdaddr[6],unsigned random)
 /* ADV_IND (header type 0) with SCAN_RSP (type 4), as the native layout
  *: CS format 4, AA 8e89bed6, CRC 555555, hop field 0x8027 with
  * the channel map in core +0x90, TX power 7, priority word 0x2505. */
-static inline void fun_ble_d4_adv_prepare(const uint8_t *data,unsigned n,const uint8_t *rsp,unsigned rn,unsigned chmap)
+static inline int fun_ble_d4_adv_prepare(const uint8_t *data,unsigned n,const uint8_t *rsp,unsigned rn,unsigned chmap)
 {
+    if(n>31u||rn>31u||(n&&!data)||(rn&&!rsp))return -1;
     uint32_t cs=FUN_BLE_D4_ADV_CS;
     for(unsigned i=0;i<FUN_BLE_D4_CS_BYTES;i+=2u)fun_ble_d4_em_put(cs+i,0);
     fun_ble_d4_em_put(cs+0x00u,0xf604u);
@@ -108,8 +117,8 @@ static inline void fun_ble_d4_adv_prepare(const uint8_t *data,unsigned n,const u
     fun_ble_d4_em_put(cs+0x16u,FUN_BLE_D4_TX_ADV);
     fun_ble_d4_em_put(cs+0x1au,8u);
     fun_ble_d4_em_put(cs+0x58u,0x2505u);
-    fun_ble_d4_em_bytes(FUN_BLE_D4_ADV_DATA,data,n);
-    fun_ble_d4_em_bytes(FUN_BLE_D4_RSP_DATA,rsp,rn);
+    if(n)fun_ble_d4_em_bytes(FUN_BLE_D4_ADV_DATA,data,n);
+    if(rn)fun_ble_d4_em_bytes(FUN_BLE_D4_RSP_DATA,rsp,rn);
     fun_ble_d4_em_put(FUN_BLE_D4_TX_ADV,FUN_BLE_D4_TX_RSP);
     fun_ble_d4_em_put(FUN_BLE_D4_TX_ADV+2u,(uint16_t)((6u+n)<<8));
     fun_ble_d4_em_put(FUN_BLE_D4_TX_ADV+4u,FUN_BLE_D4_ADV_DATA);
@@ -120,6 +129,7 @@ static inline void fun_ble_d4_adv_prepare(const uint8_t *data,unsigned n,const u
     fun_ble_d4_em_put(FUN_BLE_D4_TX_RSP+6u,0);
     ESP32_RADIO_WRITE(FUN_BLE_D4_BASE+0x90u,chmap&7u);
     ESP32_RADIO_WRITE(FUN_BLE_D4_BASE+0xa0u,0x5dcu);
+    return 0;
 }
 /* Program exchange-table entry for slot (BLE base time & 15). */
 static inline void fun_ble_d4_et_program(unsigned slot,uint16_t cs)
