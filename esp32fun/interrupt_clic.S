@@ -12,16 +12,13 @@
     .global fun_clic_vector
     .type fun_clic_vector,@function
 fun_clic_vector:
-    addi sp,sp,-16
-    sw t0,0(sp)
+    csrrw t0,mscratch,t0
     csrr t0,mcause
     bltz t0,1f
-    lw t0,0(sp)
-    addi sp,sp,16
+    csrrw t0,mscratch,t0
     j _trap
 1:
-    lw t0,0(sp)
-    addi sp,sp,16
+    csrrw t0,mscratch,t0
     j fun_clic_entry
     .size fun_clic_vector,.-fun_clic_vector
     .option pop

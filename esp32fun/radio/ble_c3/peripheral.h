@@ -77,7 +77,9 @@ static inline void fun_ble_c3_peripheral_arm_empty(fun_ble_c3_em *m,unsigned slo
     uint8_t *tx=m->bytes+FUN_BLE_C3_TX+14u*slot;
     fun_ble_c3_put16(tx+2u,0x0001u);
     fun_ble_c3_put16(tx+4u,(uint16_t)(FUN_BLE_C3_PAYLOAD+64u*slot));
+    FUN_BLE_C3_DMA_FENCE();
     fun_ble_c3_put16(tx,(uint16_t)(fun_ble_c3_le16(tx)&0x7fffu));
+    FUN_BLE_C3_DMA_FENCE();
 }
 
 /* ind_start: the CONNECT_IND's packet start (metadata). rxptr: the engine's
@@ -234,8 +236,9 @@ static inline int fun_ble_c3_peripheral_complete(fun_ble_c3_peripheral *c,fun_bl
     if((uint64_t)c->misses*c->p.interval*125u>=(uint64_t)c->p.timeout*1000u)return FUN_BLE_C3_PERIPHERAL_SUPERVISION;
     fun_ble_c3_clock_add(&c->anchor,period);
     int64_t since=fun_ble_c3_clock_elapsed(c->anchor,c->last_sync)/2;
-    c->half=(unsigned)((since*(central_ppm[c->p.sca]+50)+999999)/1000000)+32u;
-    if(!c->synced)c->half+=c->p.window_size*625u;
+    uint64_t wide=((uint64_t)(since<0?0:since)*(central_ppm[c->p.sca]+50u)+999999u)/1000000u+32u;
+    if(!c->synced)wide+=c->p.window_size*625u;
+    c->half=(unsigned)(wide>0x3fffu?0x3fffu:wide);
     return FUN_BLE_C3_PERIPHERAL_RUN;
 }
 #endif

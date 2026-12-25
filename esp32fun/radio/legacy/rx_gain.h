@@ -37,6 +37,13 @@ static inline int legacy_c3_rx_gain_generate(unsigned bluetooth, uint16_t *out,
     }
     *entries=count;return 0;
 }
+/* Baseband frequency reciprocal (80 << 23) / freq_mhz with 0x17000000 prefix.
+ * Channel 6 (2437 MHz) produces 0x170433afu. */
+static inline uint32_t legacy_c3_bb_reciprocal(unsigned channel)
+{
+    unsigned mhz = (channel == 14u) ? 2484u : (2407u + 5u * channel);
+    return 0x17000000u | ((uint32_t)(((80ull << 23) + (mhz / 2u)) / mhz) & 0x00ffffffu);
+}
 #ifdef ESP32FUN_ESP32C3
 #include "power.h"
 static inline void legacy_c3_rx_gain_write(unsigned index,uint32_t low,uint32_t high)
@@ -48,9 +55,9 @@ static inline void legacy_c3_rx_gain_write(unsigned index,uint32_t low,uint32_t 
 }
 /* No closed-loop DC/IQ calibration has run. Only use as an explicit
  * diagnostic control; successful packet reception does not qualify RF gain. */
-static inline int legacy_c3_rx_uncalibrated_start(unsigned *written)
+static inline int legacy_c3_rx_uncalibrated_start_channel(unsigned channel,unsigned *written)
 {
-    if(!written)return -2;
+    if(!written || channel<1u || channel>14u)return -2;
     uint16_t table[100];unsigned entries;
     int result=legacy_c3_rx_gain_generate(0,table,100,&entries);
     if(result || entries<80u)return result?result:-3;
@@ -70,7 +77,7 @@ static inline int legacy_c3_rx_uncalibrated_start(unsigned *written)
     LEGACY_WRITE(0x6001c02cu,(LEGACY_READ(0x6001c02cu)&0x007f80ffu)|0x32800000u|(79u<<8));
     fun_c3_radio_update(0x6001c02cu,1u<<23,0);
     fun_c3_radio_update(0x6001c05cu,0x7ffffu,3000u);
-    LEGACY_WRITE(0x6001cc48u,0x170433afu); /* baseband receive defaults */
+    LEGACY_WRITE(0x6001cc48u,legacy_c3_bb_reciprocal(channel)); /* channel-specific BB reciprocal */
     /* Wi-Fi gain limits and correction enables from set_rx_gain_table. */
     fun_c3_radio_update(0x6001c02cu,0x7f00u,79u<<8);
     fun_c3_radio_update(0x6001c13cu,0x01fc0000u,76u<<18);
@@ -93,6 +100,10 @@ static inline int legacy_c3_rx_uncalibrated_start(unsigned *written)
     fun_c3_radio_update(0x6001c02cu,0xff800000u,0x3e000000u);
     *written=80;
     return (LEGACY_READ(0x6001c02cu)&0xff807f00u)==0x3e004f00u ? 0 : -4;
+}
+static inline int legacy_c3_rx_uncalibrated_start(unsigned *written)
+{
+    return legacy_c3_rx_uncalibrated_start_channel(6u,written);
 }
 #endif
 #endif

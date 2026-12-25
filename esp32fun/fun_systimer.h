@@ -49,6 +49,7 @@ extern "C" {
 #define FUN_SYSTIMER_PERIP_RST_BIT (UINT32_C(1) << 29)
 #define FUN_SYSTIMER_FUNC_CLK_REG  0u
 #define FUN_SYSTIMER_FUNC_CLK_BIT  0u
+#define FUN_SYSTIMER_FUNC_CLK_SEL_BIT 0u
 #elif defined(ESP32FUN_ESP32S3)
 #define FUN_SYSTIMER_SUPPORTED     1
 #define FUN_SYSTIMER_BASE          0x60023000u
@@ -58,6 +59,7 @@ extern "C" {
 #define FUN_SYSTIMER_PERIP_RST_BIT (UINT32_C(1) << 29)
 #define FUN_SYSTIMER_FUNC_CLK_REG  0u
 #define FUN_SYSTIMER_FUNC_CLK_BIT  0u
+#define FUN_SYSTIMER_FUNC_CLK_SEL_BIT 0u
 #elif defined(ESP32FUN_ESP32C5)
 #define FUN_SYSTIMER_SUPPORTED     1
 #define FUN_SYSTIMER_BASE          0x6000a000u
@@ -67,6 +69,7 @@ extern "C" {
 #define FUN_SYSTIMER_PERIP_RST_BIT (UINT32_C(1) << 1)
 #define FUN_SYSTIMER_FUNC_CLK_REG  0x60096070u /* PCR_SYSTIMER_FUNC_CLK_CONF_REG */
 #define FUN_SYSTIMER_FUNC_CLK_BIT  (UINT32_C(1) << 22) /* PCR_SYSTIMER_FUNC_CLK_EN */
+#define FUN_SYSTIMER_FUNC_CLK_SEL_BIT (UINT32_C(1) << 20) /* PCR_SYSTIMER_FUNC_CLK_SEL: 0=XTAL */
 #elif defined(ESP32FUN_ESP32C6)
 #define FUN_SYSTIMER_SUPPORTED     1
 #define FUN_SYSTIMER_BASE          0x6000a000u
@@ -76,6 +79,7 @@ extern "C" {
 #define FUN_SYSTIMER_PERIP_RST_BIT (UINT32_C(1) << 1)
 #define FUN_SYSTIMER_FUNC_CLK_REG  0x60096058u /* PCR_SYSTIMER_FUNC_CLK_CONF_REG */
 #define FUN_SYSTIMER_FUNC_CLK_BIT  (UINT32_C(1) << 22) /* PCR_SYSTIMER_FUNC_CLK_EN */
+#define FUN_SYSTIMER_FUNC_CLK_SEL_BIT (UINT32_C(1) << 20) /* PCR_SYSTIMER_FUNC_CLK_SEL: 0=XTAL */
 #else
 #define FUN_SYSTIMER_SUPPORTED     0
 #define FUN_SYSTIMER_BASE          0u
@@ -85,6 +89,7 @@ extern "C" {
 #define FUN_SYSTIMER_PERIP_RST_BIT 0u
 #define FUN_SYSTIMER_FUNC_CLK_REG  0u
 #define FUN_SYSTIMER_FUNC_CLK_BIT  0u
+#define FUN_SYSTIMER_FUNC_CLK_SEL_BIT 0u
 #endif
 
 #ifndef FUN_SYSTIMER_READ
@@ -92,6 +97,40 @@ extern "C" {
 #endif
 #ifndef FUN_SYSTIMER_WRITE
 #define FUN_SYSTIMER_WRITE(addr, val) (*(volatile uint32_t *)(uintptr_t)(addr) = (uint32_t)(val))
+#endif
+#ifndef FUN_SYSTIMER_SAVE
+static inline uintptr_t fun_systimer_irq_save_(void)
+{
+#if defined(__XTENSA__)
+    uintptr_t state;
+    __asm__ volatile("rsil %0,15\n memw" : "=a"(state) :: "memory");
+    return (state & 15u) ^ 15u;
+#elif defined(__riscv)
+    uintptr_t state;
+    __asm__ volatile("csrrci %0,mstatus,8\n fence iorw,iorw" : "=r"(state) :: "memory");
+    return state & 8u;
+#else
+    return 0u;
+#endif
+}
+static inline void fun_systimer_irq_restore_(uintptr_t token)
+{
+#if defined(__XTENSA__)
+    uintptr_t current, level;
+    __asm__ volatile("rsil %0,15\n memw\n movi %1,15\n xor %1,%1,%2\n"
+        "extui %1,%1,0,4\n rsr %0,PS\n srli %0,%0,4\n slli %0,%0,4\n"
+        "or %0,%0,%1\n wsr %0,PS\n rsync"
+        : "=&a"(current), "=&a"(level) : "a"(token) : "memory");
+#elif defined(__riscv)
+    __asm__ volatile("fence iorw,iorw" ::: "memory");
+    if (token & 8u) __asm__ volatile("csrsi mstatus,8" ::: "memory");
+    else __asm__ volatile("csrci mstatus,8" ::: "memory");
+#else
+    (void)token;
+#endif
+}
+#define FUN_SYSTIMER_SAVE() fun_systimer_irq_save_()
+#define FUN_SYSTIMER_RESTORE(t) fun_systimer_irq_restore_(t)
 #endif
 
 static inline int fun_systimer_supported(void)
@@ -112,7 +151,8 @@ static inline int fun_systimer_init(void)
     }
     if (FUN_SYSTIMER_FUNC_CLK_REG != 0u) {
         uint32_t fclk = FUN_SYSTIMER_READ(FUN_SYSTIMER_FUNC_CLK_REG);
-        FUN_SYSTIMER_WRITE(FUN_SYSTIMER_FUNC_CLK_REG, fclk | FUN_SYSTIMER_FUNC_CLK_BIT);
+        FUN_SYSTIMER_WRITE(FUN_SYSTIMER_FUNC_CLK_REG,
+                           (fclk & ~FUN_SYSTIMER_FUNC_CLK_SEL_BIT) | FUN_SYSTIMER_FUNC_CLK_BIT);
     }
     uint32_t conf = FUN_SYSTIMER_READ(FUN_SYSTIMER_BASE + FUN_SYSTIMER_CONF_OFFSET);
     FUN_SYSTIMER_WRITE(FUN_SYSTIMER_BASE + FUN_SYSTIMER_CONF_OFFSET,
@@ -123,21 +163,36 @@ static inline int fun_systimer_init(void)
 #endif
 }
 
-/* Latch and read the 52-bit 16 MHz UNIT0 tick counter with a bounded poll. */
+/* Latch and read the 52-bit 16 MHz UNIT0 tick counter with a bounded poll.
+ * Masks interrupts and verifies HI-LO-HI stability so preemption or shadow
+ * updates across a 32-bit carry cannot produce a torn reading. */
 static inline int fun_systimer_ticks(uint64_t *ticks_out, unsigned budget)
 {
     if (!ticks_out || budget == 0u) return FUN_SYSTIMER_INVALID;
 #if FUN_SYSTIMER_SUPPORTED
-    FUN_SYSTIMER_WRITE(FUN_SYSTIMER_BASE + FUN_SYSTIMER_UNIT0_OP_OFFSET, FUN_SYSTIMER_UNIT0_UPDATE);
-    while (budget--) {
-        if (FUN_SYSTIMER_READ(FUN_SYSTIMER_BASE + FUN_SYSTIMER_UNIT0_OP_OFFSET) & FUN_SYSTIMER_UNIT0_VALID) {
-            uint32_t hi = FUN_SYSTIMER_READ(FUN_SYSTIMER_BASE + FUN_SYSTIMER_UNIT0_HI_OFFSET) & FUN_SYSTIMER_HI_MASK;
-            uint32_t lo = FUN_SYSTIMER_READ(FUN_SYSTIMER_BASE + FUN_SYSTIMER_UNIT0_LO_OFFSET);
-            *ticks_out = ((uint64_t)hi << 32) | (uint64_t)lo;
-            return FUN_SYSTIMER_OK;
+    uintptr_t token = FUN_SYSTIMER_SAVE();
+    int rc = FUN_SYSTIMER_TIMEOUT;
+    while (budget) {
+        FUN_SYSTIMER_WRITE(FUN_SYSTIMER_BASE + FUN_SYSTIMER_UNIT0_OP_OFFSET, FUN_SYSTIMER_UNIT0_UPDATE);
+        int valid = 0;
+        while (budget--) {
+            if (FUN_SYSTIMER_READ(FUN_SYSTIMER_BASE + FUN_SYSTIMER_UNIT0_OP_OFFSET) & FUN_SYSTIMER_UNIT0_VALID) {
+                valid = 1;
+                break;
+            }
+        }
+        if (!valid) break;
+        uint32_t hi1 = FUN_SYSTIMER_READ(FUN_SYSTIMER_BASE + FUN_SYSTIMER_UNIT0_HI_OFFSET) & FUN_SYSTIMER_HI_MASK;
+        uint32_t lo = FUN_SYSTIMER_READ(FUN_SYSTIMER_BASE + FUN_SYSTIMER_UNIT0_LO_OFFSET);
+        uint32_t hi2 = FUN_SYSTIMER_READ(FUN_SYSTIMER_BASE + FUN_SYSTIMER_UNIT0_HI_OFFSET) & FUN_SYSTIMER_HI_MASK;
+        if (hi1 == hi2) {
+            *ticks_out = ((uint64_t)hi1 << 32) | (uint64_t)lo;
+            rc = FUN_SYSTIMER_OK;
+            break;
         }
     }
-    return FUN_SYSTIMER_TIMEOUT;
+    FUN_SYSTIMER_RESTORE(token);
+    return rc;
 #else
     return FUN_SYSTIMER_UNSUPPORTED;
 #endif

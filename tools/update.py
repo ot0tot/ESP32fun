@@ -163,6 +163,12 @@ class OtaPacketClient:
             raise ValueError('slot must be 0 or 1')
         if not 1 <= chunk_size <= OTA_MAX_PAYLOAD:
             raise ValueError('chunk_size must be 1..256')
+        if chunk_pattern is not None:
+            if not 1 <= len(chunk_pattern) <= 16 or any(
+                not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= OTA_MAX_PAYLOAD
+                for n in chunk_pattern
+            ):
+                raise ValueError('chunk_pattern must have 1..16 integer entries in 1..256')
         if len(blob) <= 512 or (len(blob) & 3):
             raise ValueError('Invalid signed image size')
         started = time.perf_counter_ns()
@@ -173,6 +179,8 @@ class OtaPacketClient:
         reply, begin_retries = self._send(begin_pkt)
         if not reply['ack']:
             raise OtaProtocolError(f"BEGIN rejected (rc={reply['rc']})", reply)
+        if reply['received'] > len(blob):
+            raise OtaProtocolError(f"BEGIN returned invalid received offset {reply['received']}", reply)
         offset = reply['received']
         total_retries = begin_retries
         chunks_sent = 0
@@ -195,13 +203,18 @@ class OtaPacketClient:
                     continue
                 total_retries += transport_retries
                 if reply['ack']:
+                    if reply['received'] <= offset or reply['received'] > len(blob):
+                        raise OtaProtocolError(
+                            f"CHUNK ACK did not make valid forward progress ({offset} -> {reply['received']})",
+                            reply,
+                        )
                     offset = reply['received']
                     chunks_sent += 1
                     sent_ok = True
                     break
                 total_retries += 1
                 # Rewind to target's exact verified offset on out-of-order / CRC NACK.
-                if reply['received'] <= len(blob):
+                if reply['received'] < len(blob):
                     offset = reply['received']
                 if attempt == self.max_retries:
                     raise OtaProtocolError(f"CHUNK rejected at {offset} (rc={reply['rc']})", reply)
@@ -242,6 +255,8 @@ def _tcp_exchange(sock):
         if len(raw_len) != 2:
             return None
         length = struct.unpack('<H', raw_len)[0]
+        if length != OTA_REPLY_BYTES:
+            raise OtaProtocolError(f'Unexpected framed reply length {length}')
         body = read_exact(length)
         return body if len(body) == length else None
 

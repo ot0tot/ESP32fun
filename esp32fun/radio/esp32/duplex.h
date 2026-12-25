@@ -45,6 +45,7 @@ static inline int fun_d4_radio_own_filter(const uint8_t *address,const uint8_t *
     }
     return 0;
 }
+/* Caller must zero-initialize *r before the first call so r->active is defined. */
 static inline int fun_d4_radio_init(fun_d4_radio *r,unsigned channel,const uint8_t address[6])
 {
     if(!r||!address||(address[0]&1u)||channel<1||channel>13)return -2;
@@ -62,6 +63,20 @@ static inline int fun_d4_radio_init(fun_d4_radio *r,unsigned channel,const uint8
 r->rx_tail=ESP32_RADIO_RX_BUFFERS-1u;r->tx_aifsn=3;r->last_cycle=fun_cycle_count();
     r->noise_current=r->noise_applied=-384;r->noise_checked=r->last_cycle;return 0;
 }
+static inline int fun_d4_radio_recycle_span(fun_d4_radio *r,unsigned count)
+{
+    for(unsigned i=0;i<count;++i){
+        unsigned index=r->rx_head;
+        if(index==r->rx_tail)return -2;
+        esp32_mac_descriptor *d=rx+index,*tail=rx+r->rx_tail;
+        if(tail->next||rx_data[index].before!=0xc3d4a55au||rx_data[index].after!=0x5aa5d4c3u){r->fault=-4;fun_d4_radio_stop(r);return -4;}
+        int result=esp32_radio_rx_append(tail,d,10000);
+        if(result){r->fault=result;fun_d4_radio_stop(r);return result;}
+        r->rx_tail=index;r->rx_head=(index+1u)%ESP32_RADIO_RX_BUFFERS;
+        if(r->rx_ready)--r->rx_ready;
+    }
+    return 0;
+}
 static inline int fun_d4_radio_receive(fun_d4_radio *r,fun_d4_radio_packet *packet)
 {
     if(!r||!packet||!r->active)return -2;
@@ -74,20 +89,46 @@ static inline int fun_d4_radio_receive(fun_d4_radio *r,fun_d4_radio_packet *pack
     if(!r->rx_ready)r->rx_ready=esp32_radio_rx_completed(rx,ESP32_RADIO_RX_BUFFERS,r->rx_head);
     if(!r->rx_ready)return 0;
     ESP32_RADIO_FENCE();esp32_mac_descriptor *d=rx+r->rx_head;
-    if(!(d->flags&ESP32_MAC_DMA_EOF))return 0;
-    r->rx_borrowed=1;++r->rx_count;
+    if(d->flags&ESP32_MAC_DMA_OWNER)return 0;
+    if(!(d->flags&ESP32_MAC_DMA_EOF)){
+        unsigned span=1u,found_eof=0u;
+        while(span<ESP32_RADIO_RX_BUFFERS-1u){
+            unsigned idx=(r->rx_head+span)%ESP32_RADIO_RX_BUFFERS;
+            if(idx==r->rx_tail)break;
+            ESP32_RADIO_FENCE();uint32_t f=rx[idx].flags;
+            if(f&ESP32_MAC_DMA_OWNER)return 0;
+            ++span;
+            if(f&ESP32_MAC_DMA_EOF){found_eof=1u;break;}
+        }
+        if(!found_eof){
+            ESP32_RADIO_FENCE();
+            if(rx[r->rx_tail].flags&ESP32_MAC_DMA_OWNER)return 0;
+            ++r->rx_bad;r->fault=-4;fun_d4_radio_stop(r);return -4;
+        }
+        ++r->rx_bad;
+        int rc=fun_d4_radio_recycle_span(r,span);
+        return rc?rc:-4;
+    }
+    ++r->rx_count;
     unsigned bytes=(d->flags>>12)&4095u;const uint8_t *raw=rx_data[r->rx_head].bytes;
     r->last_rx_state=bytes>=28?raw[27]:255;r->last_rx_bytes=bytes;
     r->last_rx_control=bytes>=30?fun_radio_le16(raw+28):0;
     esp32_mac_rx_view view;
-    if(bytes>sizeof(rx_data[0].bytes)||esp32_mac_rx_frame(raw,bytes,d->flags,&view)){++r->rx_bad;return -4;}
+    if(bytes>sizeof(rx_data[0].bytes)||esp32_mac_rx_frame(raw,bytes,d->flags,&view)){
+        ++r->rx_bad;int rc=fun_d4_radio_recycle_span(r,1u);return rc?rc:-4;
+    }
     *packet=(fun_d4_radio_packet){view.frame,view.bytes,(int8_t)raw[0],view.rx_state_raw};
-    if(view.rx_state_raw){++r->rx_bad;return (view.frame[0]&12u)==8u&&(view.frame[1]&64u)?2:-4;}
+    if(view.rx_state_raw){
+        ++r->rx_bad;
+        if((view.frame[0]&12u)==8u&&(view.frame[1]&64u)){r->rx_borrowed=1;return 2;}
+        int rc=fun_d4_radio_recycle_span(r,1u);return rc?rc:-4;
+    }
     /* Raw legacy rate bits8..12, checked against controlled SDK downlinks.
      * Keep them separate from unqualified RSSI calibration and HT modes. */
     if((view.frame[0]&12u)==8u&&fun_radio_equal(view.frame+4,r->address,6)){
         if(!(raw[1]&0xc0u))++r->data_rates[raw[1]&31u];else ++r->data_other_mode;
     }
+    r->rx_borrowed=1;
     return 1;
 }
 static inline int fun_d4_radio_release(fun_d4_radio *r)

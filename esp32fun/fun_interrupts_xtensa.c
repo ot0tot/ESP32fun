@@ -201,8 +201,10 @@ void fun_irq_xtensa_dispatch(void *argument)
      * word, rather than the filtered CPU mask, tells whether we still own it. */
     if(!(flags&FUN_IRQ_EDGE) && (FUN_IRQ_READ(FUN_IRQ_ROM_ENABLED)&(UINT32_C(1)<<line))){
         unsigned source=irq.slot[line].source;uint32_t pending=0;
-        for(unsigned budget=0;budget<32;++budget)
+        for(unsigned budget=0;budget<32;++budget){
             pending=FUN_IRQ_READ(FUN_IRQ_SOURCE_STATUS+4u*(source/32u))&(UINT32_C(1)<<(source%32u));
+            if(!pending)break;
+        }
         if(pending)fault(line,FUN_IRQ_FAULT_STUCK);
     }
     --irq.depth;

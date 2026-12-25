@@ -30,6 +30,7 @@ static void vector_set(uintptr_t value)
  * the PLIC and is treated the same until it runs on a board. */
 #if defined(ESP32FUN_ESP32C6) || defined(ESP32FUN_ESP32H2)
 #define FUN_IRQ_LINE_MIE 1
+#define FUN_IRQ_THRESHOLD_MASK 0xffu
 #define FUN_IRQ_REFUSED (FUN_IRQ_RESERVED | 0x100u)
 #ifndef FUN_IRQ_MIE_GET
 static uint32_t mie_get(void){ uint32_t v;__asm__ volatile("csrr %0, mie":"=r"(v));return v; }
@@ -37,6 +38,9 @@ static void mie_write(uint32_t v){ __asm__ volatile("csrw mie, %0"::"r"(v):"memo
 #define FUN_IRQ_MIE_GET() mie_get()
 #define FUN_IRQ_MIE_WRITE(v) mie_write(v)
 #endif
+#endif
+#ifndef FUN_IRQ_THRESHOLD_MASK
+#define FUN_IRQ_THRESHOLD_MASK 15u
 #endif
 #ifndef FUN_IRQ_REFUSED
 #define FUN_IRQ_REFUSED FUN_IRQ_RESERVED
@@ -81,7 +85,7 @@ int fun_irq_init(void)
         irq.slot[i].handler=0;irq.slot[i].source=FUN_IRQ_SOURCES;
     }
     irq.statistics=(fun_irq_statistics){0};irq.depth=0;
-    update(FUN_IRQ_THRESHOLD,15u,FUN_IRQ_IDLE_THRESHOLD);
+    update(FUN_IRQ_THRESHOLD,FUN_IRQ_THRESHOLD_MASK,FUN_IRQ_IDLE_THRESHOLD);
     FUN_IRQ_VECTOR_SET((uintptr_t)fun_irq_vector|1u);
     irq.initialized=1;fun_irq_restore(token);return FUN_RUNTIME_OK;
 }
@@ -177,7 +181,7 @@ void fun_irq_dispatch(uint32_t cause)
     fun_irq_handler handler=irq.slot[line].handler;void *context=irq.slot[line].context;
     uint32_t threshold=FUN_IRQ_READ(FUN_IRQ_THRESHOLD);
     unsigned priority=FUN_IRQ_READ(FUN_IRQ_PRIORITY+4u*line)&15u;
-    update(FUN_IRQ_THRESHOLD,15u,priority+1u);
+    update(FUN_IRQ_THRESHOLD,FUN_IRQ_THRESHOLD_MASK,priority+1u);
     if(flags&FUN_IRQ_EDGE)clear_edge(line);
     if(flags&FUN_IRQ_ALLOW_NESTING)fun_irq_restore(8u);
     handler(context);
@@ -187,8 +191,10 @@ void fun_irq_dispatch(uint32_t cause)
          * the raw peripheral source instead, allowing a fixed settling window
          * after acknowledgement across the peripheral clock domain. */
         unsigned source=irq.slot[line].source;uint32_t pending=0;
-        for(unsigned budget=0;budget<32;++budget)
+        for(unsigned budget=0;budget<32;++budget){
             pending=FUN_IRQ_READ(FUN_IRQ_SOURCE_STATUS+4u*(source/32u))&(UINT32_C(1)<<(source%32u));
+            if(!pending)break;
+        }
         if(pending)fault(line,FUN_IRQ_FAULT_STUCK);
     }
     FUN_IRQ_WRITE(FUN_IRQ_THRESHOLD,threshold);--irq.depth;

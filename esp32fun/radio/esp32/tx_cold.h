@@ -18,15 +18,16 @@ static const esp32_radio_tx_field esp32_radio_tx_fields[]={
 };
 #define ESP32_RADIO_TX_FIELDS (sizeof(esp32_radio_tx_fields)/sizeof(esp32_radio_tx_fields[0]))
 typedef struct {uint32_t saved[ESP32_RADIO_TX_FIELDS],failed;unsigned active;} esp32_radio_tx_state;
-/* Native four9-bit DC codes,11-bit IQ correction and9-bit PA/BB gain.
- * Machine code extracts bbgain[13:6], not an independently signed value. */
+/* Native four 9-bit DC codes, 11-bit IQ correction, 7-bit PA and 9-bit BB
+ * gain (matches C3 legacy/mac_tx.h, ble_c3/tx_gain.h, and S3 xtensa/mac_tx.h;
+ * bits 18:17 carry dc[3][1:0], so pa must stay within 0..127). */
 static inline int esp32_radio_tx_gain_pack(unsigned pa,unsigned bb,const uint16_t dc[4],
     unsigned iq,uint32_t *high,uint32_t *low)
 {
-    if(!dc||!high||!low||pa>511u||bb>511u||iq>2047u)return -2;
+    if(!dc||!high||!low||pa>127u||bb>511u||iq>2047u)return -2;
     for(unsigned i=0;i<4;++i)if(dc[i]>511u)return -2;
     *high=((uint32_t)dc[0]<<12)|((uint32_t)dc[1]<<3)|(dc[2]>>6)|(iq<<21);
-    *low=((uint32_t)dc[3]<<17)|((uint32_t)dc[2]<<26)|(pa<<10)|((bb>>6)&255u)|((bb&63u)<<3);
+    *low=((uint32_t)dc[3]<<17)|((uint32_t)dc[2]<<26)|(pa<<10)|((bb>>6)&7u)|((bb&63u)<<3);
     return 0;
 }
 /* RF must be forced off and MAC DMA stopped. Gain RAM110..117 is owned

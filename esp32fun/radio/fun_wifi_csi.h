@@ -183,6 +183,7 @@ static inline int fun_wifi_csi_config_valid(const fun_wifi_csi_caps *caps,const 
        !(caps->precisions&(c->sample_bits==8?1u:2u)) || !(caps->precisions&(c->lltf_bits==8?1u:2u)) ||
        (c->ack_capture && (!caps->ack_capture || !(c->profiles&FUN_CSI_LLTF))))return FUN_CSI_UNSUPPORTED;
     if((caps->target==FUN_CSI_C5 && c->scale>8u) || (caps->target==FUN_CSI_C6 && c->scale>3u))return FUN_CSI_INVALID;
+    if(caps->target==FUN_CSI_C5 && c->scale>1u)return FUN_CSI_UNSUPPORTED; /* 0x600a790cu currently encodes only 1 scale bit (bit 3). */
     if(caps->target==FUN_CSI_C6 && c->scale)return FUN_CSI_UNSUPPORTED; /* SDK MAC path does not apply val_scale_cfg; explicit sample conversion remains available. */
     if(caps->target==FUN_CSI_C5 && c->sample_bits!=8)return FUN_CSI_UNSUPPORTED;
     if((caps->target==FUN_CSI_C5 || caps->target==FUN_CSI_C6) && (c->manual_scale || c->merge || c->channel_filter))return FUN_CSI_UNSUPPORTED;

@@ -40,7 +40,7 @@ typedef struct {volatile uint32_t flags;uint32_t buffer,next;} fun_s3_rx_descrip
 _Static_assert(sizeof(fun_s3_rx_descriptor)==12,"S3 MAC descriptor ABI");
 static inline int fun_s3_rx_dma_address(uint32_t address,unsigned bytes)
 {
-    return !(address&3u)&&address>=0x3fc80000u&&address<0x3fd00000u&&bytes<=0x3fd00000u-address;
+    return !(address&3u)&&address>=0x3fc84000u&&address<0x3fcf8000u&&bytes<=0x3fcf8000u-address;
 }
 static inline int fun_s3_rx_descriptor_init(fun_s3_rx_descriptor *d,uint32_t buffer,
                                             unsigned capacity,uint32_t next)
@@ -97,7 +97,7 @@ static inline int fun_s3_mac_rx_append(fun_s3_rx_descriptor *old_tail,
     if(!old_tail||!item||old_tail==item||!polls||old_tail->next||
        ((uintptr_t)item&3u)||((uintptr_t)old_tail&3u))return -2;
     uint32_t capacity=item->flags&4095u;
-    if(!capacity||!(item->flags&0x40000000u)||
+    if(!capacity||(item->flags&0x80000000u)||
        !fun_s3_rx_dma_address(item->buffer,capacity))return -2;
     item->next=0;item->flags=capacity|(capacity<<12)|0x80000000u;FXMAC_FENCE();
     old_tail->next=(uint32_t)(uintptr_t)item;FXMAC_FENCE();

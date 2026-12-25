@@ -185,7 +185,9 @@ static uint32_t fun_rtos_mie_(void)
 void vPortYield(void)
 {
     if (fun_rtos_nesting) { fun_rtos_switch_pending = 1u; return; }
+    fun_critical_token token = fun_irq_save();
     ++fun_rtos_yields_;
+    fun_irq_restore(token);
     FUN_RTOS_REG(FUN_IRQ_SOFTWARE0) = 1u;
     portMEMORY_BARRIER();
     /* With interrupts enabled the switch happens before this returns: wait
@@ -396,13 +398,15 @@ __asm__(
     "    .balign 64\n"
     "    .global fun_rtos_vector\n"
     "fun_rtos_vector:\n"
+    "    csrrw t0,mscratch,t0\n"
+    "    csrr t0,mcause\n"
+    "    bltz t0,.Lfun_rtos_clic_irq\n"
+    "    csrrw t0,mscratch,t0\n"
+    "    j " FUN_RTOS_EXCEPTION_TARGET "\n"
+    ".Lfun_rtos_clic_irq:\n"
+    "    csrrw t0,mscratch,t0\n"
     "    addi sp,sp,-144\n"
     "    sw t0,16(sp)\n"
-    "    csrr t0,mcause\n"
-    "    bltz t0,fun_rtos_save\n"
-    "    lw t0,16(sp)\n"
-    "    addi sp,sp,144\n"
-    "    j " FUN_RTOS_EXCEPTION_TARGET "\n"
 #else
     "    .section .text.fun_rtos_vector,\"ax\",@progbits\n"
     "    .balign 256\n"

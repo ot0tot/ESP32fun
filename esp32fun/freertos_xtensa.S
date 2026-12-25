@@ -304,21 +304,21 @@ fun_rtos_WindowUnderflow12:
     rfwu
 
 
-    .macro vector offset,target
+    .macro vector offset,target,excsave
     .org fun_rtos_vector+\offset
-    wsr a0,EXCSAVE1
+    wsr a0,\excsave
     movi a0,\target
     jx a0
     .endm
-    vector 0x180,fun_rtos_level2
-    vector 0x1c0,fun_rtos_level3
-    vector 0x200,fun_rtos_level4
-    vector 0x240,fun_rtos_level5
-    vector 0x280,fun_rtos_level6
-    vector 0x2c0,fun_rtos_level7
-    vector 0x300,fun_rtos_user
-    vector 0x340,fun_rtos_user
-    vector 0x3c0,fun_rtos_double_exception
+    vector 0x180,fun_rtos_level2,EXCSAVE2
+    vector 0x1c0,fun_rtos_level3,EXCSAVE3
+    vector 0x200,fun_rtos_level4,EXCSAVE4
+    vector 0x240,fun_rtos_level5,EXCSAVE5
+    vector 0x280,fun_rtos_level6,EXCSAVE6
+    vector 0x2c0,fun_rtos_level7,EXCSAVE7
+    vector 0x300,fun_rtos_user,EXCSAVE1
+    vector 0x340,fun_rtos_user,EXCSAVE1
+    vector 0x3c0,fun_rtos_double_exception,EXCSAVE1
     .org fun_rtos_vector+0x400
 fun_rtos_user:
     rsr a0,EXCCAUSE
@@ -327,22 +327,31 @@ fun_rtos_user:
     j fun_rtos_fault
 fun_rtos_alloca_jump:
     j fun_rtos_alloca
-    .macro save_entry level,pc,ps
-    wsr a1,EXCSAVE2
-    movi a0,-FUN_XT_FRAME_BYTES
-    add a1,a1,a0
-    rsr a0,\ps
-    s32i a0,a1,FUN_XT_PS
+    .macro save_entry level,pc,ps,excsave
+    /* Levels 2..7 arrive with EXCM clear and only their own level masked, so
+     * raise INTLEVEL to 15 before touching a1; EPC/EPS already hold return state. */
+    .if \level >= 2
     movi a0,0x3f
     wsr a0,PS
     rsync
-    .irp n,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+    .endif
+    movi a0,FUN_XT_FRAME_BYTES
+    sub a1,a1,a0
+    s32i a2,a1,FUN_XT_AR+8
+    add a2,a1,a0
+    s32i a2,a1,FUN_XT_AR+4
+    rsr a0,\ps
+    s32i a0,a1,FUN_XT_PS
+    .if \level < 2
+    movi a0,0x3f
+    wsr a0,PS
+    rsync
+    .endif
+    .irp n,3,4,5,6,7,8,9,10,11,12,13,14,15
     s32i a\n,a1,FUN_XT_AR+4*\n
     .endr
-    rsr a0,EXCSAVE1
+    rsr a0,\excsave
     s32i a0,a1,FUN_XT_AR
-    rsr a0,EXCSAVE2
-    s32i a0,a1,FUN_XT_AR+4
     rsr a0,\pc
     s32i a0,a1,FUN_XT_PC
     movi a0,\level
@@ -354,6 +363,11 @@ fun_rtos_double_exception:
      * so no store may use it before installing this fixed emergency frame. */
     wsr a1,EXCSAVE2
     movi a1,fun_rtos_emergency_frame
+    rsr a0,PS
+    s32i a0,a1,FUN_XT_PS
+    movi a0,0x3f
+    wsr a0,PS
+    rsync
     .irp n,2,3,4,5,6,7,8,9,10,11,12,13,14,15
     s32i a\n,a1,FUN_XT_AR+4*\n
     .endr
@@ -363,29 +377,27 @@ fun_rtos_double_exception:
     s32i a0,a1,FUN_XT_AR+4
     rsr a0,DEPC
     s32i a0,a1,FUN_XT_PC
-    rsr a0,PS
-    s32i a0,a1,FUN_XT_PS
     rsr a0,EPC1
     s32i a0,a1,28
     movi a0,8
     s32i a0,a1,FUN_XT_LEVEL
     j fun_rtos_save
 fun_rtos_fault:
-    save_entry 0,EPC1,PS
+    save_entry 0,EPC1,PS,EXCSAVE1
 fun_rtos_level1:
-    save_entry 1,EPC1,PS
+    save_entry 1,EPC1,PS,EXCSAVE1
 fun_rtos_level2:
-    save_entry 2,EPC2,EPS2
+    save_entry 2,EPC2,EPS2,EXCSAVE2
 fun_rtos_level3:
-    save_entry 3,EPC3,EPS3
+    save_entry 3,EPC3,EPS3,EXCSAVE3
 fun_rtos_level4:
-    save_entry 4,EPC4,EPS4
+    save_entry 4,EPC4,EPS4,EXCSAVE4
 fun_rtos_level5:
-    save_entry 5,EPC5,EPS5
+    save_entry 5,EPC5,EPS5,EXCSAVE5
 fun_rtos_level6:
-    save_entry 6,EPC6,EPS6
+    save_entry 6,EPC6,EPS6,EXCSAVE6
 fun_rtos_level7:
-    save_entry 7,EPC7,EPS7
+    save_entry 7,EPC7,EPS7,EXCSAVE7
 fun_rtos_save:
     rsr a0,EXCCAUSE
     s32i a0,a1,20
@@ -398,24 +410,22 @@ fun_rtos_save:
     movi a0,0x3f /* UM, EXCM, INTLEVEL15; WOE off */
     wsr a0,PS
     rsync
-    wsr a1,EXCSAVE1
+    wsr a1,EXCSAVE4
     /* Four groups of sixteen physical registers; group zero is saved above.
-     * Save scratch registers before fetching the frame pointer from EXCSAVE. */
+     * Keep EXCSAVE1..3 untouched so a Level-3 IRQ preempting Level-2's prologue
+     * cannot clobber EXCSAVE2 before Level 2 stores it. */
     .irp group,1,2,3
     rotw 4
-    wsr a0,EXCSAVE2
-    wsr a1,EXCSAVE3
-    rsr a0,EXCSAVE1
-    .irp n,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+    wsr a0,EXCSAVE5
+    rsr a0,EXCSAVE4
+    .irp n,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
     s32i a\n,a0,FUN_XT_AR+64*\group+4*\n
     .endr
-    rsr a2,EXCSAVE2
+    rsr a2,EXCSAVE5
     s32i a2,a0,FUN_XT_AR+64*\group
-    rsr a2,EXCSAVE3
-    s32i a2,a0,FUN_XT_AR+64*\group+4
     .endr
     rotw 4
-    rsr a1,EXCSAVE1
+    rsr a1,EXCSAVE4
 #if defined(ESP32FUN_ESP32S3)
     rsr a3,CPENABLE
     s32i a3,a1,320+16
@@ -555,14 +565,14 @@ fun_rtos_save:
 3:  movi a2,__stack_top
     j 2f
 1:  addi a2,a1,-16
-2:  wsr a2,EXCSAVE2
+2:  wsr a2,EXCSAVE5
     movi a2,0
     wsr a2,WINDOWBASE
     movi a2,1
     wsr a2,WINDOWSTART
     rsync
-    rsr a1,EXCSAVE2
-    rsr a6,EXCSAVE1
+    rsr a1,EXCSAVE5
+    rsr a6,EXCSAVE4
     l32i a7,a6,FUN_XT_LEVEL
     movi a2,0x4002f
     wsr a2,PS
@@ -721,29 +731,32 @@ fun_rtos_restore:
     wsr.SAR a3
 #endif
 #endif
+    /* Keep PS.INTLEVEL at 15 across EXCSAVE5/EPC5/EPS5 use and return via
+     * RFI 5, which restores the task's PS and PC atomically without unmasking
+     * levels 1..5 or colliding with XCHAL_DEBUGLEVEL (level 6 JTAG/OCD). */
     l32i a2,a1,FUN_XT_PC
-    wsr a2,EPC1
+    wsr a2,EPC5
     l32i a2,a1,FUN_XT_PS
-    movi a3,16
-    or a2,a2,a3 /* RFE clears EXCM; interrupt return needs original other bits */
-    wsr a2,PS
+    movi a3,-17
+    and a2,a2,a3 /* RFI does not clear EXCM; clear bit 4 saved by level-1 entry */
+    wsr a2,EPS5
     l32i a2,a1,FUN_XT_WS
     wsr a2,WINDOWSTART
     l32i a2,a1,FUN_XT_WB
-    wsr a1,EXCSAVE1
+    wsr a1,EXCSAVE5
     wsr a2,WINDOWBASE
     rsync
     /* Restore group zero last, so its scratch a0/a1 survive the final ROTW. */
     .irp group,1,2,3,0
     rotw 4
-    rsr a0,EXCSAVE1
+    rsr a0,EXCSAVE5
     .irp n,2,3,4,5,6,7,8,9,10,11,12,13,14,15
     l32i a\n,a0,FUN_XT_AR+64*\group+4*\n
     .endr
     l32i a1,a0,FUN_XT_AR+64*\group+4
     l32i a0,a0,FUN_XT_AR+64*\group
     .endr
-    rfe
+    rfi 5
     .global fun_rtos_xtensa_bootstrap
 fun_rtos_xtensa_bootstrap:
     /* No caller frame: initial task owns this canonical window. */

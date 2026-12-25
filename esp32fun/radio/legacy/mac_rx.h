@@ -102,7 +102,7 @@ static inline int legacy_c3_mac_rx_append(legacy_c3_rx_descriptor *old_tail,
     if(!old_tail||!item||old_tail==item||!polls||old_tail->next||
        ((uintptr_t)item&3u)||((uintptr_t)old_tail&3u))return -2;
     uint32_t capacity=item->flags&4095u;
-    if(!capacity||!(item->flags&0x40000000u)||
+    if(!capacity||(item->flags&0x80000000u)||
        !legacy_c3_rx_dma_address(item->buffer,capacity))return -2;
     item->next=0;item->flags=capacity|(capacity<<12)|0x80000000u;LEGACY_MAC_FENCE();
     old_tail->next=(uint32_t)(uintptr_t)item;LEGACY_MAC_FENCE();

@@ -161,6 +161,7 @@ static inline int fun_s3_radio_espnow_station_filter(const uint8_t *address)
 {
     (void)address;fun_xtensa_update(0x600330d8u,0x112u,0);return 0;
 }
+/* Caller must zero-initialize *r before the first call so r->active is defined. */
 static inline int fun_s3_radio_init(fun_s3_radio *r,unsigned channel,const uint8_t *address)
 {
     if(!r || r->active || !address || (address[0]&1u) || channel<1u || channel>13u)return -2;
@@ -171,7 +172,7 @@ static inline int fun_s3_radio_init(fun_s3_radio *r,unsigned channel,const uint8
     int result=fun_s3_rf_analog_start(2407u+5u*channel,&rf);
     if(!result){r->clock_changed=1;result=fun_s3_clock80();}
     if(!result)result=fun_s3_pbus_init(&pbus);
-    if(!result)result=fun_s3_rx_uncalibrated_start(&entries);
+    if(!result)result=fun_s3_rx_uncalibrated_start_channel(channel,&entries);
     if(!result)result=fun_s3_mac_tx_init(10000);
     if(!result)result=fun_s3_radio_coex_init();
     if(!result)result=fun_s3_tx_uncalibrated_gain(63);
@@ -197,41 +198,74 @@ r->last_cycle=fun_cycle_count();return 0;
  * by this MAC mode. Return1 is native-integrity-qualified. Return2 is a
  * length-bounded protected data frame with nonzero native status: UNTRUSTED,
  * only for a bound software CCMP authenticator. Never plaintext/ESP-NOW. */
+static inline int fun_s3_radio_recycle_span(fun_s3_radio *r,unsigned count)
+{
+    for(unsigned i=0;i<count;++i){
+        int result=fun_s3_mac_rx_append(r->rx+r->rx_tail,r->rx+r->rx_head,10000);
+        if(result){r->fault=result;fun_s3_radio_stop(r);return result;}
+        r->rx_tail=r->rx_head;r->rx_head=(r->rx_head+1u)&3u;
+    }
+    return 0;
+}
 static inline int fun_s3_radio_receive(fun_s3_radio *r,fun_s3_radio_packet *packet)
 {
     if(!r || !packet || !r->active)return -2;
     if(r->rx_borrowed)return -3;
     FXMAC_FENCE();fun_s3_rx_descriptor *d=r->rx+r->rx_head;
-    if(!(d->flags&0x40000000u))return 0;
+    if(d->flags&0x80000000u)return 0;
+    if(!(d->flags&0x40000000u)){
+        unsigned span=1u,found_eof=0u;
+        while(span<3u){
+            unsigned idx=(r->rx_head+span)&3u;
+            if(idx==r->rx_tail)break;
+            FXMAC_FENCE();uint32_t f=r->rx[idx].flags;
+            if(f&0x80000000u)return 0;
+            ++span;
+            if(f&0x40000000u){found_eof=1u;break;}
+        }
+        if(!found_eof){
+            FXMAC_FENCE();
+            if(r->rx[r->rx_tail].flags&0x80000000u)return 0;
+            ++r->rx_bad;r->fault=-4;fun_s3_radio_stop(r);return -4;
+        }
+        ++r->rx_bad;
+        int rc=fun_s3_radio_recycle_span(r,span);
+        return rc?rc:-4;
+    }
     unsigned bytes=(d->flags>>12)&4095u;const uint8_t *p=r->rx_bytes[r->rx_head];
-    r->rx_borrowed=1;++r->rx_count;
+    ++r->rx_count;
 #ifdef FUN_RADIO_CSI_OBSERVE
     unsigned prefix=48u,status=44u;
-    if(bytes>FUN_S3_RX_BUFFER_BYTES){++r->rx_bad;return -4;}
+    if(bytes>FUN_S3_RX_BUFFER_BYTES){++r->rx_bad;int rc=fun_s3_radio_recycle_span(r,1u);return rc?rc:-4;}
 #ifdef FUN_WIFI_CSI_ENDPOINT
     if(fun_radio_le32(p+FUN_S3_RX_BUFFER_BYTES)!=0xdecafc51u){r->fault=-6;fun_s3_radio_stop(r);return -6;}
 #endif
     FUN_RADIO_CSI_OBSERVE(FUN_CSI_S3,p,bytes,0);
     fun_csi_native_view csi_view;
     int csi_result=fun_csi_native_view_parse(FUN_CSI_S3,p,bytes,&csi_view);
-    if(csi_result!=0 && csi_result!=FUN_CSI_EMPTY){++r->rx_bad;return -4;}
+    if(csi_result!=0 && csi_result!=FUN_CSI_EMPTY){++r->rx_bad;int rc=fun_s3_radio_recycle_span(r,1u);return rc?rc:-4;}
     prefix=csi_view.frame_offset;status=csi_view.status_offset;
     unsigned length=fun_radio_le32(p+status)&4095u;
-    if(length<28u || bytes!=prefix+((length-4u+3u)&~3u)){++r->rx_bad;return -4;}
+    if(length<28u || bytes!=prefix+((length-4u+3u)&~3u)){++r->rx_bad;int rc=fun_s3_radio_recycle_span(r,1u);return rc?rc:-4;}
     *packet=(fun_s3_radio_packet){p+prefix,length-4u,(int8_t)p[0],p[status+3u]};
-    if(p[status+3u]){++r->rx_bad;return (p[prefix]&12u)==8u&&(p[prefix+1u]&0x40u)?2:-4;}
+    if(p[status+3u]){
+        ++r->rx_bad;
+        if((p[prefix]&12u)==8u&&(p[prefix+1u]&0x40u)){r->rx_borrowed=1;return 2;}
+        int rc=fun_s3_radio_recycle_span(r,1u);return rc?rc:-4;
+    }
 #else
     unsigned length=bytes>=48u?fun_radio_le32(p+44)&4095u:0;
     if(bytes>1600u || length<28u || bytes!=48u+((length-4u+3u)&~3u)){
-        ++r->rx_bad;return -4;
+        ++r->rx_bad;int rc=fun_s3_radio_recycle_span(r,1u);return rc?rc:-4;
     }
     *packet=(fun_s3_radio_packet){p+48,length-4u,(int8_t)p[0],p[47]};
     if(p[47]){
         ++r->rx_bad;
-        if((p[48]&12u)==8u&&(p[49]&0x40u))return 2;
-        return -4;
+        if((p[48]&12u)==8u&&(p[49]&0x40u)){r->rx_borrowed=1;return 2;}
+        int rc=fun_s3_radio_recycle_span(r,1u);return rc?rc:-4;
     }
 #endif
+    r->rx_borrowed=1;
     return 1;
 }
 /* software_ccmp grants only dispatch to authentication, never trust. */
@@ -258,7 +292,7 @@ static inline int fun_s3_radio_send(fun_s3_radio *r,const uint8_t *frame,unsigne
      * Explicit caller durations and no-ACK group/control frames are retained. */
     unsigned duration=fun_s3_tx_duration(r->tx_bytes,bytes);
     fun_radio_put16(r->tx_bytes+2,(uint16_t)duration);
-    if(!result)result=fun_s3_mac_tx_queue_backoff_duration(0,(uint32_t)(uintptr_t)&r->tx,bytes,FUN_S3_RADIO_RATE,r->tx_aifsn,r->tx_backoff&1023u,duration);
+    if(!result)result=fun_s3_mac_tx_queue_backoff_duration_rts(0,(uint32_t)(uintptr_t)&r->tx,bytes,FUN_S3_RADIO_RATE,r->tx_aifsn,r->tx_backoff&1023u,duration,!(r->tx_bytes[4]&1u));
     if(result)return result;
     r->tx_active=1;r->tx_started=fun_cycle_count();return 0;
 }

@@ -69,7 +69,7 @@ class SerialUpdater:
                 reply=fields(line,op)
                 if self.build is not None and reply['build']!=self.build:raise ValueError('Unexpected selector build')
                 self.build=reply['build']
-                if check and reply['rc'] not in (0,-70):raise UpdateRejected(reply)
+                if check and reply['rc'] != 0 and not (reply['rc'] == -70 and op in ('O', 'Q')):raise UpdateRejected(reply)
                 return reply
             if line.startswith('APP HEALTH '):raise ValueError('Application is running; explicitly return to its selector first')
     def write(self,offset,data,check=True):
@@ -115,12 +115,13 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--image',type=Path,required=True);p.add_argument('--public-key',type=Path,required=True)
     p.add_argument('--chip',required=True);p.add_argument('--source-hz',type=int,required=True);p.add_argument('--timeout-us',type=int,default=2000000)
+    p.add_argument('--slot-bytes',type=lambda v:int(v,0),default=0x180000)
     p.add_argument('--slot',type=int,choices=(0,1),required=True);p.add_argument('--factory',action='store_true');p.add_argument('--chunk',type=int,default=128)
     p.add_argument('--port');p.add_argument('--run',action='store_true');p.add_argument('--boot',action='store_true');a=p.parse_args()
     # Independently verify authority/geometry BEFORE importing serial or opening
     # any port. Inspection is the default; the caller explicitly requests writes.
     from boot_image import describe
-    blob=a.image.read_bytes();info=describe(blob,a.chip,a.public_key.read_bytes(),a.source_hz,a.timeout_us)
+    blob=a.image.read_bytes();info=describe(blob,a.chip,a.public_key.read_bytes(),a.source_hz,a.timeout_us,slot_bytes=a.slot_bytes)
     if not 1<=a.chunk<=256:raise ValueError('Chunk size must be 1..256')
     if not a.run:print(json.dumps(dict(image=info,hardware_accessed=False)));return
     if not a.port:p.error('--port required with --run')

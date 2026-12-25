@@ -92,35 +92,35 @@ static inline int fun_rf_rx_target_caps(unsigned target, fun_rf_rx_caps *out)
     case FUN_RF_RX_TARGET_ESP32C3:
         *out = (fun_rf_rx_caps){
             FUN_RF_RX_TARGET_ESP32C3, 40u, 79u,
-            FUN_RF_RX_BW_20MHZ | FUN_RF_RX_BW_40MHZ,
-            FUN_RF_RX_MIN_FREQ_KHZ, FUN_RF_RX_MAX_FREQ_KHZ, 1u, 0u
+            FUN_RF_RX_BW_20MHZ,
+            FUN_RF_RX_MIN_FREQ_KHZ, FUN_RF_RX_MAX_FREQ_KHZ, 0u, 0u
         };
         return FUN_RF_RX_OK;
     case FUN_RF_RX_TARGET_ESP32S3:
         *out = (fun_rf_rx_caps){
             FUN_RF_RX_TARGET_ESP32S3, 40u, 82u,
-            FUN_RF_RX_BW_20MHZ | FUN_RF_RX_BW_40MHZ,
-            FUN_RF_RX_MIN_FREQ_KHZ, FUN_RF_RX_MAX_FREQ_KHZ, 1u, 0u
+            FUN_RF_RX_BW_20MHZ,
+            FUN_RF_RX_MIN_FREQ_KHZ, FUN_RF_RX_MAX_FREQ_KHZ, 0u, 0u
         };
         return FUN_RF_RX_OK;
     case FUN_RF_RX_TARGET_ESP32C5:
         *out = (fun_rf_rx_caps){
             FUN_RF_RX_TARGET_ESP32C5, 48u, 83u,
-            FUN_RF_RX_BW_20MHZ | FUN_RF_RX_BW_40MHZ,
-            FUN_RF_RX_MIN_FREQ_KHZ, FUN_RF_RX_MAX_FREQ_KHZ, 1u, 0u
+            FUN_RF_RX_BW_20MHZ,
+            FUN_RF_RX_MIN_FREQ_KHZ, FUN_RF_RX_MAX_FREQ_KHZ, 0u, 0u
         };
         return FUN_RF_RX_OK;
     case FUN_RF_RX_TARGET_ESP32C6:
         *out = (fun_rf_rx_caps){
             FUN_RF_RX_TARGET_ESP32C6, 40u, 79u,
             FUN_RF_RX_BW_20MHZ,
-            FUN_RF_RX_MIN_FREQ_KHZ, FUN_RF_RX_MAX_FREQ_KHZ, 1u, 0u
+            FUN_RF_RX_MIN_FREQ_KHZ, FUN_RF_RX_MAX_FREQ_KHZ, 0u, 0u
         };
         return FUN_RF_RX_OK;
     case FUN_RF_RX_TARGET_ESP32:
         *out = (fun_rf_rx_caps){
             FUN_RF_RX_TARGET_ESP32, 40u, 72u,
-            FUN_RF_RX_BW_20MHZ | FUN_RF_RX_BW_40MHZ,
+            FUN_RF_RX_BW_20MHZ,
             FUN_RF_RX_MIN_FREQ_KHZ, FUN_RF_RX_MAX_FREQ_KHZ, 0u, 0u
         };
         return FUN_RF_RX_OK;

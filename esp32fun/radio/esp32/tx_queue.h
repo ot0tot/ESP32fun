@@ -29,7 +29,6 @@ static inline int esp32_radio_tx_queue_policy(unsigned slot,uint32_t descriptor,
     ESP32_RADIO_WRITE(0x3ff74258u-60u*slot,0x10000000u|(bytes+4u)|(rate<<12));
     ESP32_RADIO_WRITE(0x3ff7425cu-60u*slot,0x20u|(response<<6));
     ESP32_RADIO_WRITE(0x3ff74268u-60u*slot,duration|(duration<<16));
-    esp32_radio_update(plcp-4u,0x02000000u,0x02000000u);
     esp32_radio_update(plcp,0xc0000000u,0xc0000000u);
     return 0;
 }
