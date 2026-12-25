@@ -58,7 +58,7 @@
     }
   ],
   "constraints": [
-    "Main-only while the C5 interrupt backend is pending",
+    "C5 CLIC interrupt backend implemented; flash operations remain main-context only",
     "Internal SRAM code/buffers only; no external memory while open",
     "Crypt count and secure-boot masks differ from C3/S3",
     "Host/register model and build checks are separate from physical qualification"

@@ -48,9 +48,6 @@
 
 int main()
 {
-	// 48MHz internal clock
-	SystemInit();
-
 	Delay_Ms( 100 );
 	printf("\r\r\n\ni2c_oled example\n\r");
 

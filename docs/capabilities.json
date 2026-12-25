@@ -2,7 +2,7 @@
   "scope": "Header-gate preprocessing only; input hashes use canonical LF text. Not hardware validation.",
   "inputs": {
     "esp32fun/targets/profiles.json": "cb6cf5f0afc3c0717d545bec9c7c8903ee52c6db7ea8b3871bb81f792da6ccba",
-    "tools/capabilities.py": "b2e92c6e42eac4ac05439e11238ba2539d153d1e4deba480af0a7df9fb34bfc3",
+    "tools/capabilities.py": "f0c4db9b63bd90431d05b1151b09f86ff6ef0540d257f7d3cab711a504fddaa2",
     "esp32fun/esp32fun.h": "993570947cf8a025a1d6b97447a83dcecd921a72f938e66abd7c8a35f5439777",
     "esp32fun/freertos_tick_port.h": "956c4ff2d3464210ac22293bad29d8ce18389f2508791d1cd0a520357acb065c",
     "esp32fun/freertos_xtensa_frame.h": "6ac225bde588bf84df001341332d2d8426ff7eaf3d66d207c4cb319ec700c2eb",
@@ -512,6 +512,386 @@
       "esp32c5": {
         "source_supported": false,
         "reason": "esp32fun/fun_aes.h:6:2: error: #error \"Polling AES backend not implemented for this target; current register backend is ESP32-C3\"; 6 | #error \"Polling AES backend not implemented for this target; current register backend is ESP32-C3\""
+      }
+    },
+    "GPSPI": {
+      "esp32": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_gpspi.h:17:2: error: #error \"fun_gpspi.h: no GPSPI2 target facts for this chip yet (see targets/gpspi_esp32p4.h)\"; 17 | #error \"fun_gpspi.h: no GPSPI2 target facts for this chip yet (see targets/gpspi_esp32p4.h)\""
+      },
+      "esp32s2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_gpspi.h:17:2: error: #error \"fun_gpspi.h: no GPSPI2 target facts for this chip yet (see targets/gpspi_esp32p4.h)\"; 17 | #error \"fun_gpspi.h: no GPSPI2 target facts for this chip yet (see targets/gpspi_esp32p4.h)\""
+      },
+      "esp32s3": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_gpspi.h:17:2: error: #error \"fun_gpspi.h: no GPSPI2 target facts for this chip yet (see targets/gpspi_esp32p4.h)\"; 17 | #error \"fun_gpspi.h: no GPSPI2 target facts for this chip yet (see targets/gpspi_esp32p4.h)\""
+      },
+      "esp32c2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_gpspi.h:17:2: error: #error \"fun_gpspi.h: no GPSPI2 target facts for this chip yet (see targets/gpspi_esp32p4.h)\"; 17 | #error \"fun_gpspi.h: no GPSPI2 target facts for this chip yet (see targets/gpspi_esp32p4.h)\""
+      },
+      "esp32c3": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_gpspi.h:17:2: error: #error \"fun_gpspi.h: no GPSPI2 target facts for this chip yet (see targets/gpspi_esp32p4.h)\"; 17 | #error \"fun_gpspi.h: no GPSPI2 target facts for this chip yet (see targets/gpspi_esp32p4.h)\""
+      },
+      "esp32c6": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_gpspi.h:17:2: error: #error \"fun_gpspi.h: no GPSPI2 target facts for this chip yet (see targets/gpspi_esp32p4.h)\"; 17 | #error \"fun_gpspi.h: no GPSPI2 target facts for this chip yet (see targets/gpspi_esp32p4.h)\""
+      },
+      "esp32h2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_gpspi.h:17:2: error: #error \"fun_gpspi.h: no GPSPI2 target facts for this chip yet (see targets/gpspi_esp32p4.h)\"; 17 | #error \"fun_gpspi.h: no GPSPI2 target facts for this chip yet (see targets/gpspi_esp32p4.h)\""
+      },
+      "esp32p4": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32c5": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_gpspi.h:17:2: error: #error \"fun_gpspi.h: no GPSPI2 target facts for this chip yet (see targets/gpspi_esp32p4.h)\"; 17 | #error \"fun_gpspi.h: no GPSPI2 target facts for this chip yet (see targets/gpspi_esp32p4.h)\""
+      }
+    },
+    "SDMMC": {
+      "esp32": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_sdmmc.h:26:2: error: #error \"fun_sdmmc.h: no SDMMC host facts for this chip (see targets/sdmmc_esp32p4.h)\"; 26 | #error \"fun_sdmmc.h: no SDMMC host facts for this chip (see targets/sdmmc_esp32p4.h)\""
+      },
+      "esp32s2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_sdmmc.h:26:2: error: #error \"fun_sdmmc.h: no SDMMC host facts for this chip (see targets/sdmmc_esp32p4.h)\"; 26 | #error \"fun_sdmmc.h: no SDMMC host facts for this chip (see targets/sdmmc_esp32p4.h)\""
+      },
+      "esp32s3": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_sdmmc.h:26:2: error: #error \"fun_sdmmc.h: no SDMMC host facts for this chip (see targets/sdmmc_esp32p4.h)\"; 26 | #error \"fun_sdmmc.h: no SDMMC host facts for this chip (see targets/sdmmc_esp32p4.h)\""
+      },
+      "esp32c2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_sdmmc.h:26:2: error: #error \"fun_sdmmc.h: no SDMMC host facts for this chip (see targets/sdmmc_esp32p4.h)\"; 26 | #error \"fun_sdmmc.h: no SDMMC host facts for this chip (see targets/sdmmc_esp32p4.h)\""
+      },
+      "esp32c3": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_sdmmc.h:26:2: error: #error \"fun_sdmmc.h: no SDMMC host facts for this chip (see targets/sdmmc_esp32p4.h)\"; 26 | #error \"fun_sdmmc.h: no SDMMC host facts for this chip (see targets/sdmmc_esp32p4.h)\""
+      },
+      "esp32c6": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_sdmmc.h:26:2: error: #error \"fun_sdmmc.h: no SDMMC host facts for this chip (see targets/sdmmc_esp32p4.h)\"; 26 | #error \"fun_sdmmc.h: no SDMMC host facts for this chip (see targets/sdmmc_esp32p4.h)\""
+      },
+      "esp32h2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_sdmmc.h:26:2: error: #error \"fun_sdmmc.h: no SDMMC host facts for this chip (see targets/sdmmc_esp32p4.h)\"; 26 | #error \"fun_sdmmc.h: no SDMMC host facts for this chip (see targets/sdmmc_esp32p4.h)\""
+      },
+      "esp32p4": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32c5": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_sdmmc.h:26:2: error: #error \"fun_sdmmc.h: no SDMMC host facts for this chip (see targets/sdmmc_esp32p4.h)\"; 26 | #error \"fun_sdmmc.h: no SDMMC host facts for this chip (see targets/sdmmc_esp32p4.h)\""
+      }
+    },
+    "Async core": {
+      "esp32": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32s2": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32s3": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32c2": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32c3": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32c6": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32h2": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32p4": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32c5": {
+        "source_supported": true,
+        "reason": ""
+      }
+    },
+    "Async SPI GDMA": {
+      "esp32": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\""
+      },
+      "esp32s2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\""
+      },
+      "esp32s3": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32c2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\""
+      },
+      "esp32c3": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32c6": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\""
+      },
+      "esp32h2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\""
+      },
+      "esp32p4": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\""
+      },
+      "esp32c5": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\""
+      }
+    },
+    "Async UART UHCI DMA": {
+      "esp32": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32s2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_uart_dma.h:13:2: error: #error \"UART/UHCI DMA currently supports ESP32-C3 and classic ESP32 only\"; 13 | #error \"UART/UHCI DMA currently supports ESP32-C3 and classic ESP32 only\""
+      },
+      "esp32s3": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_uart_dma.h:13:2: error: #error \"UART/UHCI DMA currently supports ESP32-C3 and classic ESP32 only\"; 13 | #error \"UART/UHCI DMA currently supports ESP32-C3 and classic ESP32 only\""
+      },
+      "esp32c2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_uart_dma.h:13:2: error: #error \"UART/UHCI DMA currently supports ESP32-C3 and classic ESP32 only\"; 13 | #error \"UART/UHCI DMA currently supports ESP32-C3 and classic ESP32 only\""
+      },
+      "esp32c3": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32c6": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_uart_dma.h:13:2: error: #error \"UART/UHCI DMA currently supports ESP32-C3 and classic ESP32 only\"; 13 | #error \"UART/UHCI DMA currently supports ESP32-C3 and classic ESP32 only\""
+      },
+      "esp32h2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_uart_dma.h:13:2: error: #error \"UART/UHCI DMA currently supports ESP32-C3 and classic ESP32 only\"; 13 | #error \"UART/UHCI DMA currently supports ESP32-C3 and classic ESP32 only\""
+      },
+      "esp32p4": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_uart_dma.h:13:2: error: #error \"UART/UHCI DMA currently supports ESP32-C3 and classic ESP32 only\"; 13 | #error \"UART/UHCI DMA currently supports ESP32-C3 and classic ESP32 only\""
+      },
+      "esp32c5": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_uart_dma.h:13:2: error: #error \"UART/UHCI DMA currently supports ESP32-C3 and classic ESP32 only\"; 13 | #error \"UART/UHCI DMA currently supports ESP32-C3 and classic ESP32 only\""
+      }
+    },
+    "Async ADC DMA": {
+      "esp32": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_adc_dma.h:14:2: error: #error \"ADC DMA backend not implemented for this target; current register backend is ESP32-C3\"; 14 | #error \"ADC DMA backend not implemented for this target; current register backend is ESP32-C3\""
+      },
+      "esp32s2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_adc_dma.h:14:2: error: #error \"ADC DMA backend not implemented for this target; current register backend is ESP32-C3\"; 14 | #error \"ADC DMA backend not implemented for this target; current register backend is ESP32-C3\""
+      },
+      "esp32s3": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_adc_dma.h:14:2: error: #error \"ADC DMA backend not implemented for this target; current register backend is ESP32-C3\"; 14 | #error \"ADC DMA backend not implemented for this target; current register backend is ESP32-C3\""
+      },
+      "esp32c2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_adc_dma.h:14:2: error: #error \"ADC DMA backend not implemented for this target; current register backend is ESP32-C3\"; 14 | #error \"ADC DMA backend not implemented for this target; current register backend is ESP32-C3\""
+      },
+      "esp32c3": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32c6": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_adc_dma.h:14:2: error: #error \"ADC DMA backend not implemented for this target; current register backend is ESP32-C3\"; 14 | #error \"ADC DMA backend not implemented for this target; current register backend is ESP32-C3\""
+      },
+      "esp32h2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_adc_dma.h:14:2: error: #error \"ADC DMA backend not implemented for this target; current register backend is ESP32-C3\"; 14 | #error \"ADC DMA backend not implemented for this target; current register backend is ESP32-C3\""
+      },
+      "esp32p4": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_adc_dma.h:14:2: error: #error \"ADC DMA backend not implemented for this target; current register backend is ESP32-C3\"; 14 | #error \"ADC DMA backend not implemented for this target; current register backend is ESP32-C3\""
+      },
+      "esp32c5": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_adc_dma.h:14:2: error: #error \"ADC DMA backend not implemented for this target; current register backend is ESP32-C3\"; 14 | #error \"ADC DMA backend not implemented for this target; current register backend is ESP32-C3\""
+      }
+    },
+    "Async hardware I2C": {
+      "esp32": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32s2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_i2c_hw.h:36:2: error: #error \"Hardware I2C currently implements classic ESP32 and ESP32-C3 only\"; 36 | #error \"Hardware I2C currently implements classic ESP32 and ESP32-C3 only\""
+      },
+      "esp32s3": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_i2c_hw.h:36:2: error: #error \"Hardware I2C currently implements classic ESP32 and ESP32-C3 only\"; 36 | #error \"Hardware I2C currently implements classic ESP32 and ESP32-C3 only\""
+      },
+      "esp32c2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_i2c_hw.h:36:2: error: #error \"Hardware I2C currently implements classic ESP32 and ESP32-C3 only\"; 36 | #error \"Hardware I2C currently implements classic ESP32 and ESP32-C3 only\""
+      },
+      "esp32c3": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32c6": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_i2c_hw.h:36:2: error: #error \"Hardware I2C currently implements classic ESP32 and ESP32-C3 only\"; 36 | #error \"Hardware I2C currently implements classic ESP32 and ESP32-C3 only\""
+      },
+      "esp32h2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_i2c_hw.h:36:2: error: #error \"Hardware I2C currently implements classic ESP32 and ESP32-C3 only\"; 36 | #error \"Hardware I2C currently implements classic ESP32 and ESP32-C3 only\""
+      },
+      "esp32p4": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_i2c_hw.h:36:2: error: #error \"Hardware I2C currently implements classic ESP32 and ESP32-C3 only\"; 36 | #error \"Hardware I2C currently implements classic ESP32 and ESP32-C3 only\""
+      },
+      "esp32c5": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_i2c_hw.h:36:2: error: #error \"Hardware I2C currently implements classic ESP32 and ESP32-C3 only\"; 36 | #error \"Hardware I2C currently implements classic ESP32 and ESP32-C3 only\""
+      }
+    },
+    "Async software bus": {
+      "esp32": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32s2": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32s3": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32c2": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32c3": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32c6": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32h2": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32p4": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32c5": {
+        "source_supported": true,
+        "reason": ""
+      }
+    },
+    "Async parallel LCD GDMA": {
+      "esp32": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_lcd_dma.h:9:2: error: #error \"Parallel LCD/GDMA output currently supports ESP32-S3 only\"; 9 | #error \"Parallel LCD/GDMA output currently supports ESP32-S3 only\""
+      },
+      "esp32s2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_lcd_dma.h:9:2: error: #error \"Parallel LCD/GDMA output currently supports ESP32-S3 only\"; 9 | #error \"Parallel LCD/GDMA output currently supports ESP32-S3 only\""
+      },
+      "esp32s3": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32c2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_lcd_dma.h:9:2: error: #error \"Parallel LCD/GDMA output currently supports ESP32-S3 only\"; 9 | #error \"Parallel LCD/GDMA output currently supports ESP32-S3 only\""
+      },
+      "esp32c3": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_lcd_dma.h:9:2: error: #error \"Parallel LCD/GDMA output currently supports ESP32-S3 only\"; 9 | #error \"Parallel LCD/GDMA output currently supports ESP32-S3 only\""
+      },
+      "esp32c6": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_lcd_dma.h:9:2: error: #error \"Parallel LCD/GDMA output currently supports ESP32-S3 only\"; 9 | #error \"Parallel LCD/GDMA output currently supports ESP32-S3 only\""
+      },
+      "esp32h2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_lcd_dma.h:9:2: error: #error \"Parallel LCD/GDMA output currently supports ESP32-S3 only\"; 9 | #error \"Parallel LCD/GDMA output currently supports ESP32-S3 only\""
+      },
+      "esp32p4": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_lcd_dma.h:9:2: error: #error \"Parallel LCD/GDMA output currently supports ESP32-S3 only\"; 9 | #error \"Parallel LCD/GDMA output currently supports ESP32-S3 only\""
+      },
+      "esp32c5": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_lcd_dma.h:9:2: error: #error \"Parallel LCD/GDMA output currently supports ESP32-S3 only\"; 9 | #error \"Parallel LCD/GDMA output currently supports ESP32-S3 only\""
+      }
+    },
+    "Async RMT RX GDMA": {
+      "esp32": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_rmt_dma.h:10:2: error: #error \"RMT DMA capture currently supports ESP32-S3 only\"; 10 | #error \"RMT DMA capture currently supports ESP32-S3 only\""
+      },
+      "esp32s2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_rmt_dma.h:10:2: error: #error \"RMT DMA capture currently supports ESP32-S3 only\"; 10 | #error \"RMT DMA capture currently supports ESP32-S3 only\""
+      },
+      "esp32s3": {
+        "source_supported": true,
+        "reason": ""
+      },
+      "esp32c2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_rmt_dma.h:10:2: error: #error \"RMT DMA capture currently supports ESP32-S3 only\"; 10 | #error \"RMT DMA capture currently supports ESP32-S3 only\""
+      },
+      "esp32c3": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_rmt_dma.h:10:2: error: #error \"RMT DMA capture currently supports ESP32-S3 only\"; 10 | #error \"RMT DMA capture currently supports ESP32-S3 only\""
+      },
+      "esp32c6": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_rmt_dma.h:10:2: error: #error \"RMT DMA capture currently supports ESP32-S3 only\"; 10 | #error \"RMT DMA capture currently supports ESP32-S3 only\""
+      },
+      "esp32h2": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_rmt_dma.h:10:2: error: #error \"RMT DMA capture currently supports ESP32-S3 only\"; 10 | #error \"RMT DMA capture currently supports ESP32-S3 only\""
+      },
+      "esp32p4": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_rmt_dma.h:10:2: error: #error \"RMT DMA capture currently supports ESP32-S3 only\"; 10 | #error \"RMT DMA capture currently supports ESP32-S3 only\""
+      },
+      "esp32c5": {
+        "source_supported": false,
+        "reason": "esp32fun/fun_dma.h:10:2: error: #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; 10 | #error \"fun_dma.h currently supports ESP32-C3 and ESP32-S3 only\"; esp32fun/fun_dma_buffer.h:18:2: error: #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; 18 | #error \"DMA buffer contracts currently cover ESP32, C3 and S3 only\"; esp32fun/fun_rmt_dma.h:10:2: error: #error \"RMT DMA capture currently supports ESP32-S3 only\"; 10 | #error \"RMT DMA capture currently supports ESP32-S3 only\""
       }
     }
   }
