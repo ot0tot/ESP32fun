@@ -410,24 +410,22 @@ fun_rtos_save:
     movi a0,0x3f /* UM, EXCM, INTLEVEL15; WOE off */
     wsr a0,PS
     rsync
-    wsr a1,EXCSAVE1
+    wsr a1,EXCSAVE4
     /* Four groups of sixteen physical registers; group zero is saved above.
-     * Save scratch registers before fetching the frame pointer from EXCSAVE. */
+     * Keep EXCSAVE1..3 untouched so a Level-3 IRQ preempting Level-2's prologue
+     * cannot clobber EXCSAVE2 before Level 2 stores it. */
     .irp group,1,2,3
     rotw 4
-    wsr a0,EXCSAVE2
-    wsr a1,EXCSAVE3
-    rsr a0,EXCSAVE1
-    .irp n,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+    wsr a0,EXCSAVE5
+    rsr a0,EXCSAVE4
+    .irp n,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
     s32i a\n,a0,FUN_XT_AR+64*\group+4*\n
     .endr
-    rsr a2,EXCSAVE2
+    rsr a2,EXCSAVE5
     s32i a2,a0,FUN_XT_AR+64*\group
-    rsr a2,EXCSAVE3
-    s32i a2,a0,FUN_XT_AR+64*\group+4
     .endr
     rotw 4
-    rsr a1,EXCSAVE1
+    rsr a1,EXCSAVE4
 #if defined(ESP32FUN_ESP32S3)
     rsr a3,CPENABLE
     s32i a3,a1,320+16
@@ -567,14 +565,14 @@ fun_rtos_save:
 3:  movi a2,__stack_top
     j 2f
 1:  addi a2,a1,-16
-2:  wsr a2,EXCSAVE2
+2:  wsr a2,EXCSAVE5
     movi a2,0
     wsr a2,WINDOWBASE
     movi a2,1
     wsr a2,WINDOWSTART
     rsync
-    rsr a1,EXCSAVE2
-    rsr a6,EXCSAVE1
+    rsr a1,EXCSAVE5
+    rsr a6,EXCSAVE4
     l32i a7,a6,FUN_XT_LEVEL
     movi a2,0x4002f
     wsr a2,PS

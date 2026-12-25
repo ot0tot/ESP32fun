@@ -44,7 +44,11 @@ __attribute__((used, externally_visible)) uint32_t *fun_rtos_xtensa_dispatch(uin
 {
     if (!level || level > 3) fun_rtos_xtensa_exception(frame);
     unsigned outer = fun_rtos_nesting++;
-    if (!outer) *(uint32_t **)pxCurrentTCB = frame;
+    /* Only an entry that interrupted task level (PS.INTLEVEL == 0) may save or
+     * switch the TCB; a Level-3 IRQ preempting Level-2's vector prologue enters
+     * with outer == 0 while Task A's EPC2/EPS2/EXCSAVE2 are still live. */
+    int from_task = !outer && !(frame[FUN_XT_PS / 4] & 15u);
+    if (from_task) *(uint32_t **)pxCurrentTCB = frame;
     fun_rtos_enter_hook(outer + 1u);
     uint32_t mask = level == 1 ? FUN_IRQ_LEVEL1_MASK : level == 2 ? FUN_IRQ_LEVEL2_MASK : FUN_IRQ_LEVEL3_MASK;
     for (unsigned budget = 0; budget < 32; ++budget) {
@@ -57,7 +61,7 @@ __attribute__((used, externally_visible)) uint32_t *fun_rtos_xtensa_dispatch(uin
     }
     portDISABLE_INTERRUPTS();
     fun_rtos_nesting = outer;
-    if (!outer) {
+    if (from_task) {
         if (fun_rtos_switch_pending) {
             fun_rtos_switch_pending = 0;
             fun_rtos_switch_context();

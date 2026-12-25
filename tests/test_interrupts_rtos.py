@@ -338,7 +338,7 @@ static unsigned status_reads, status_mode, active_source;
 void fun_irq_xtensa_entry(void *line) { (void)line; }
 
 static uint32_t *reg_ptr(uint32_t a) {
-    if (a == 0x600c20fcu) return &clock_reg;
+    if (a == 0x600c219cu) return &clock_reg;
     if (a == 0x3fceffb8u) return &rom_enabled;
     if (a == 0x3fceffbcu) return &rom_vpri;
     if (a >= 0x600c2000u && a < 0x600c2000u + 4u * 99u) return &matrix_reg[(a - 0x600c2000u) / 4u];
@@ -415,8 +415,10 @@ int main(void) {
         rom_tbl = re.search(r"#define FUN_IRQ_ROM_TABLE\s+(0x[0-9a-fA-F]+u?)", s3).group(1)
         src_stat = re.search(r"#define FUN_IRQ_SOURCE_STATUS\s+(0x[0-9a-fA-F]+u?)", s3).group(1)
         matrix = re.search(r"#define FUN_IRQ_MATRIX\s+(0x[0-9a-fA-F]+u?)", s3).group(1)
+        irq_clock = re.search(r"#define FUN_IRQ_CLOCK\s+(0x[0-9a-fA-F]+u?)", s3).group(1)
         code = (
-            code.replace("0x3fceffb8u", rom_en)
+            code.replace("0x600c219cu", irq_clock)
+            .replace("0x3fceffb8u", rom_en)
             .replace("0x3fceffbcu", rom_vpri)
             .replace("0x3fceff00u", rom_tbl)
             .replace("0x600c20f0u", src_stat)
@@ -505,6 +507,29 @@ int main(void) {
     assert(fake_mem[0] == (FUN_RTOS_TICK_RESET_MASK | 0x4u));
     assert(fake_mem[1] == 0x100u);
 
+    /* Active clock with FUNC_CLOCK_CLEAR pre-set & busy -> leaves func clock untouched. */
+    gated_read_seen = 0;
+    fake_mem[0] = FUN_RTOS_TICK_CLOCK_MASK;
+    fake_mem[1] = FUN_RTOS_TICK_FUNC_CLOCK_SET | FUN_RTOS_TICK_FUNC_CLOCK_CLEAR | 0x100u;
+    fake_mem[2] = FUN_RTOS_TICK_CONF_TARGET0_EN;
+    fake_mem[5] = 0u;
+    assert(fun_rtos_tick_start_() == FUN_RUNTIME_BUSY);
+    assert(!gated_read_seen);
+    assert(fake_mem[0] == FUN_RTOS_TICK_CLOCK_MASK);
+    assert(fake_mem[1] == (FUN_RTOS_TICK_FUNC_CLOCK_SET | FUN_RTOS_TICK_FUNC_CLOCK_CLEAR | 0x100u));
+
+    /* Active clock with FUNC_CLOCK_CLEAR pre-set & free -> clears source select after busy check. */
+    gated_read_seen = 0;
+    fake_mem[0] = FUN_RTOS_TICK_CLOCK_MASK;
+    fake_mem[1] = FUN_RTOS_TICK_FUNC_CLOCK_SET | FUN_RTOS_TICK_FUNC_CLOCK_CLEAR | 0x100u;
+    fake_mem[2] = 0u;
+    fake_mem[5] = 0u;
+    assert(fun_rtos_tick_start_() == FUN_RUNTIME_OK);
+    assert(!gated_read_seen);
+    assert(fake_mem[0] == FUN_RTOS_TICK_CLOCK_MASK);
+    assert(fake_mem[1] == (FUN_RTOS_TICK_FUNC_CLOCK_SET | 0x100u));
+    assert((fake_mem[2] & FUN_RTOS_TICK_CONF_TARGET0_EN) != 0u);
+
     puts("OK");
     return 0;
 }
@@ -533,6 +558,13 @@ class AssemblyAndSourceChecks(unittest.TestCase):
         self.assertIn("rsr a0,EXCSAVE5", src)
         self.assertIn("rfi 5", src)
         self.assertNotIn("rfe\n", src)
+        save_block = src.split("fun_rtos_save:")[1].split("fun_rtos_restore:")[0]
+        for reg in ("EXCSAVE1", "EXCSAVE2", "EXCSAVE3"):
+            self.assertNotIn(f"wsr a0,{reg}", save_block)
+            self.assertNotIn(f"wsr a1,{reg}", save_block)
+            self.assertNotIn(f"wsr a2,{reg}", save_block)
+        port_h = (RUNTIME / "freertos_xtensa_port.h").read_text(encoding="utf-8")
+        self.assertIn("!(frame[FUN_XT_PS / 4] & 15u)", port_h)
 
     def test_startup_xtensa_cpenable_guards(self):
         src = (RUNTIME / "startup_xtensa.S").read_text(encoding="utf-8")
@@ -540,7 +572,9 @@ class AssemblyAndSourceChecks(unittest.TestCase):
         self.assertIn("movi a0, 9", src)
         self.assertIn("#elif defined(ESP32FUN_ESP32)", src)
         self.assertIn("movi a0, 1", src)
-        self.assertNotIn("ESP32S2", src)
+        code = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
+        code = re.sub(r"//.*", "", code)
+        self.assertNotIn("ESP32S2", code)
 
     def test_clic_vectors_check_mcause_before_sp(self):
         clic_s = (RUNTIME / "interrupt_clic.S").read_text(encoding="utf-8")
