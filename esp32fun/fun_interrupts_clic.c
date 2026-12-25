@@ -71,8 +71,10 @@ static struct {
 
 static void ack_edge(unsigned line)
 {
-    /* interrupt_clic.h rv_utils_intr_edge_ack(): write IP to acknowledge. */
-    CTRL_SET(line, CTRL(line) | CLIC_IP);
+    /* Standard CLIC: write 0 to clicintip to clear a stale edge pending bit.
+     * Writing 1 pends the interrupt again (older IDF rv_utils_intr_edge_ack
+     * bug, fixed in ESP-IDF d4090d3318). */
+    CTRL_SET(line, CTRL(line) & ~CLIC_IP);
 }
 
 static void fault(unsigned line, unsigned reason)
@@ -204,8 +206,10 @@ void fun_irq_dispatch(uint32_t cause)
         /* As in fun_interrupts.c: a level source still asserted after a
          * bounded settling window is disabled and reported, not re-entered. */
         unsigned source = irq.slot[line].source; uint32_t pending = 0;
-        for (unsigned budget = 0; budget < 32; ++budget)
+        for (unsigned budget = 0; budget < 32; ++budget) {
             pending = FUN_IRQ_READ(FUN_IRQ_SOURCE_STATUS + 4u * (source / 32u)) & (UINT32_C(1) << (source % 32u));
+            if (!pending) break;
+        }
         if (pending) fault(line, FUN_IRQ_FAULT_STUCK);
     }
     --irq.depth;
