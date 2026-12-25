@@ -23,6 +23,8 @@ static inline int fun_async_adc_dma_start_(fun_async_op *op)
 {
     fun_async_adc_dma *t = (fun_async_adc_dma *)op->context;
     if (!t || !t->count || t->count > FUN_DMA_MAX_BYTES / 4u ||
+        !fun_dma_ram(t, sizeof(*t)) ||
+        fun_dma_overlap((uintptr_t)t, sizeof(*t), (uintptr_t)t->samples, t->count * 4u) ||
         fun_dma_descriptor(&t->rx, t->samples, t->count * 4u, 0, 1))
         return FUN_DMA_INVALID;
     FUN_ADC_REG(0x04) &= ~FUN_BIT(24);

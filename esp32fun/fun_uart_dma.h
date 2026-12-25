@@ -71,10 +71,10 @@ static inline int fun_uart_dma_init(unsigned tx_pin, unsigned rx_pin, unsigned b
 static inline int fun_uart_dma_send(void *buffer, unsigned bytes, unsigned timeout_us)
 {
     unsigned capacity = (bytes + 3u) & ~3u;
-    if (!bytes || bytes > FUN_DMA_MAX_BYTES || !fun_dma_ram(buffer, capacity) ||
-        !fun_dma_timeout_valid(timeout_us)) return FUN_DMA_INVALID;
-    fun_dma_desc tx = {FUN_DMA_OWNER | FUN_DMA_EOF | (bytes << 12) | capacity,
-                       (uint32_t)(uintptr_t)buffer, 0};
+    fun_dma_desc tx;
+    if (!bytes || bytes > FUN_DMA_MAX_BYTES || !fun_dma_timeout_valid(timeout_us) ||
+        fun_dma_descriptor(&tx, buffer, capacity, 0, 0)) return FUN_DMA_INVALID;
+    tx.control = FUN_DMA_OWNER | FUN_DMA_EOF | (bytes << 12) | capacity;
     fun_dma_reset();
     FUN_GDMA_OUT_PERIPHERAL = 2; /* UHCI0 */
     fun_dma_fence();

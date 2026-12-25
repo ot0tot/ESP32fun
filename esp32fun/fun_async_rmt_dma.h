@@ -27,6 +27,8 @@ static inline int fun_async_rmt_dma_start_(fun_async_op *op)
 {
     fun_async_rmt_dma *t = (fun_async_rmt_dma *)op->context;
     if (!t || !t->capacity || t->capacity > FUN_DMA_MAX_BYTES / 4u ||
+        !fun_dma_ram(t, sizeof(*t)) ||
+        fun_dma_overlap((uintptr_t)t, sizeof(*t), (uintptr_t)t->symbols, t->capacity * 4u) ||
         fun_dma_descriptor(&t->rx, t->symbols, t->capacity * 4u, 0, 1))
         return FUN_DMA_INVALID;
     FUN_RMT_RX_CONF1 = FUN_BIT(13) | FUN_BIT(3) | FUN_BIT(1) | FUN_BIT(2) | FUN_BIT(14);
