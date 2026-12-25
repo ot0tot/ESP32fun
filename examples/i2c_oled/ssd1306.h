@@ -403,7 +403,7 @@ void ssd1306_drawFastVLine(int32_t x, int32_t y, int32_t h, uint32_t color)
 		y = 0;
 		if(h <= 0) return;
 	}
-	if((y + h) > SSD1306_H) h = SSD1306_H - y;
+	if(h > SSD1306_H - y) h = SSD1306_H - y;
 	while(h--)
 	{
         ssd1306_drawPixel(x, y++, color);

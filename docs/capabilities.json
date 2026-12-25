@@ -2,7 +2,7 @@
   "scope": "Header-gate preprocessing only; input hashes use canonical LF text. Not hardware validation.",
   "inputs": {
     "esp32fun/targets/profiles.json": "cb6cf5f0afc3c0717d545bec9c7c8903ee52c6db7ea8b3871bb81f792da6ccba",
-    "tools/capabilities.py": "3d006a8f86d913f411083fe0211db7c125f76a7481e3c454377b18d68ceabbeb",
+    "tools/capabilities.py": "f0c4db9b63bd90431d05b1151b09f86ff6ef0540d257f7d3cab711a504fddaa2",
     "esp32fun/esp32fun.h": "993570947cf8a025a1d6b97447a83dcecd921a72f938e66abd7c8a35f5439777",
     "esp32fun/freertos_tick_port.h": "900378df8afe7819bf105ae1459b4b0af1267a33c889d0eb72107bc2f35b46c2",
     "esp32fun/freertos_xtensa_frame.h": "6ac225bde588bf84df001341332d2d8426ff7eaf3d66d207c4cb319ec700c2eb",
@@ -552,44 +552,6 @@
         "reason": "esp32fun/fun_gpspi.h:17:2: error: #error \"fun_gpspi.h: no GPSPI2 target facts for this chip yet (see targets/gpspi_esp32p4.h)\"; 17 | #error \"fun_gpspi.h: no GPSPI2 target facts for this chip yet (see targets/gpspi_esp32p4.h)\""
       }
     },
-    "Maximum clock profile": {
-      "esp32": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32s2": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32s3": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32c2": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32c3": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32c6": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32h2": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32p4": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32c5": {
-        "source_supported": true,
-        "reason": ""
-      }
-    },
     "SDMMC": {
       "esp32": {
         "source_supported": false,
@@ -626,82 +588,6 @@
       "esp32c5": {
         "source_supported": false,
         "reason": "esp32fun/fun_sdmmc.h:26:2: error: #error \"fun_sdmmc.h: no SDMMC host facts for this chip (see targets/sdmmc_esp32p4.h)\"; 26 | #error \"fun_sdmmc.h: no SDMMC host facts for this chip (see targets/sdmmc_esp32p4.h)\""
-      }
-    },
-    "PSRAM": {
-      "esp32": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32s2": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32s3": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32c2": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32c3": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32c6": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32h2": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32p4": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32c5": {
-        "source_supported": true,
-        "reason": ""
-      }
-    },
-    "Sleep": {
-      "esp32": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32s2": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32s3": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32c2": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32c3": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32c6": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32h2": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32p4": {
-        "source_supported": true,
-        "reason": ""
-      },
-      "esp32c5": {
-        "source_supported": true,
-        "reason": ""
       }
     },
     "Async core": {

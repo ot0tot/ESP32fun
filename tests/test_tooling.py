@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Unit and compile-check tests for tooling, runtime features, and radio headers."""
+import hashlib
 import io
 import json
 import os
@@ -208,39 +209,85 @@ class UpdateProtocolTests(unittest.TestCase):
 
 
 class SetupToolTests(unittest.TestCase):
-    def test_zip_extraction_allows_symlinked_staging_root(self):
+    def _run_install_compiler_with_zip(self, zip_entries):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
-            real_root = tmp_path / "real"
-            real_root.mkdir()
-            (real_root / "extracted").mkdir()
-            archive = tmp_path / "tool.zip"
-            with zipfile.ZipFile(archive, "w") as zf:
-                zf.writestr("bin/tool.exe", b"ok")
+            fake_root = tmp_path / "repo"
+            (fake_root / "tools").mkdir(parents=True)
+            archive_path = tmp_path / "tool.zip"
+            with zipfile.ZipFile(archive_path, "w") as zf:
+                for name, data in zip_entries.items():
+                    zf.writestr(name, data)
+            zip_bytes = archive_path.read_bytes()
+            sha256 = hashlib.sha256(zip_bytes).hexdigest()
+            (fake_root / "tools/toolchains.json").write_text(json.dumps({
+                "riscv": {
+                    "version": "test-1.0",
+                    "hosts": {
+                        setup_tool.host_key(): {
+                            "url": "https://example.invalid/tool.zip",
+                            "sha256": sha256,
+                        }
+                    },
+                }
+            }), encoding="utf-8")
 
-            # Simulate an unresolved symlinked extracted directory (e.g. /var -> /private/var on macOS).
-            alias_extracted = tmp_path / "alias" / "extracted"
-            real_extracted = (real_root / "extracted").resolve()
+            # Simulate an unresolved symlinked staging directory (e.g. /var -> /private/var on macOS).
+            alias_staging = tmp_path / "alias_staging"
+            alias_staging.mkdir()
+            real_staging = tmp_path / "real_staging"
+            real_staging.mkdir()
 
             orig_resolve = Path.resolve
 
             def fake_resolve(self, strict=False):
                 s = str(self)
-                prefix = str(alias_extracted)
+                prefix = str(alias_staging)
                 if s == prefix or s.startswith(prefix + os.sep):
-                    mapped = Path(str(real_extracted) + s[len(prefix):])
+                    mapped = Path(str(real_staging) + s[len(prefix):])
                     return orig_resolve(mapped, strict=strict)
                 return orig_resolve(self, strict=strict)
 
-            with zipfile.ZipFile(archive) as bundle:
-                with mock.patch.object(Path, "resolve", fake_resolve):
-                    extracted_root = alias_extracted.resolve()
-                    for name in bundle.namelist():
-                        self.assertTrue((alias_extracted / name).resolve().is_relative_to(extracted_root))
+            class _FakeTempDir:
+                def __init__(self, dir=None):
+                    self.name = str(alias_staging)
+
+                def __enter__(self):
+                    return self.name
+
+                def __exit__(self, exc_type, exc, tb):
+                    return False
+
+            def fake_urlopen(url, timeout=60):
+                return io.BytesIO(zip_bytes)
+
+            with mock.patch.object(setup_tool, "ROOT", fake_root), \
+                 mock.patch.object(setup_tool.tempfile, "TemporaryDirectory", _FakeTempDir), \
+                 mock.patch.object(setup_tool.urllib.request, "urlopen", fake_urlopen), \
+                 mock.patch.object(setup_tool, "find_compiler", return_value=Path("fake-gcc")), \
+                 mock.patch.object(Path, "resolve", fake_resolve):
+                compiler = setup_tool.install_compiler(chip="esp32c3")
+            dest = fake_root / ".tools/riscv-test-1.0"
+            return compiler, (dest / "bin/tool.exe").read_bytes()
+
+    def test_zip_extraction_allows_symlinked_staging_root(self):
+        compiler, extracted = self._run_install_compiler_with_zip({"bin/tool.exe": b"ok"})
+        self.assertEqual(compiler, Path("fake-gcc"))
+        self.assertEqual(extracted, b"ok")
+
+    def test_zip_extraction_rejects_traversal(self):
+        with self.assertRaisesRegex(RuntimeError, "Unsafe archive path"):
+            self._run_install_compiler_with_zip({"../escape.txt": b"bad"})
 
     def test_setup_requires_python_312(self):
-        src = (ROOT / "tools/setup.py").read_text(encoding="utf-8")
-        self.assertIn("sys.version_info < (3, 12)", src)
+        with mock.patch.object(sys, "argv", ["setup.py"]), \
+             mock.patch.object(setup_tool.sys, "version_info", (3, 11, 9)), \
+             mock.patch.object(setup_tool, "find_compiler") as find_cc, \
+             mock.patch.object(setup_tool, "install_compiler") as install_cc:
+            with self.assertRaisesRegex(RuntimeError, "Python 3.12"):
+                setup_tool.main()
+            find_cc.assert_not_called()
+            install_cc.assert_not_called()
 
 
 class BootUploadTests(unittest.TestCase):
@@ -294,12 +341,13 @@ class CheckExamplesTests(unittest.TestCase):
             }), encoding="utf-8")
             ok = subprocess.CompletedProcess([], 0, "", "")
             with mock.patch.object(check_examples, "ROOT", fake_root), \
-                 mock.patch.object(check_examples.subprocess, "run", return_value=ok), \
+                 mock.patch.object(check_examples, "find_python", return_value="python3"), \
+                 mock.patch.object(check_examples.subprocess, "run", return_value=ok) as run, \
                  mock.patch.object(check_examples, "validate_image", return_value={"bytes": 100}) as val:
-                rc = None
                 with mock.patch.object(sys, "argv", ["check_examples.py", "--chip", "esp32c3"]):
                     rc = check_examples.main()
                 self.assertEqual(rc, 0)
+                self.assertIn("--ram-image", run.call_args.args[0])
                 self.assertEqual(val.call_args.kwargs.get("memory_profile"), "runtime")
                 self.assertEqual(val.call_args.kwargs.get("ram_boot"), True)
 
@@ -336,7 +384,10 @@ class CrossCompileSmokeTests(unittest.TestCase):
             cls.cc = find_compiler(chip="esp32c3")
         except RuntimeError:
             cls.cc = None
-        cls.python = find_python()
+        try:
+            cls.python = find_python()
+        except RuntimeError:
+            cls.python = None
 
     def test_radio_headers_syntax_check_esp32c3(self):
         if not self.cc:
@@ -353,9 +404,8 @@ class CrossCompileSmokeTests(unittest.TestCase):
                 self.assertEqual(res.returncode, 0, res.stderr)
 
     def test_runtime_feature_builds_esp32c3(self):
-        if not self.cc:
-            self.skipTest("RISC-V ESP compiler not available")
-        (ROOT / "build").mkdir(exist_ok=True)
+        if not self.cc or not self.python:
+            self.skipTest("RISC-V ESP compiler or esptool Python not available")
         combos = (
             ("interrupts", "time"),
             ("flash", "settings"),
@@ -364,7 +414,7 @@ class CrossCompileSmokeTests(unittest.TestCase):
         )
         for combo in combos:
             with self.subTest(features=combo):
-                with tempfile.TemporaryDirectory(dir=ROOT / "build") as folder:
+                with tempfile.TemporaryDirectory() as folder:
                     project = Path(folder)
                     (project / "main.c").write_text('#include "esp32fun.h"\nint main(void) { return 0; }\n', encoding="utf-8")
                     cmd = [

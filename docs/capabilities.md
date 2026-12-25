@@ -20,10 +20,7 @@ are recorded separately in [validation notes](validation.md).
 | RMT RX GDMA | Backend needed | Backend needed | Implemented | Backend needed | Backend needed | Backend needed | Backend needed | Backend needed | Backend needed |
 | AES block accelerator | Backend needed | Backend needed | Backend needed | Backend needed | Implemented | Backend needed | Backend needed | Backend needed | Backend needed |
 | GPSPI | Backend needed | Backend needed | Backend needed | Backend needed | Backend needed | Backend needed | Backend needed | Implemented | Backend needed |
-| Maximum clock profile | Implemented | Implemented | Implemented | Implemented | Implemented | Implemented | Implemented | Implemented | Implemented |
 | SDMMC | Backend needed | Backend needed | Backend needed | Backend needed | Backend needed | Backend needed | Backend needed | Implemented | Backend needed |
-| PSRAM | Implemented | Implemented | Implemented | Implemented | Implemented | Implemented | Implemented | Implemented | Implemented |
-| Sleep | Implemented | Implemented | Implemented | Implemented | Implemented | Implemented | Implemented | Implemented | Implemented |
 | Async core | Implemented | Implemented | Implemented | Implemented | Implemented | Implemented | Implemented | Implemented | Implemented |
 | Async SPI GDMA | Backend needed | Backend needed | Implemented | Backend needed | Implemented | Backend needed | Backend needed | Backend needed | Backend needed |
 | Async UART UHCI DMA | Implemented | Backend needed | Backend needed | Backend needed | Implemented | Backend needed | Backend needed | Backend needed | Backend needed |
