@@ -444,10 +444,10 @@ static inline int fun_wifi_wpa2_receive_ex(fun_wifi_wpa2 *security,const uint8_t
     if(info==0x008au){
         if(fun_wifi_be16(packet+7)!=16u)return FUN_WIFI_CRYPTO_INVALID;
         uint8_t any=0;for(unsigned i=0;i<32;++i)any|=packet[17+i];if(!any)return FUN_WIFI_CRYPTO_INVALID;
-        if(security->replay_valid&&replay<security->replay)return FUN_WIFI_CRYPTO_REPLAY;
+        if(security->replay_valid&&replay<=security->replay)return FUN_WIFI_CRYPTO_REPLAY;
         unsigned same=security->candidate_valid&&!security->pending_install&&
-                      replay==security->candidate_replay&&fun_radio_equal(packet+17,security->anonce,32);
-        if(security->replay_valid&&replay==security->replay&&!same)return FUN_WIFI_CRYPTO_REPLAY;
+                      fun_radio_equal(packet+17,security->anonce,32);
+        if(same&&replay<security->candidate_replay)return FUN_WIFI_CRYPTO_REPLAY;
         if(!same){
             if(security->random(security->random_user,security->snonce,32))return FUN_WIFI_CRYPTO_ERROR;
             any=0;for(unsigned i=0;i<32;++i)any|=security->snonce[i];if(!any)return FUN_WIFI_CRYPTO_ERROR;
@@ -455,7 +455,7 @@ static inline int fun_wifi_wpa2_receive_ex(fun_wifi_wpa2 *security,const uint8_t
             fun_wifi_wpa2_ptk(security->pmk,security->own,security->ap,security->snonce,security->anonce,security->candidate_ptk);
             security->candidate_valid=1;security->candidate_replay=replay;
             security->pending_install=0;fun_wifi_secret_clear(security->pending_gtk,sizeof(security->pending_gtk));
-        }
+        }else security->candidate_replay=replay;
         /* IEEE 802.11-2016 12.7.6.2: do not update replay or leave ESTABLISHED
          * on an unauthenticated M1. */
         if(!security->tk_valid)security->state=FUN_WIFI_WPA2_WAIT_M3;
@@ -465,7 +465,7 @@ static inline int fun_wifi_wpa2_receive_ex(fun_wifi_wpa2 *security,const uint8_t
     if((!pairwise&&!group)||!key_bytes||key_bytes>264u||(key_bytes&7u)||key_bytes<24u)return FUN_WIFI_CRYPTO_INVALID;
     if(pairwise&&(!security->candidate_valid||fun_wifi_be16(packet+7)!=16u||
         !fun_radio_equal(packet+17,security->anonce,32)))return FUN_WIFI_CRYPTO_NOT_READY;
-    if(group&&(!security->tk_valid||security->state!=FUN_WIFI_WPA2_ESTABLISHED))return FUN_WIFI_CRYPTO_NOT_READY;
+    if(group&&(!security->tk_valid||security->state!=FUN_WIFI_WPA2_ESTABLISHED||security->pending_install))return FUN_WIFI_CRYPTO_NOT_READY;
     if(security->replay_valid&&replay<security->replay)return FUN_WIFI_CRYPTO_REPLAY;
     const uint8_t *ptk=group?security->ptk:security->candidate_ptk;
     uint8_t mic[20];fun_wifi_wpa2_mic(ptk,packet,bytes,mic);

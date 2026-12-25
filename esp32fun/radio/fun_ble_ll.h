@@ -88,14 +88,6 @@ static inline int fun_ble_ll_parameters_valid(const fun_ble_ll_parameters *p)
         p->window_offset<=p->interval &&
         (uint64_t)p->timeout*10000u>(uint64_t)(p->latency+1u)*p->interval*2500u;
 }
-static inline int fun_ble_ll_update_parameters_valid(const fun_ble_ll_parameters *p,uint16_t old_interval)
-{
-    return p && p->interval>=6u && p->interval<=3200u && p->latency<=499u &&
-        p->timeout>=10u && p->timeout<=3200u && p->window_size>=1u &&
-        p->window_size<=8u && p->window_size<p->interval &&
-        p->window_offset<=old_interval &&
-        (uint64_t)p->timeout*10000u>(uint64_t)(p->latency+1u)*p->interval*2500u;
-}
 static inline unsigned fun_ble_ll_channel(const uint8_t map[5],unsigned unmapped)
 {
     if(!map || unmapped>=37u || fun_ble_ll_map_count(map)<2u)return 37u;
@@ -315,7 +307,7 @@ static inline int fun_ble_ll_control(fun_ble_ll *ll,const uint8_t *data,unsigned
         p.latency=fun_radio_le16(data+6);p.timeout=fun_radio_le16(data+8);
         unsigned instant=fun_radio_le16(data+10),distance=(uint16_t)(instant-ll->event);
         if(!distance || distance>=0x8000u) {fun_ble_ll_disconnect(ll,0x28);return FUN_BLE_LL_STATE;}
-        if(!fun_ble_ll_update_parameters_valid(&p,ll->parameters.interval))return FUN_RADIO_INVALID;
+        if(!fun_ble_ll_parameters_valid(&p))return FUN_RADIO_INVALID;
         ll->update=p;ll->update_instant=(uint16_t)instant;ll->have_update=1;return 0;
     }
     int result=fun_ble_ll_enqueue(ll,3,response,count,0);
@@ -350,8 +342,8 @@ static inline int fun_ble_ll_receive(fun_ble_ll *ll,uint32_t aa,unsigned channel
         unsigned terminate=ll->tx.terminate;ll->tx_active=ll->tx_sent=0;ll->tx_sn^=1u;
         if(terminate) {fun_ble_ll_disconnect(ll,ll->close_reason);return 0;}
     }
-    if(ll->state==FUN_BLE_LL_TERMINATING)return 0;
     ll->reply_pending=1;ll->reply_us=end+FUN_BLE_LL_IFS_US;ll->next_rx_us=0;
+    if(ll->state==FUN_BLE_LL_TERMINATING)return 0;
     if(((pdu[0]>>3)&1u)!=ll->rx_sn) {++ll->duplicates;return FUN_BLE_LL_DUPLICATE;}
     unsigned llid=pdu[0]&3u;
     if(pdu[1] && ll->queue_count>=FUN_BLE_LL_QUEUE && !(llid==3u && pdu[2]==2u))

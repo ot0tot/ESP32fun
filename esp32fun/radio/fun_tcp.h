@@ -27,7 +27,7 @@ typedef struct {
 } fun_tcp_config;
 typedef struct {
     fun_tcp_config config;unsigned state,tx_bytes,rx_bytes,peer_mss,peer_window;
-    unsigned outstanding,tx_flags,attempts,ack_pending,peer_fin,rtt_valid,persist_requested;
+    unsigned outstanding,tx_flags,attempts,sent,rtt_ambiguous,ack_pending,peer_fin,rtt_valid,persist_requested;
     uint8_t probe_byte;
     uint16_t local_port,remote_port;uint32_t local_ip,remote_ip,generation;
     uint32_t snd_una,snd_nxt,rcv_nxt,tx_seq;
@@ -59,7 +59,7 @@ static inline int fun_tcp_connect(fun_tcp *ctx,uint32_t destination,unsigned loc
     ctx->generation=ctx->config.ip->generation;ctx->local_port=(uint16_t)local_port;ctx->remote_port=(uint16_t)remote_port;
     ctx->snd_una=ctx->tx_seq=initial_sequence;ctx->snd_nxt=initial_sequence+1u;
     ctx->rcv_nxt=0;ctx->tx_flags=FUN_TCP_SYN;ctx->tx_bytes=ctx->rx_bytes=0;
-    ctx->outstanding=1;ctx->attempts=ctx->ack_pending=ctx->peer_fin=ctx->rtt_valid=ctx->persist_requested=0;ctx->probe_byte=0;
+    ctx->outstanding=1;ctx->attempts=ctx->sent=ctx->rtt_ambiguous=ctx->ack_pending=ctx->peer_fin=ctx->rtt_valid=ctx->persist_requested=0;ctx->probe_byte=0;
     ctx->peer_mss=536;ctx->peer_window=0;ctx->rto_us=1000000;
     ctx->deadline_us=deadline;ctx->next_us=now;ctx->state=FUN_TCP_SYN_SENT;ctx->error=0;return 0;
 }
@@ -79,7 +79,7 @@ static inline void fun_tcp_cancel_queued(fun_tcp *ctx)
     }
 }
 static inline int fun_tcp_fail(fun_tcp *ctx,int error)
-{fun_tcp_cancel_queued(ctx);ctx->state=FUN_TCP_FAILED;ctx->error=error;ctx->outstanding=ctx->ack_pending=ctx->persist_requested=0;return error;}
+{fun_tcp_cancel_queued(ctx);ctx->state=FUN_TCP_FAILED;ctx->error=error;ctx->outstanding=ctx->sent=ctx->rtt_ambiguous=ctx->ack_pending=ctx->persist_requested=0;return error;}
 static inline int fun_tcp_emit(fun_tcp *ctx,unsigned flags,uint32_t sequence,
     const uint8_t *payload,unsigned bytes,uint64_t now)
 {
@@ -120,8 +120,9 @@ static inline int fun_tcp_poll(fun_tcp *ctx,uint64_t now)
         if(ctx->attempts>=ctx->config.max_attempts)return fun_tcp_fail(ctx,FUN_TCP_TIMEOUT);
         int result=fun_tcp_emit(ctx,ctx->tx_flags,ctx->tx_seq,ctx->config.tx,ctx->tx_bytes,now);
         if(result)return result;
-        if(!ctx->attempts)ctx->first_sent_us=now;
-        else ctx->rto_us=ctx->rto_us<30000000u?ctx->rto_us*2u:60000000u;
+        if(!ctx->sent){ctx->first_sent_us=now;ctx->sent=1;}
+        else ctx->rtt_ambiguous=1;
+        if(ctx->attempts)ctx->rto_us=ctx->rto_us<30000000u?ctx->rto_us*2u:60000000u;
         ++ctx->attempts;ctx->next_us=fun_ipv4_later(now,ctx->rto_us);
         if(ctx->tx_flags&FUN_TCP_ACK)ctx->ack_pending=0;
         return 0;
@@ -161,7 +162,7 @@ static inline int fun_tcp_write(fun_tcp *ctx,const uint8_t *payload,unsigned byt
         return FUN_IPV4_BUSY;
     }
     fun_radio_move(ctx->config.tx,payload,bytes);ctx->tx_bytes=bytes;ctx->tx_seq=ctx->snd_nxt;ctx->snd_nxt+=bytes;
-    ctx->outstanding=1;ctx->tx_flags=FUN_TCP_ACK|FUN_TCP_PSH;ctx->attempts=0;ctx->next_us=now;return (int)bytes;
+    ctx->outstanding=1;ctx->tx_flags=FUN_TCP_ACK|FUN_TCP_PSH;ctx->attempts=ctx->sent=ctx->rtt_ambiguous=0;ctx->next_us=now;return (int)bytes;
 }
 static inline int fun_tcp_read(fun_tcp *ctx,uint8_t *out,unsigned capacity)
 {
@@ -179,7 +180,7 @@ static inline int fun_tcp_close(fun_tcp *ctx,uint64_t now)
     if(now>=ctx->deadline_us)return fun_tcp_fail(ctx,FUN_TCP_TIMEOUT);
     ctx->state=ctx->state==FUN_TCP_ESTABLISHED?FUN_TCP_FIN_WAIT1:FUN_TCP_LAST_ACK;
     ctx->tx_seq=ctx->snd_nxt++;ctx->tx_bytes=0;ctx->tx_flags=FUN_TCP_FIN|FUN_TCP_ACK;
-    ctx->outstanding=1;ctx->attempts=0;ctx->persist_requested=0;ctx->next_us=now;return 0;
+    ctx->outstanding=1;ctx->attempts=ctx->sent=ctx->rtt_ambiguous=0;ctx->persist_requested=0;ctx->next_us=now;return 0;
 }
 static inline void fun_tcp_timewait(fun_tcp *ctx,uint64_t now)
 {ctx->state=FUN_TCP_TIME_WAIT;ctx->persist_requested=0;ctx->timewait_us=fun_ipv4_later(now,120000000u);if(ctx->deadline_us<ctx->timewait_us)ctx->deadline_us=ctx->timewait_us;}
@@ -221,7 +222,7 @@ static inline int fun_tcp_receive(fun_tcp *ctx,const uint8_t *frame,unsigned byt
         if((flags&(FUN_TCP_SYN|FUN_TCP_ACK|FUN_TCP_FIN))!=(FUN_TCP_SYN|FUN_TCP_ACK)||ack!=ctx->snd_nxt||!ctx->attempts)return FUN_IPV4_FILTERED;
         ctx->rcv_nxt=seq+1u;ctx->snd_una=ack;ctx->peer_mss=peer_mss;ctx->peer_window=fun_ipv4_be16(tcp+14);
         if(ctx->attempts==1u)fun_tcp_rtt(ctx,now-ctx->first_sent_us);else if(ctx->rto_us<3000000u)ctx->rto_us=3000000u;
-        ctx->outstanding=0;ctx->tx_bytes=0;ctx->state=FUN_TCP_ESTABLISHED;ctx->ack_pending=1;
+        ctx->outstanding=0;ctx->tx_bytes=0;ctx->sent=ctx->rtt_ambiguous=0;ctx->state=FUN_TCP_ESTABLISHED;ctx->ack_pending=1;
         if(payload_bytes){unsigned n=payload_bytes<ctx->config.rx_capacity?payload_bytes:ctx->config.rx_capacity;
             fun_radio_move(ctx->config.rx,tcp+header,n);ctx->rx_bytes=n;ctx->rcv_nxt+=n;}
         return 0;
@@ -251,6 +252,7 @@ static inline int fun_tcp_receive(fun_tcp *ctx,const uint8_t *frame,unsigned byt
         }else{ctx->ack_pending=1;return FUN_IPV4_FILTERED;}
     }
     if(fun_tcp_before(ctx->snd_nxt,ack)){ctx->ack_pending=1;return FUN_RADIO_INVALID;}
+    if(ctx->outstanding&&!ctx->sent&&fun_tcp_before(ctx->snd_una,ack))return FUN_RADIO_INVALID;
     if(!fun_tcp_before(ack,ctx->snd_una)){
         ctx->peer_window=fun_ipv4_be16(tcp+14);if(ctx->peer_window)ctx->persist_requested=0;
     }
@@ -260,8 +262,8 @@ static inline int fun_tcp_receive(fun_tcp *ctx,const uint8_t *frame,unsigned byt
         if(ctx->tx_bytes&&advanced<=ctx->tx_bytes)ctx->probe_byte=ctx->config.tx[advanced-1u];
         ctx->snd_una=ack;ctx->tx_seq=ack;
         if(ack==ctx->snd_nxt){
-            if(ctx->attempts==1u)fun_tcp_rtt(ctx,now-ctx->first_sent_us);
-            ctx->outstanding=0;ctx->tx_bytes=0;
+            if(!ctx->rtt_ambiguous)fun_tcp_rtt(ctx,now-ctx->first_sent_us);
+            ctx->outstanding=0;ctx->tx_bytes=0;ctx->sent=ctx->rtt_ambiguous=0;
             if(ctx->state==FUN_TCP_FIN_WAIT1)ctx->state=FUN_TCP_FIN_WAIT2;
             else if(ctx->state==FUN_TCP_CLOSING)fun_tcp_timewait(ctx,now);
             else if(ctx->state==FUN_TCP_LAST_ACK){ctx->state=FUN_TCP_CLOSED;return 0;}

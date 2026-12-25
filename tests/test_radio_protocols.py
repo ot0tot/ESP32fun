@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 C_TEST_SOURCE = r'''
 #include <assert.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -395,16 +396,48 @@ static void test_wpa2_security(void) {
     assert(memcmp(ptk1, ptk2, 48) != 0);
     assert(fun_wifi_station_tx_done(&st, info.token, 1, 302) == 0);
 
-    /* Rekey M3 (encrypted under old PTK, MIC under new ptk2) */
+    /* M1 retransmission with incremented replay counter + same ANonce MUST reuse SNonce */
+    size_t rkm1_retry_len = build_eapol_m1(rk_m1, 5, rekey_anonce);
+    kflen = fun_wifi_data_build(rk_frame, sizeof(rk_frame), 2, sta_mac, ap_mac, ap_mac, 10, 0x888e, rk_m1, rkm1_retry_len);
+    kelen = fun_wifi_ccmp_seal(&sec.crypto, ptk1 + 32, &ap_tx_pn, 0, rk_frame, (size_t)kflen, rk_enc, sizeof(rk_enc));
+    assert(fun_wifi_station_data_rx(&st, rk_enc, (size_t)kelen, scratch, sizeof(scratch), &msdu, 303) == FUN_RADIO_UNSUPPORTED);
+    assert(sec.replay == 3u);
+    assert(sec.candidate_replay == 5u);
+    txlen = fun_wifi_station_tx(&st, 303, tx, sizeof(tx), &info);
+    assert(txlen > 0);
+    declen = fun_wifi_ccmp_open(&sec.crypto, ptk1 + 32, &ap_rx_pn, 0, tx, (size_t)txlen, tx_dec, sizeof(tx_dec));
+    assert(declen > 0);
+    assert(fun_wifi_data_parse(tx_dec, (size_t)declen, &rkm2_msdu) == 0);
+    assert(memcmp(rkm2_msdu.payload + 17, snonce2, 32) == 0);
+    assert(fun_wifi_be64(rkm2_msdu.payload + 9) == 5u);
+    assert(fun_wifi_station_tx_done(&st, info.token, 1, 304) == 0);
+
+    /* Replay of older M1 (replay=4 < candidate_replay=5) must be rejected */
+    assert(fun_wifi_wpa2_receive_ex(&sec, rk_m1, build_eapol_m1(rk_m1, 4, rekey_anonce), 1, 304) == FUN_WIFI_CRYPTO_REPLAY);
+    /* Replay of M1 at or below authenticated replay counter must be rejected */
+    assert(fun_wifi_wpa2_receive_ex(&sec, rk_m1, build_eapol_m1(rk_m1, 3, rekey_anonce), 1, 304) == FUN_WIFI_CRYPTO_REPLAY);
+
+    /* Rekey M3 (encrypted under old PTK, MIC under original ptk2) must succeed */
     uint8_t rk_m3[256];
-    size_t rkm3_len = build_eapol_m3(rk_m3, ptk2, 5, rekey_anonce, gtk2, 2, 25);
-    kflen = fun_wifi_data_build(rk_frame, sizeof(rk_frame), 2, sta_mac, ap_mac, ap_mac, 10, 0x888e, rk_m3, rkm3_len);
+    size_t rkm3_len = build_eapol_m3(rk_m3, ptk2, 6, rekey_anonce, gtk2, 2, 25);
+    kflen = fun_wifi_data_build(rk_frame, sizeof(rk_frame), 2, sta_mac, ap_mac, ap_mac, 11, 0x888e, rk_m3, rkm3_len);
     kelen = fun_wifi_ccmp_seal(&sec.crypto, ptk1 + 32, &ap_tx_pn, 0, rk_frame, (size_t)kflen, rk_enc, sizeof(rk_enc));
     assert(fun_wifi_station_data_rx(&st, rk_enc, (size_t)kelen, scratch, sizeof(scratch), &msdu, 305) == FUN_RADIO_UNSUPPORTED);
 
     /* MUST still hold OLD ptk1 and non-zero tx_pn BEFORE M4 tx_done! */
     assert(memcmp(sec.ptk, ptk1, 48) == 0);
     assert(sec.tx_pn > 0);
+    assert(sec.pending_install == 1 && sec.tx_kind == 4u);
+
+    /* G1 arriving while M4 awaits tx_done must return NOT_READY and preserve queued M4 */
+    uint8_t gtk3[16];
+    for (unsigned i = 0; i < 16; ++i) gtk3[i] = (uint8_t)(0xa0u + i);
+    uint8_t g1_collision[256];
+    size_t g1_col_len = build_eapol_g1(g1_collision, ptk1, 7, gtk3, 3, 30);
+    assert(fun_wifi_wpa2_receive_ex(&sec, g1_collision, g1_col_len, 1, 305) == FUN_WIFI_CRYPTO_NOT_READY);
+    assert(sec.tx_kind == 4u && sec.pending_install == 1);
+    assert(sec.gtk_valid == (1u << 2));
+    assert(sec.replay == 6u);
 
     txlen = fun_wifi_station_tx(&st, 306, tx, sizeof(tx), &info);
     assert(txlen > 0);
@@ -420,11 +453,38 @@ static void test_wpa2_security(void) {
     assert(sec.tx_pn == 0);
     assert(sec.pairwise_installs == 2u);
 
+    /* 6b. rx_secure must return 0 for group-addressed CCMP 0x888e without burning gtk_rx_pn */
+    uint8_t grp_eapol_plain[512], grp_eapol_enc[512], dummy_g1[256];
+    gtk2_pn = 30; /* above rekey M3 RSC=25 */
+    size_t dummy_g1_len = build_eapol_g1(dummy_g1, ptk2, 8, gtk3, 3, 30);
+    int ge_len = fun_wifi_data_build(grp_eapol_plain, sizeof(grp_eapol_plain), 2, bcast, ap_mac, ap_mac, 12, 0x888e, dummy_g1, dummy_g1_len);
+    int ge_elen = fun_wifi_ccmp_seal(&sec.crypto, gtk2, &gtk2_pn, 2, grp_eapol_plain, (size_t)ge_len, grp_eapol_enc, sizeof(grp_eapol_enc));
+    assert(ge_elen > 0);
+    uint64_t gtk_pn_before = sec.gtk_rx_pn[2][16];
+    assert(fun_wifi_station_rx_secure(&st, grp_eapol_enc, (size_t)ge_elen, scratch, sizeof(scratch), 308) == 0);
+    assert(sec.gtk_rx_pn[2][16] == gtk_pn_before);
+    /* Unicast CCMP to another STA returns 0 without touching rx_pn */
+    const uint8_t other_sta[6] = {0x02, 0x99, 0x88, 0x77, 0x66, 0x55};
+    uint8_t other_plain[512], other_enc[512];
+    int o_len = fun_wifi_data_build(other_plain, sizeof(other_plain), 2, other_sta, ap_mac, ap_mac, 13, 0x888e, dummy_g1, dummy_g1_len);
+    int o_elen = fun_wifi_ccmp_seal(&sec.crypto, ptk2 + 32, &ap_tx_pn, 0, other_plain, (size_t)o_len, other_enc, sizeof(other_enc));
+    assert(o_elen > 0);
+    uint64_t rx_pn_before = sec.rx_pn[16];
+    assert(fun_wifi_station_rx_secure(&st, other_enc, (size_t)o_elen, scratch, sizeof(scratch), 309) == 0);
+    assert(sec.rx_pn[16] == rx_pn_before);
+    /* Group frame must still open cleanly via wpa2_open (PN was not burned) */
+    assert(fun_wifi_wpa2_open(&sec, grp_eapol_enc, (size_t)ge_elen, scratch, sizeof(scratch)) > 0);
+
     /* 7. fun_wifi_wpa2_deinit zeroes PMK and entire context */
     fun_wifi_wpa2_deinit(&sec);
     uint8_t zero32[32] = {0};
     assert(memcmp(sec.pmk, zero32, 32) == 0);
     assert(sec.initialized == 0);
+
+    /* 8. rx_secure returns NOT_READY when security context is not established */
+    assert(fun_wifi_wpa2_init(&sec, pmk, sta_mac, NULL, test_rng, NULL) == 0);
+    assert(fun_wifi_station_rx_secure(&st, grp_eapol_enc, (size_t)ge_elen, scratch, sizeof(scratch), 310) == FUN_WIFI_CRYPTO_NOT_READY);
+    fun_wifi_wpa2_deinit(&sec);
 }
 
 static void build_connect_ind(uint8_t ind[36], uint8_t hdr0, const uint8_t peer[6],
@@ -500,12 +560,12 @@ static void test_ble(void) {
     assert(ll.sync_us == expected_sync);
     assert(ll.anchor_min_us == expected_min + (uint64_t)ll.parameters.interval * 1250u);
 
-    /* 2. WinOffset validated against old interval (old=20, new=10, offset=15 => valid; offset=25 => invalid) */
+    /* 2. WinOffset validated against NEW interval per BT Core Spec Vol 6 Part B 2.4.2.1 / 5.1.1 */
     uint8_t upd[12] = {0};
     upd[0] = 0; /* LL_CONNECTION_UPDATE_IND */
     upd[1] = 2; /* WinSize */
-    fun_radio_put16(upd + 2, 25); /* > old_interval (20) */
-    fun_radio_put16(upd + 4, 30); /* <= new_interval (30), would have passed old buggy check! */
+    fun_radio_put16(upd + 2, 15); /* > new_interval (10), even though <= old_interval (20) */
+    fun_radio_put16(upd + 4, 10);
     fun_radio_put16(upd + 6, 0);
     fun_radio_put16(upd + 8, 100);
     fun_radio_put16(upd + 10, (uint16_t)(ll.event + 6));
@@ -513,8 +573,8 @@ static void test_ble(void) {
     assert(fun_ble_ll_control(&ll, upd, 12) == FUN_RADIO_INVALID);
     assert(ll.queue_count == qbefore); /* must NOT enqueue LL_UNKNOWN_RSP */
 
-    fun_radio_put16(upd + 2, 15); /* <= old_interval (20) */
-    fun_radio_put16(upd + 4, 10); /* > new_interval (10), valid against old! */
+    fun_radio_put16(upd + 2, 25); /* <= new_interval (30), even though > old_interval (20) */
+    fun_radio_put16(upd + 4, 30);
     assert(fun_ble_ll_control(&ll, upd, 12) == 0);
     assert(ll.have_update == 1);
 
@@ -537,7 +597,91 @@ static void test_ble(void) {
     uint8_t ver[6] = {0x0c, 0, 0, 0, 0, 0};
     assert(fun_ble_ll_control(&ll, ver, 6) == FUN_BLE_LL_STATE);
 
-    /* 3. ATT 0x06 response format has no length byte at out[1] */
+    /* 2b. Local fun_ble_ll_terminate() must transmit LL_TERMINATE_IND, retransmit on NACK, and disconnect on ACK */
+    fun_ble_ll ll_t;
+    assert(fun_ble_ll_init(&ll_t, own, 1, 50, 0x1234) == 0);
+    assert(fun_ble_ll_advertise(&ll_t, (const uint8_t *)"\x02\x01\x06", 3, NULL, 0, 100000u, 0) == 0);
+    advlen = fun_ble_ll_adv_prepare(&ll_t, 0, 0, adv, sizeof(adv), &job);
+    assert(advlen > 0 && fun_ble_ll_tx_complete(&ll_t, &job, 0, 1) == 0);
+    build_connect_ind(ind, 0xc5, peer, own, aa, 20, 2, 2, 100);
+    ind_end = ll_t.adv_end_us + 150u + fun_ble_ll_airtime_us(36);
+    assert(fun_ble_ll_adv_receive(&ll_t, ind, 36, job.channel, ll_t.adv_end_us + 150u,
+                                  ind_end, 1, adv, sizeof(adv), &job) == 0);
+    assert(fun_ble_ll_window_next(&ll_t, ll_t.anchor_min_us, &win) == 0);
+    assert(fun_ble_ll_receive(&ll_t, aa, win.channel, win.open_us + 50,
+                              win.open_us + 50 + fun_ble_ll_airtime_us(2), empty, 2, 1) == 0);
+    assert(ll_t.state == FUN_BLE_LL_CONNECTED);
+    txlen = fun_ble_ll_tx_prepare(&ll_t, ll_t.reply_us, out_pdu, sizeof(out_pdu), &job);
+    assert(txlen > 0 && fun_ble_ll_tx_complete(&ll_t, &job, ll_t.reply_us, 1) == 0);
+
+    assert(fun_ble_ll_terminate(&ll_t, 0x13u) == 0);
+    assert(ll_t.state == FUN_BLE_LL_TERMINATING);
+    /* First peer packet does not ACK the previous empty PDU -> retransmit empty PDU (MD=1 keeps event open) */
+    assert(fun_ble_ll_window_next(&ll_t, ll_t.anchor_min_us, &win) == 0);
+    uint64_t t_rx = (win.open_us + win.last_start_us) / 2u;
+    uint8_t peer_nack[2] = {0x09, 0x00}; /* NESN=0 (does not ack tx_sn=0) */
+    assert(fun_ble_ll_receive(&ll_t, aa, win.channel, t_rx, t_rx + fun_ble_ll_airtime_us(2),
+                              peer_nack, 2, 1) == 0);
+    assert(ll_t.reply_pending == 1);
+    txlen = fun_ble_ll_tx_prepare(&ll_t, ll_t.reply_us, out_pdu, sizeof(out_pdu), &job);
+    assert(txlen == 2 && (out_pdu[0] & 3u) == 1u && (out_pdu[0] & 0x10u)); /* MD=1 */
+    assert(fun_ble_ll_tx_complete(&ll_t, &job, ll_t.reply_us, 1) == 0);
+    /* Peer ACKs previous empty PDU inside same event -> dequeues and transmits LL_TERMINATE_IND */
+    assert(fun_ble_ll_window_next(&ll_t, ll_t.next_rx_us, &win) == 0);
+    t_rx = (win.open_us + win.last_start_us) / 2u;
+    uint8_t peer_ack_prev[2] = {(uint8_t)(0x09u | (((ll_t.tx_sn ^ 1u) & 1u) << 2)), 0x00};
+    assert(fun_ble_ll_receive(&ll_t, aa, win.channel, t_rx, t_rx + fun_ble_ll_airtime_us(2),
+                              peer_ack_prev, 2, 1) == 0);
+    assert(ll_t.reply_pending == 1);
+    txlen = fun_ble_ll_tx_prepare(&ll_t, ll_t.reply_us, out_pdu, sizeof(out_pdu), &job);
+    assert(txlen == 4 && (out_pdu[0] & 3u) == 3u && out_pdu[1] == 2u && out_pdu[2] == 2u && out_pdu[3] == 0x13u);
+    assert(fun_ble_ll_tx_complete(&ll_t, &job, ll_t.reply_us, 1) == 0);
+    /* Peer NACKs LL_TERMINATE_IND -> must retransmit in next event */
+    assert(fun_ble_ll_window_next(&ll_t, ll_t.anchor_min_us, &win) == 0);
+    t_rx = (win.open_us + win.last_start_us) / 2u;
+    peer_nack[0] = (uint8_t)(0x01u | ((ll_t.tx_sn & 1u) << 2)); /* NESN == tx_sn */
+    assert(fun_ble_ll_receive(&ll_t, aa, win.channel, t_rx, t_rx + fun_ble_ll_airtime_us(2),
+                              peer_nack, 2, 1) == 0);
+    assert(ll_t.state == FUN_BLE_LL_TERMINATING && ll_t.reply_pending == 1);
+    txlen = fun_ble_ll_tx_prepare(&ll_t, ll_t.reply_us, out_pdu, sizeof(out_pdu), &job);
+    assert(txlen == 4 && out_pdu[2] == 2u && out_pdu[3] == 0x13u);
+    assert(fun_ble_ll_tx_complete(&ll_t, &job, ll_t.reply_us, 1) == 0);
+    /* Peer ACKs LL_TERMINATE_IND -> disconnects cleanly */
+    assert(fun_ble_ll_window_next(&ll_t, ll_t.anchor_min_us, &win) == 0);
+    t_rx = (win.open_us + win.last_start_us) / 2u;
+    uint8_t peer_ack[2] = {(uint8_t)(0x01u | (((ll_t.tx_sn ^ 1u) & 1u) << 2)), 0x00};
+    assert(fun_ble_ll_receive(&ll_t, aa, win.channel, t_rx, t_rx + fun_ble_ll_airtime_us(2),
+                              peer_ack, 2, 1) == 0);
+    assert(ll_t.state == FUN_BLE_LL_IDLE && ll_t.close_reason == 0x13u);
+
+    /* 2c. Remote LL_TERMINATE_IND ACK retry after TX deadline miss */
+    assert(fun_ble_ll_init(&ll_t, own, 1, 50, 0x1234) == 0);
+    assert(fun_ble_ll_advertise(&ll_t, (const uint8_t *)"\x02\x01\x06", 3, NULL, 0, 100000u, 0) == 0);
+    advlen = fun_ble_ll_adv_prepare(&ll_t, 0, 0, adv, sizeof(adv), &job);
+    assert(advlen > 0 && fun_ble_ll_tx_complete(&ll_t, &job, 0, 1) == 0);
+    ind_end = ll_t.adv_end_us + 150u + fun_ble_ll_airtime_us(36);
+    assert(fun_ble_ll_adv_receive(&ll_t, ind, 36, job.channel, ll_t.adv_end_us + 150u,
+                                  ind_end, 1, adv, sizeof(adv), &job) == 0);
+    assert(fun_ble_ll_window_next(&ll_t, ll_t.anchor_min_us, &win) == 0);
+    uint8_t peer_term[4] = {0x03, 0x02, 0x02, 0x16};
+    assert(fun_ble_ll_receive(&ll_t, aa, win.channel, win.open_us + 50,
+                              win.open_us + 50 + fun_ble_ll_airtime_us(4), peer_term, 4, 1) == 0);
+    assert(ll_t.state == FUN_BLE_LL_TERMINATING && ll_t.remote_terminate == 1);
+    txlen = fun_ble_ll_tx_prepare(&ll_t, ll_t.reply_us, out_pdu, sizeof(out_pdu), &job);
+    assert(txlen == 2);
+    assert(fun_ble_ll_tx_complete(&ll_t, &job, ll_t.reply_us, 0) == FUN_BLE_LL_DEADLINE);
+    assert(ll_t.state == FUN_BLE_LL_TERMINATING);
+    assert(fun_ble_ll_window_next(&ll_t, ll_t.anchor_min_us, &win) == 0);
+    assert(fun_ble_ll_receive(&ll_t, aa, win.channel, win.open_us + 50,
+                              win.open_us + 50 + fun_ble_ll_airtime_us(4), peer_term, 4, 1) == 0);
+    assert(ll_t.reply_pending == 1);
+    txlen = fun_ble_ll_tx_prepare(&ll_t, ll_t.reply_us, out_pdu, sizeof(out_pdu), &job);
+    assert(txlen == 2);
+    assert(fun_ble_ll_tx_complete(&ll_t, &job, ll_t.reply_us, 1) == 0);
+    assert(ll_t.state == FUN_BLE_LL_IDLE && ll_t.close_reason == 0x16u);
+
+    /* 3. ATT 0x06 response format has no length byte at out[1] (check both services);
+     *    contrast with 2-match Read By Group Type (0x10) which carries length at out[1]. */
     fun_ble_att_server att;
     fun_ble_att_init(&att);
     uint8_t att_req[9] = {0x06, 0x01, 0x00, 0x09, 0x00, 0x00, 0x28, 0x00, 0x18};
@@ -545,6 +689,15 @@ static void test_ble(void) {
     int att_len = fun_ble_att_process(&att, att_req, sizeof(att_req), att_out, sizeof(att_out));
     assert(att_len == 5);
     assert(att_out[0] == 0x07 && att_out[1] == 1 && att_out[2] == 0 && att_out[3] == 5 && att_out[4] == 0);
+    uint8_t att_req2[9] = {0x06, 0x01, 0x00, 0x09, 0x00, 0x00, 0x28, 0x01, 0x18};
+    att_len = fun_ble_att_process(&att, att_req2, sizeof(att_req2), att_out, sizeof(att_out));
+    assert(att_len == 5);
+    assert(att_out[0] == 0x07 && att_out[1] == 6 && att_out[2] == 0 && att_out[3] == 6 && att_out[4] == 0);
+    uint8_t grp_req[7] = {0x10, 0x01, 0x00, 0x09, 0x00, 0x00, 0x28};
+    att_len = fun_ble_att_process(&att, grp_req, sizeof(grp_req), att_out, sizeof(att_out));
+    assert(att_len == 14 && att_out[0] == 0x11 && att_out[1] == 6);
+    assert(att_out[2] == 1 && att_out[4] == 5 && att_out[6] == 0x00 && att_out[7] == 0x18);
+    assert(att_out[8] == 6 && att_out[10] == 6 && att_out[12] == 0x01 && att_out[13] == 0x18);
 
     /* 4. D4 EM bounds and NULL checks */
     uint8_t big[40] = {0};
@@ -800,6 +953,47 @@ static void test_ipv4_dhcp_dns(void) {
     assert(fun_ipv4_receive(&ip, udp_buf, ulen, 1, 21000) == 0);
     assert(ip.dhcp.state == FUN_IPV4_DHCP_SELECTING);
     assert(ip.dhcp.xid != 0x12345678u && ip.dhcp.xid != 0x12345679u);
+
+    /* Evicting an active ARP_WAITING slot must resolve the NEW target IP */
+    fun_ipv4_neighbor ev_neighbors[1];
+    fun_ipv4_tx_frame ev_tx[2];
+    fun_ipv4_config ev_cfg = {
+        .local_mac = local_mac, .address = own_ip, .netmask = mask, .gateway = 0,
+        .arp_lifetime_us = 60000000u, .arp_retry_us = 1000000u,
+        .neighbors = ev_neighbors, .neighbor_capacity = 1,
+        .tx = ev_tx, .tx_capacity = 2, .rx = NULL, .rx_capacity = 0,
+        .ports = NULL, .port_capacity = 0,
+    };
+    fun_ipv4 ev_ip;
+    assert(fun_ipv4_init(&ev_ip, &ev_cfg) == 0);
+    assert(fun_ipv4_route(&ev_ip, 0xc0a80110u, 1000, 10000000u, resolved) == FUN_IPV4_ARP_PENDING);
+    assert(fun_ipv4_tx_acquire(&ev_ip, 1000, &view) == 0);
+    assert(fun_ipv4_be32(view.frame + 38) == 0xc0a80110u);
+    assert(fun_ipv4_tx_release(&ev_ip) == 0);
+    assert(fun_ipv4_route(&ev_ip, 0xc0a80120u, 2000, 12000000u, resolved) == FUN_IPV4_ARP_PENDING);
+    assert(ev_neighbors[0].address == 0xc0a80120u);
+    assert(ev_neighbors[0].attempts == 1u);
+    assert(ev_neighbors[0].expires_us == 12000000u);
+    assert(fun_ipv4_tx_acquire(&ev_ip, 2000, &view) == 0);
+    assert(fun_ipv4_be32(view.frame + 38) == 0xc0a80120u);
+    assert(fun_ipv4_tx_release(&ev_ip) == 0);
+
+    /* fun_ipv4_dhcp_seed() entropy must survive fun_ipv4_dhcp_start() */
+    fun_ipv4 ip_a, ip_b;
+    fun_ipv4_neighbor na[1], nb[1];
+    fun_ipv4_tx_frame txa[1], txb[1];
+    fun_ipv4_config ca = {
+        .local_mac = local_mac, .arp_lifetime_us = 60000000u, .arp_retry_us = 1000000u,
+        .neighbors = na, .neighbor_capacity = 1, .tx = txa, .tx_capacity = 1,
+    };
+    fun_ipv4_config cb = ca;
+    cb.neighbors = nb; cb.tx = txb;
+    assert(fun_ipv4_init(&ip_a, &ca) == 0 && fun_ipv4_init(&ip_b, &cb) == 0);
+    fun_ipv4_dhcp_seed(&ip_a, 0x11223344u);
+    fun_ipv4_dhcp_seed(&ip_b, 0x55667788u);
+    assert(fun_ipv4_dhcp_start(&ip_a, 0x12345678u, 1000, 60000000u) == 0);
+    assert(fun_ipv4_dhcp_start(&ip_b, 0x12345678u, 1000, 60000000u) == 0);
+    assert(ip_a.dhcp.random_state != ip_b.dhcp.random_state);
 }
 
 static void test_tcp(void) {
@@ -838,39 +1032,63 @@ static void test_tcp(void) {
     assert(fun_tcp_receive(&tcp, pkt, len, 1, 2000) == 0);
     assert(tcp.state == FUN_TCP_ESTABLISHED);
 
-    /* 1. Partial ACK at attempts==max_attempts resets attempts and rto_us */
+    /* 1. ACK arriving between fun_tcp_write() and fun_tcp_poll() must be rejected */
     const uint8_t msg[10] = {'0','1','2','3','4','5','6','7','8','9'};
     assert(fun_tcp_write(&tcp, msg, 10, 3000) == 10);
-    tcp.attempts = tcp.config.max_attempts;
-    tcp.rto_us = 8000000u;
+    assert(tcp.sent == 0 && tcp.attempts == 0);
     len = build_tcp_frame(pkt, local_mac, peer_mac, peer_ip, own_ip, 80, 40000,
-                          5001, 1005, FUN_TCP_ACK, 1000, NULL, 0);
-    assert(fun_tcp_receive(&tcp, pkt, len, 1, 4000) == 0);
-    assert(tcp.attempts == 0);
-    assert(tcp.rto_us == 1000000u);
-    assert(fun_tcp_poll(&tcp, 5000000u) == 0);
-    assert(tcp.state == FUN_TCP_ESTABLISHED);
+                          5001, 1005, FUN_TCP_ACK, 500, NULL, 0);
+    assert(fun_tcp_receive(&tcp, pkt, len, 1, 3500) == FUN_RADIO_INVALID);
+    assert(tcp.snd_una == 1001u && tcp.tx_bytes == 10u && tcp.outstanding == 1u && tcp.peer_window == 1000u);
+    /* Duplicate ACK (ack == snd_una) carrying window update is still accepted */
+    len = build_tcp_frame(pkt, local_mac, peer_mac, peer_ip, own_ip, 80, 40000,
+                          5001, 1001, FUN_TCP_ACK, 900, NULL, 0);
+    assert(fun_tcp_receive(&tcp, pkt, len, 1, 3600) == 0);
+    assert(tcp.peer_window == 900u);
+
+    /* Emit segment, retransmit to max_attempts, then test partial ACK + Karn's algorithm */
+    assert(fun_tcp_poll(&tcp, 3700) == 0);
+    assert(tcp.sent == 1 && tcp.attempts == 1 && tcp.rtt_ambiguous == 0);
+    assert(fun_ipv4_tx_acquire(&ip, 3700, &v) == 0 && fun_ipv4_tx_release(&ip) == 0);
+    uint64_t saved_srtt = tcp.srtt_us, saved_rttvar = tcp.rttvar_us;
+    uint64_t saved_first_sent = tcp.first_sent_us;
+    assert(fun_tcp_poll(&tcp, 2000000u) == 0); /* retransmit #1 */
+    assert(tcp.sent == 1 && tcp.attempts == 2 && tcp.rtt_ambiguous == 1);
+    assert(fun_ipv4_tx_acquire(&ip, 2000000u, &v) == 0 && fun_ipv4_tx_release(&ip) == 0);
+    assert(fun_tcp_poll(&tcp, 5000000u) == 0); /* retransmit #2 == max_attempts */
+    assert(tcp.sent == 1 && tcp.attempts == 3 && tcp.rtt_ambiguous == 1);
     assert(fun_ipv4_tx_acquire(&ip, 5000000u, &v) == 0 && fun_ipv4_tx_release(&ip) == 0);
 
-    /* Back-to-back partial ACK before next poll also works */
-    tcp.attempts = 0;
+    len = build_tcp_frame(pkt, local_mac, peer_mac, peer_ip, own_ip, 80, 40000,
+                          5001, 1005, FUN_TCP_ACK, 1000, NULL, 0);
+    assert(fun_tcp_receive(&tcp, pkt, len, 1, 5001000u) == 0);
+    assert(tcp.attempts == 0 && tcp.sent == 1 && tcp.rtt_ambiguous == 1);
+    assert(tcp.rto_us == 1000000u);
+    assert(fun_tcp_poll(&tcp, 7000000u) == 0);
+    assert(tcp.state == FUN_TCP_ESTABLISHED && tcp.sent == 1 && tcp.attempts == 1);
+    assert(tcp.rtt_ambiguous == 1 && tcp.first_sent_us == saved_first_sent);
+    assert(fun_ipv4_tx_acquire(&ip, 7000000u, &v) == 0 && fun_ipv4_tx_release(&ip) == 0);
+
+    /* Consecutive partial ACKs before next poll work cleanly and do NOT update RTT */
     len = build_tcp_frame(pkt, local_mac, peer_mac, peer_ip, own_ip, 80, 40000,
                           5001, 1008, FUN_TCP_ACK, 1000, NULL, 0);
-    assert(fun_tcp_receive(&tcp, pkt, len, 1, 5001000u) == 0);
+    assert(fun_tcp_receive(&tcp, pkt, len, 1, 7001000u) == 0);
+    assert(tcp.snd_una == 1008u && tcp.tx_bytes == 3u && tcp.rtt_ambiguous == 1);
     len = build_tcp_frame(pkt, local_mac, peer_mac, peer_ip, own_ip, 80, 40000,
                           5001, 1011, FUN_TCP_ACK, 1000, NULL, 0);
-    assert(fun_tcp_receive(&tcp, pkt, len, 1, 5002000u) == 0);
-    assert(tcp.outstanding == 0);
+    assert(fun_tcp_receive(&tcp, pkt, len, 1, 7002000u) == 0);
+    assert(tcp.outstanding == 0 && tcp.sent == 0 && tcp.rtt_ambiguous == 0);
+    assert(tcp.srtt_us == saved_srtt && tcp.rttvar_us == saved_rttvar);
 
     /* 2. Overlapping retransmit (seq < rcv_nxt) is trimmed and ACKed */
     len = build_tcp_frame(pkt, local_mac, peer_mac, peer_ip, own_ip, 80, 40000,
                           5001, 1011, FUN_TCP_ACK, 1000, (const uint8_t *)"ABCDE", 5);
-    assert(fun_tcp_receive(&tcp, pkt, len, 1, 5003000u) == 0);
+    assert(fun_tcp_receive(&tcp, pkt, len, 1, 7003000u) == 0);
     assert(tcp.rcv_nxt == 5006u);
     /* Retransmit starting 2 bytes earlier with 3 new bytes "FGH" */
     len = build_tcp_frame(pkt, local_mac, peer_mac, peer_ip, own_ip, 80, 40000,
                           5004, 1011, FUN_TCP_ACK, 1000, (const uint8_t *)"DEFGH", 5);
-    assert(fun_tcp_receive(&tcp, pkt, len, 1, 5004000u) == 0);
+    assert(fun_tcp_receive(&tcp, pkt, len, 1, 7004000u) == 0);
     assert(tcp.rcv_nxt == 5009u && tcp.ack_pending == 1);
     uint8_t readbuf[16];
     int rlen = fun_tcp_read(&tcp, readbuf, sizeof(readbuf));
@@ -879,17 +1097,17 @@ static void test_tcp(void) {
     /* 3. fun_tcp_close clears persist_requested and stops persist probes */
     len = build_tcp_frame(pkt, local_mac, peer_mac, peer_ip, own_ip, 80, 40000,
                           5009, 1011, FUN_TCP_ACK, 0, NULL, 0);
-    assert(fun_tcp_receive(&tcp, pkt, len, 1, 5005000u) == 0);
-    assert(fun_tcp_write(&tcp, (const uint8_t *)"x", 1, 5006000u) == FUN_IPV4_BUSY);
+    assert(fun_tcp_receive(&tcp, pkt, len, 1, 7005000u) == 0);
+    assert(fun_tcp_write(&tcp, (const uint8_t *)"x", 1, 7006000u) == FUN_IPV4_BUSY);
     assert(tcp.persist_requested == 1);
-    assert(fun_tcp_close(&tcp, 5007000u) == 0);
+    assert(fun_tcp_close(&tcp, 7007000u) == 0);
     assert(tcp.state == FUN_TCP_FIN_WAIT1 && tcp.persist_requested == 0);
-    assert(fun_tcp_poll(&tcp, 5007000u) == 0);
-    assert(fun_ipv4_tx_acquire(&ip, 5007000u, &v) == 0 && fun_ipv4_tx_release(&ip) == 0);
+    assert(fun_tcp_poll(&tcp, 7007000u) == 0);
+    assert(fun_ipv4_tx_acquire(&ip, 7007000u, &v) == 0 && fun_ipv4_tx_release(&ip) == 0);
     /* ACK FIN -> FIN_WAIT2, advance past persist_us; NO persist probe may emit */
     len = build_tcp_frame(pkt, local_mac, peer_mac, peer_ip, own_ip, 80, 40000,
                           5009, 1012, FUN_TCP_ACK, 0, NULL, 0);
-    assert(fun_tcp_receive(&tcp, pkt, len, 1, 5008000u) == 0);
+    assert(fun_tcp_receive(&tcp, pkt, len, 1, 7008000u) == 0);
     assert(tcp.state == FUN_TCP_FIN_WAIT2);
     tcp.ack_pending = 0;
     assert(fun_tcp_poll(&tcp, 10000000u) == 0);

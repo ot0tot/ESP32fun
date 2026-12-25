@@ -542,14 +542,13 @@ static inline int fun_wifi_station_rx_secure(fun_wifi_station *station,const uin
     if(!station||!packet||bytes<2u)return FUN_RADIO_INVALID;
     if(!(packet[1]&0x40u))return fun_wifi_station_rx_ex(station,packet,bytes,0,now);
     if(!station->security)return FUN_WIFI_STATION_NOT_READY;
+    if(!fun_wifi_wpa2_ready(station->security))return FUN_WIFI_CRYPTO_NOT_READY;
     fun_wifi_frame frame;int error=fun_wifi_frame_parse(packet,bytes,&frame);if(error)return error;
-    unsigned h=(unsigned)frame.header_bytes;
     if((frame.control&0x300u)!=0x200u||!fun_radio_equal(frame.address2,station->security->ap,6)||frame.body_bytes<16u)
         return FUN_WIFI_CRYPTO_INVALID;
-    unsigned key_id=packet[h+3]>>6,group=frame.address1[0]&1u;
+    if((frame.address1[0]&1u)||!fun_radio_equal(frame.address1,station->config.address,6))return 0;
     unsigned tid=(frame.control&0x80u)?packet[24]&15u:16u;
-    if(group&&!(station->security->gtk_valid&(1u<<key_id)))return FUN_WIFI_CRYPTO_NOT_READY;
-    uint64_t *real_pn=group?&station->security->gtk_rx_pn[key_id][tid]:&station->security->rx_pn[tid];
+    uint64_t *real_pn=&station->security->rx_pn[tid];
     uint64_t trial_pn=*real_pn;
     int count=fun_wifi_wpa2_open_with_pn(station->security,packet,bytes,scratch,capacity,&trial_pn);
     if(count<0)return count;

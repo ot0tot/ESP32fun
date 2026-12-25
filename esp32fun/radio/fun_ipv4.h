@@ -229,7 +229,8 @@ static inline int fun_ipv4_route(fun_ipv4 *ctx,uint32_t destination,uint64_t now
     if(entry && entry->state==FUN_IPV4_ARP_RESOLVED && now<entry->expires_us){fun_radio_move(mac,entry->mac,6);return 0;}
     if(!entry)entry=fun_ipv4_neighbor_space(ctx,now);
     if(!entry)return FUN_RADIO_CAPACITY;
-    if(entry->state!=FUN_IPV4_ARP_WAITING || now>=entry->expires_us){
+    if(entry->address!=next || entry->state!=FUN_IPV4_ARP_WAITING || now>=entry->expires_us){
+        fun_ipv4_neighbor zero={0};*entry=zero;
         entry->address=next;entry->state=FUN_IPV4_ARP_WAITING;entry->attempts=0;entry->next_us=now;entry->expires_us=deadline;
     } else if(deadline>entry->expires_us)entry->expires_us=deadline;
     if(now>=entry->next_us && entry->attempts<3){int result=fun_ipv4_arp_request(ctx,entry,now);if(result)return result;}
@@ -412,7 +413,7 @@ static inline int fun_ipv4_dhcp_start(fun_ipv4 *ctx,uint32_t xid,uint64_t now,ui
     if(ctx->tx_count)return FUN_IPV4_BUSY;
     fun_ipv4_dhcp_client client={0};client.xid=xid;client.started_us=now;
     client.next_us=now;client.deadline_us=deadline;client.timeout_us=deadline-now;
-    client.random_state=xid^fun_ipv4_be32(ctx->local_mac+2)^0x9e3779b9u;
+    client.random_state=ctx->dhcp.random_state^xid^fun_ipv4_be32(ctx->local_mac+2)^0x9e3779b9u;
     if(!client.random_state)client.random_state=1;
     client.state=FUN_IPV4_DHCP_SELECTING;ctx->dhcp=client;fun_ipv4_configure(ctx,0,0,0);return 0;
 }
