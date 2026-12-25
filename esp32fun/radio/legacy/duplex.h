@@ -150,14 +150,19 @@ static inline int fun_c3_radio_receive(fun_c3_radio *r,fun_c3_radio_packet *pack
     LEGACY_MAC_FENCE();legacy_c3_rx_descriptor *d=r->rx+r->rx_head;
     if(d->flags&0x80000000u)return 0;
     if(!(d->flags&0x40000000u)){
-        unsigned span=1u;
+        unsigned span=1u,found_eof=0u;
         while(span<3u){
             unsigned idx=(r->rx_head+span)&3u;
             if(idx==r->rx_tail)break;
             LEGACY_MAC_FENCE();uint32_t f=r->rx[idx].flags;
             if(f&0x80000000u)return 0;
             ++span;
-            if(f&0x40000000u)break;
+            if(f&0x40000000u){found_eof=1u;break;}
+        }
+        if(!found_eof){
+            LEGACY_MAC_FENCE();
+            if(r->rx[r->rx_tail].flags&0x80000000u)return 0;
+            ++r->rx_bad;r->fault=-4;fun_c3_radio_stop(r);return -4;
         }
         ++r->rx_bad;
         int rc=fun_c3_radio_recycle_span(r,span);

@@ -40,7 +40,11 @@ static inline int fun_xtensa_analog_idle_at(uintptr_t address, unsigned *budget)
 static inline int fun_xtensa_analog_transaction(uint8_t block, uint8_t reg, uint8_t *value,
                                                int write, unsigned budget)
 {
+#ifdef ESP32FUN_ESP32S3
+    if (!value || (write != 0 && write != 1) || budget < 3u) return -2;
+#else
     if (!value || (write != 0 && write != 1) || budget < 2u) return -2;
+#endif
 #ifdef ESP32FUN_ESP32S3
     /* Captured independently on the S3 from its published ROM mask getter.
      * Block0x6c has no enable mask and is deliberately rejected. */
@@ -66,6 +70,7 @@ static inline int fun_xtensa_analog_transaction(uint8_t block, uint8_t reg, uint
 #else
     if (fun_xtensa_analog_idle_at(address, &budget)) return -1;
 #endif
+    if (!budget) return -1;
     uint32_t saved = FXA_READ(FXA_CONFIG), saved2 = FXA_READ(FXA_CONFIG2);
 #ifdef FX_ANALOG_ROUTE
     FXA_WRITE(FXA_CONFIG2, (saved2 & 0xfffe000fu) | FX_ANALOG_ROUTE);

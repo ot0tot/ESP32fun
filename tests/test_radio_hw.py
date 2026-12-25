@@ -60,6 +60,7 @@ class RadioHwTests(unittest.TestCase):
         # 1. Portable helpers: TX gain packing, BB reciprocal, RTS policy,
         #    C5 pll_word, C5 CSI scale, RF RX caps.
         portable_c = r'''
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 #define ESP32FUN_ESP32 1
@@ -112,6 +113,29 @@ int t_c5_csi_plan_scale(unsigned scale, uint32_t *phy_val) {
     return 0;
 }
 
+int t_c5_csi_config_valid_scale(unsigned scale) {
+    fun_wifi_csi_caps caps;
+    int r = fun_wifi_csi_target_caps(FUN_CSI_C5, &caps);
+    if (r) return r;
+    fun_wifi_csi_config c = fun_wifi_csi_default_config();
+    c.profiles = FUN_CSI_LLTF;
+    c.scale = (uint8_t)scale;
+    return fun_wifi_csi_config_valid(&caps, &c);
+}
+
+int t_c5_csi_plan_resets_count_on_error(unsigned scale, unsigned *count_out) {
+    fun_csi_hardware h;
+    memset(&h, 0, sizeof(h));
+    h.target = FUN_CSI_C5;
+    h.count = 5u;
+    fun_wifi_csi_config c = fun_wifi_csi_default_config();
+    c.profiles = FUN_CSI_LLTF;
+    c.scale = (uint8_t)scale;
+    int r = fun_csi_register_plan(&h, &c);
+    if (count_out) *count_out = h.count;
+    return r;
+}
+
 int t_rf_rx_caps(unsigned target, uint8_t *bw_mask, uint8_t *iq_sup) {
     fun_rf_rx_caps caps;
     int r = fun_rf_rx_target_caps(target, &caps);
@@ -126,6 +150,7 @@ int t_rf_rx_caps(unsigned target, uint8_t *bw_mask, uint8_t *iq_sup) {
 
         # 2. Mocked C3 duplex + mac_tx + mac_rx tests.
         c3_c = r'''
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 #define ESP32FUN_ESP32C3 1
@@ -209,6 +234,13 @@ int t_c3_rx_scenarios(int scenario, unsigned *rx_head_out, unsigned *rx_tail_out
         g_c3.rx[0].flags = 1600u | (72u << 12) | 0x40000000u;
         g_c3.rx_bytes[0][44] = 28u;
         g_c3.rx_bytes[0][47] = 0u;
+    } else if (scenario == 5) {
+        /* Full-ring unterminated span, tail still OWNER=1 -> in flight */
+        for (unsigned i = 0; i < 3u; ++i) g_c3.rx[i].flags = 1600u | (1600u << 12);
+    } else if (scenario == 6) {
+        /* Full-ring unterminated span, tail overrun (!OWNER) -> fault/stop */
+        for (unsigned i = 0; i < 3u; ++i) g_c3.rx[i].flags = 1600u | (1600u << 12);
+        g_c3.rx[3].flags = 1600u | (200u << 12) | 0x40000000u;
     }
     fun_c3_radio_packet pkt = {0};
     int r = fun_c3_radio_receive(&g_c3, &pkt);
@@ -220,12 +252,21 @@ int t_c3_rx_scenarios(int scenario, unsigned *rx_head_out, unsigned *rx_tail_out
     *d1_flags_out = g_c3.rx[1].flags;
     return r;
 }
+
+int t_c3_rx_state_after(unsigned *active_out, int *fault_out, uint32_t *d2_flags_out, uint32_t *d3_flags_out) {
+    *active_out = g_c3.active;
+    *fault_out = g_c3.fault;
+    *d2_flags_out = g_c3.rx[2].flags;
+    *d3_flags_out = g_c3.rx[3].flags;
+    return 0;
+}
 '''
         cls.c3 = _compile_dll(cls.folder, 'c3_hw', c3_c, extra_inc=cls.folder)
         cls.dlls.append(cls.c3)
 
         # 3. Mocked S3 DMA bounds, RTS policy, and dual-master analog wait.
         s3_c = r'''
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 #define ESP32FUN_ESP32S3 1
@@ -233,6 +274,7 @@ int t_c3_rx_scenarios(int scenario, unsigned *rx_head_out, unsigned *rx_tail_out
 static uint32_t s3_regs[64];
 static uint32_t s3_addrs[64];
 static unsigned s3_count;
+static unsigned s3_wcount;
 static unsigned busy_polls_m1;
 static uint32_t s3_read(uint32_t a) {
     if (a == 0x6000e004u && busy_polls_m1 > 0u) {
@@ -243,6 +285,7 @@ static uint32_t s3_read(uint32_t a) {
     return 0u;
 }
 static void s3_write(uint32_t a, uint32_t v) {
+    ++s3_wcount;
     for (unsigned i = 0; i < s3_count; ++i) {
         if (s3_addrs[i] == a) {
             if (a == 0x60033084u && (v & 1u)) v &= ~1u;
@@ -285,18 +328,101 @@ unsigned t_s3_rts_policy(unsigned ra0, unsigned bytes) {
 }
 
 int t_s3_analog_waits_both_masters(unsigned m1_busy_count, unsigned budget) {
-    s3_count = 0;
+    s3_count = 0; s3_wcount = 0;
     busy_polls_m1 = m1_busy_count;
     uint8_t v = 0;
     /* Block 0x61 uses master 0; must still wait for busy master 1! */
     return fun_xtensa_analog_read(0x61u, 0u, &v, budget);
 }
+
+int t_s3_analog_budget_exhausted_no_writes(unsigned m1_busy_count, unsigned budget,
+                                           unsigned *writes_out, uint32_t *cfg_out,
+                                           uint32_t *cfg2_out, uint32_t *cmd0_out,
+                                           uint32_t *cmd1_out) {
+    s3_count = 0; s3_wcount = 0;
+    s3_write(FXA_CONFIG, 0x11111111u);
+    s3_write(FXA_CONFIG2, 0x22222222u);
+    s3_write(0x6000e000u, 0x31111111u);
+    s3_write(0x6000e004u, 0x41111111u);
+    s3_wcount = 0;
+    busy_polls_m1 = m1_busy_count;
+    uint8_t v = 0;
+    int r = fun_xtensa_analog_read(0x61u, 0u, &v, budget);
+    *writes_out = s3_wcount;
+    *cfg_out = s3_read(FXA_CONFIG);
+    *cfg2_out = s3_read(FXA_CONFIG2);
+    *cmd0_out = s3_read(0x6000e000u);
+    *cmd1_out = s3_read(0x6000e004u);
+    return r;
+}
 '''
         cls.s3 = _compile_dll(cls.folder, 's3_hw', s3_c)
         cls.dlls.append(cls.s3)
 
+        # 3b. Mocked S3 duplex RX full-ring unterminated span test.
+        s3_duplex_c = r'''
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+#define ESP32FUN_ESP32S3 1
+#define FUN_S3_RADIO_RATE 0u
+#define FXMAC_FENCE() ((void)0)
+static uint32_t s3d_regs[64], s3d_addrs[64];
+static unsigned s3d_count;
+static uint32_t s3d_read(uint32_t a) {
+    for (unsigned i = 0; i < s3d_count; ++i) if (s3d_addrs[i] == a) return s3d_regs[i];
+    return 0u;
+}
+static void s3d_write(uint32_t a, uint32_t v) {
+    for (unsigned i = 0; i < s3d_count; ++i) {
+        if (s3d_addrs[i] == a) { s3d_regs[i] = v; return; }
+    }
+    if (s3d_count < 64u) { s3d_addrs[s3d_count] = a; s3d_regs[s3d_count] = v; ++s3d_count; }
+}
+#define FX_READ(a) s3d_read(a)
+#define FX_WRITE(a, v) s3d_write((a), (v))
+#define FXA_READ(a) s3d_read(a)
+#define FXA_WRITE(a, v) s3d_write((a), (v))
+#define FX_DELAY_US(us) ((void)(us))
+#include "esp32fun.h"
+#include "radio/xtensa/duplex.h"
+
+int t_s3_rx_full_ring(int tail_overrun, unsigned *active_out, int *fault_out,
+                      unsigned *rx_head_out, unsigned *rx_tail_out,
+                      unsigned *rx_bad_out, uint32_t *d0_flags_out) {
+    fun_s3_radio r;
+    memset(&r, 0, sizeof(r));
+    s3d_count = 0;
+    r.active = 1u;
+    r.rx_head = 0u;
+    r.rx_tail = 3u;
+    for (unsigned i = 0; i < 3u; ++i) {
+        r.rx[i].buffer = 0x3fc84000u + i * 2048u;
+        r.rx[i].next = 0x3fc81000u + (i + 1u) * 16u;
+        r.rx[i].flags = 1600u | (1600u << 12); /* !OWNER, !EOF */
+    }
+    r.rx[3].buffer = 0x3fc84000u + 3u * 2048u;
+    r.rx[3].next = 0u;
+    r.rx[3].flags = tail_overrun
+        ? (1600u | (200u << 12) | 0x40000000u)
+        : (1600u | (1600u << 12) | 0x80000000u);
+    fun_s3_radio_packet pkt = {0};
+    int rc = fun_s3_radio_receive(&r, &pkt);
+    *active_out = r.active;
+    *fault_out = r.fault;
+    *rx_head_out = r.rx_head;
+    *rx_tail_out = r.rx_tail;
+    *rx_bad_out = r.rx_bad;
+    *d0_flags_out = r.rx[0].flags;
+    return rc;
+}
+'''
+        cls.s3_duplex = _compile_dll(cls.folder, 's3_duplex_hw', s3_duplex_c, extra_inc=cls.folder)
+        cls.dlls.append(cls.s3_duplex)
+
         # 4. Mocked C6 gain RAM packing, PMU 0x600b00cc commands, and cap cal failure.
         c6_c = r'''
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 #define FUN_MODERN_DELAY_US(us) ((void)(us))
@@ -306,11 +432,13 @@ static unsigned c6_wcount;
 static uint32_t c6_regs[64], c6_addrs[64];
 static unsigned c6_rcount;
 static int c6_cap_valid;
+static int c6_i2c_stuck;
 
 static uint32_t c6_read(uint32_t a) {
     if (a == 0x600b00ccu) return 0u; /* write-only immediate command register */
     if (a == 0x600af818u) return (1u << 24); /* BBPLL cal done */
     if (a == 0x600af800u || a == 0x600af804u) {
+        if (c6_i2c_stuck) return (1u << 25); /* I2C master stuck busy */
         /* Return busy=0; when cap test checks 0x62:12 return invalid if !c6_cap_valid */
         for (unsigned i = 0; i < c6_rcount; ++i) {
             if (c6_addrs[i] == a) {
@@ -359,7 +487,7 @@ unsigned t_c6_gain_table(uint32_t *w0_out, uint32_t *w1_out, uint32_t *w2_out, u
 }
 
 int t_c6_pmu_clock_lifecycle(unsigned *high_seen, unsigned *low_seen, unsigned *zero_seen) {
-    c6_wcount = 0; c6_rcount = 0;
+    c6_wcount = 0; c6_rcount = 0; c6_i2c_stuck = 0;
     fun_c6_clock_state st;
     memset(&st, 0, sizeof(st));
     int r = fun_c6_clocks_start(&st, 40u, 0);
@@ -377,8 +505,28 @@ int t_c6_pmu_clock_lifecycle(unsigned *high_seen, unsigned *low_seen, unsigned *
     return 0;
 }
 
+int t_c6_bbpll_fail_rollback(uint8_t *started_after_fail, uint8_t *started_after_restore,
+                             unsigned *low_seen) {
+    c6_wcount = 0; c6_rcount = 0; c6_i2c_stuck = 1;
+    fun_c6_clock_state st;
+    memset(&st, 0, sizeof(st));
+    int r = fun_c6_clocks_start(&st, 40u, 0);
+    *started_after_fail = st.bbpll_started;
+    fun_c6_clocks_restore(&st, 0);
+    *started_after_restore = st.bbpll_started;
+    *low_seen = 0;
+    for (unsigned i = 0; i < c6_wcount; ++i) {
+        if (c6_writes[i].addr == 0x600b00ccu &&
+            c6_writes[i].val == ((1u<<0)|(1u<<3)|(1u<<4)|(1u<<5))) {
+            *low_seen = 1u;
+        }
+    }
+    c6_i2c_stuck = 0;
+    return r;
+}
+
 int t_c6_rfpll_cap_zero_valid(void) {
-    c6_wcount = 0; c6_rcount = 0; c6_cap_valid = 0;
+    c6_wcount = 0; c6_rcount = 0; c6_cap_valid = 0; c6_i2c_stuck = 0;
     fun_c6_rf_rx_ctx ctx;
     memset(&ctx, 0, sizeof(ctx));
     fun_modern_phy_bus_init(&ctx.bus, FUN_MODERN_C6);
@@ -390,6 +538,7 @@ int t_c6_rfpll_cap_zero_valid(void) {
 
         # 5. Mocked C5 baseband restore + RNG health check.
         c5_c = r'''
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 #define FUN_MODERN_DELAY_US(us) ((void)(us))
@@ -442,8 +591,60 @@ int t_c5_bb_restore_on_pbus_timeout(uint32_t *restored_reg_out, uint8_t *active_
         cls.c5 = _compile_dll(cls.folder, 'c5_hw', c5_c)
         cls.dlls.append(cls.c5)
 
+        # 5b. Mocked C5 MAC adapter tail-first overrun (poison_reason = 2).
+        c5_mac_c = r'''
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+#define FUN_C5_MAC_FENCE() ((void)0)
+static uint32_t c5m_regs[64], c5m_addrs[64];
+static unsigned c5m_count;
+static uint32_t c5m_read(uint32_t a) {
+    for (unsigned i = 0; i < c5m_count; ++i) if (c5m_addrs[i] == a) return c5m_regs[i];
+    return 0u;
+}
+static void c5m_write(uint32_t a, uint32_t v) {
+    for (unsigned i = 0; i < c5m_count; ++i) {
+        if (c5m_addrs[i] == a) { c5m_regs[i] = v; return; }
+    }
+    if (c5m_count < 64u) { c5m_addrs[c5m_count] = a; c5m_regs[c5m_count] = v; ++c5m_count; }
+}
+#define FUN_C5_MAC_READ(a) c5m_read(a)
+#define FUN_C5_MAC_WRITE(a, v) c5m_write((a), (v))
+#include "radio/modern/mac_adapter.h"
+
+static void c5m_delay(unsigned us) { (void)us; }
+
+int t_c5_mac_tail_overrun(int tail_eof, uint8_t *poisoned_out, uint8_t *reason_out, uint8_t *active_out) {
+    static fun_c5_mac_adapter st;
+    memset(&st, 0, sizeof(st));
+    c5m_count = 0;
+    st.delay_us = c5m_delay;
+    st.polls = 10u;
+    st.active = 1u;
+    st.head = 0u;
+    st.tail = FUN_C5_MAC_RX_MASK;
+    for (unsigned i = 0; i < FUN_C5_MAC_RX_DESCRIPTORS; ++i) {
+        fun_c5_mac_adapter_guard(st.rx_bytes[i]);
+        st.rx[i].flags = FUN_C5_MAC_OWNER | FUN_C5_MAC_BUFFER_BYTES | (FUN_C5_MAC_BUFFER_BYTES << 14);
+    }
+    if (tail_eof) {
+        st.rx[st.tail].flags = FUN_C5_MAC_EOF | 128u | (FUN_C5_MAC_BUFFER_BYTES << 14);
+    }
+    fun_c5_mac_receive_packet pkt = {0};
+    int r = fun_c5_mac_adapter_receive(&st, &pkt);
+    *poisoned_out = st.poisoned;
+    *reason_out = st.poison_reason;
+    *active_out = st.active;
+    return r;
+}
+'''
+        cls.c5_mac = _compile_dll(cls.folder, 'c5_mac_hw', c5_mac_c)
+        cls.dlls.append(cls.c5_mac)
+
         # 6. Mocked ESP32 tx_queue AIFSN preservation + REAL esp32_radio_shutdown().
         esp32_c = r'''
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 #define ESP32FUN_ESP32 1
@@ -507,6 +708,90 @@ int t_esp32_shutdown_restores_outer_rx(uint32_t *gain_ctrl_out, uint32_t *bb_clk
         cls.esp32 = _compile_dll(cls.folder, 'esp32_hw', esp32_c, extra_inc=cls.folder)
         cls.dlls.append(cls.esp32)
 
+        # 6b. Mocked ESP32 duplex with ESP32_RADIO_RX_BUFFERS == 2.
+        esp32_dup_c = r'''
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+#define ESP32FUN_ESP32 1
+#define ESP32_RADIO_RX_BUFFERS 2u
+static uint32_t d4d_regs[128], d4d_addrs[128];
+static unsigned d4d_count;
+static uint32_t d4d_read(uint32_t a) {
+    for (unsigned i = 0; i < d4d_count; ++i) if (d4d_addrs[i] == a) return d4d_regs[i];
+    return 0u;
+}
+static void d4d_write(uint32_t a, uint32_t v) {
+    for (unsigned i = 0; i < d4d_count; ++i) {
+        if (d4d_addrs[i] == a) { d4d_regs[i] = v; return; }
+    }
+    if (d4d_count < 128u) { d4d_addrs[d4d_count] = a; d4d_regs[d4d_count] = v; ++d4d_count; }
+}
+#define ESP32_RADIO_READ(a) d4d_read(a)
+#define ESP32_RADIO_WRITE(a, v) d4d_write((a), (v))
+#define ESP32_RADIO_FENCE() ((void)0)
+#define ESP32_RADIO_DELAY(us) ((void)(us))
+#define FUN_ESP32_XTAL_MHZ 40u
+#define ESP32_RADIO_DC_CALIBRATION 0
+#include "radio/esp32/duplex.h"
+
+int t_esp32_rx_2buf_unterminated(int tail_overrun, unsigned *active_out, int *fault_out,
+                                 unsigned *rx_head_out, unsigned *rx_bad_out,
+                                 uint32_t *d0_flags_out) {
+    fun_d4_radio r;
+    memset(&r, 0, sizeof(r));
+    d4d_count = 0;
+    r.active = 1u;
+    r.rx_head = 0u;
+    r.rx_tail = 1u;
+    r.rx_ready = tail_overrun ? 2u : 1u;
+    rx_data[0].before = 0xc3d4a55au; rx_data[0].after = 0x5aa5d4c3u;
+    rx_data[1].before = 0xc3d4a55au; rx_data[1].after = 0x5aa5d4c3u;
+    rx[0].buffer = (uint32_t)(uintptr_t)rx_data[0].bytes;
+    rx[0].next = (uint32_t)(uintptr_t)&rx[1];
+    rx[0].flags = 1600u | (1600u << 12); /* !OWNER, !EOF */
+    rx[1].buffer = (uint32_t)(uintptr_t)rx_data[1].bytes;
+    rx[1].next = 0u;
+    rx[1].flags = tail_overrun
+        ? (1600u | (200u << 12) | ESP32_MAC_DMA_EOF)
+        : (1600u | (1600u << 12) | ESP32_MAC_DMA_OWNER);
+    fun_d4_radio_packet pkt = {0};
+    int rc = fun_d4_radio_receive(&r, &pkt);
+    *active_out = r.active;
+    *fault_out = r.fault;
+    *rx_head_out = r.rx_head;
+    *rx_bad_out = r.rx_bad;
+    *d0_flags_out = rx[0].flags;
+    return rc;
+}
+
+int t_esp32_recycle_span_corruption(int kind, unsigned *active_out, int *fault_out) {
+    fun_d4_radio r;
+    memset(&r, 0, sizeof(r));
+    d4d_count = 0;
+    r.active = 1u;
+    r.rx_head = 0u;
+    r.rx_tail = 1u;
+    r.rx_ready = 1u;
+    rx_data[0].before = 0xc3d4a55au; rx_data[0].after = 0x5aa5d4c3u;
+    rx_data[1].before = 0xc3d4a55au; rx_data[1].after = 0x5aa5d4c3u;
+    rx[0].buffer = (uint32_t)(uintptr_t)rx_data[0].bytes;
+    rx[0].next = 0u;
+    rx[0].flags = 1600u | (1600u << 12);
+    rx[1].buffer = (uint32_t)(uintptr_t)rx_data[1].bytes;
+    rx[1].next = 0u;
+    if (kind == 0) rx_data[0].before ^= 1u;
+    else if (kind == 1) rx_data[0].after ^= 1u;
+    else rx[1].next = 0x3ffb0004u;
+    int rc = fun_d4_radio_recycle_span(&r, 1u);
+    *active_out = r.active;
+    *fault_out = r.fault;
+    return rc;
+}
+'''
+        cls.esp32_dup = _compile_dll(cls.folder, 'esp32_dup_hw', esp32_dup_c, extra_inc=cls.folder)
+        cls.dlls.append(cls.esp32_dup)
+
     @classmethod
     def _cleanup_all(cls):
         for dll in cls.dlls:
@@ -564,6 +849,15 @@ int t_esp32_shutdown_restores_outer_rx(uint32_t *gain_ctrl_out, uint32_t *bb_clk
         self.assertEqual(self.portable.t_c5_csi_plan_scale(1, ctypes.byref(val)), 0)
         self.assertEqual(val.value, 0x1018)
         self.assertEqual(self.portable.t_c5_csi_plan_scale(2, ctypes.byref(val)), -2)
+        # fun_wifi_csi_config_valid mirrors C5 scale <= 1u check
+        self.assertEqual(self.portable.t_c5_csi_config_valid_scale(0), 0)
+        self.assertEqual(self.portable.t_c5_csi_config_valid_scale(1), 0)
+        self.assertEqual(self.portable.t_c5_csi_config_valid_scale(2), -2)
+        self.assertEqual(self.portable.t_c5_csi_config_valid_scale(9), -1)
+        # fun_csi_register_plan resets h->count = 0 on error
+        cnt = ctypes.c_uint(99)
+        self.assertEqual(self.portable.t_c5_csi_plan_resets_count_on_error(2, ctypes.byref(cnt)), -2)
+        self.assertEqual(cnt.value, 0)
 
     def test_rf_rx_caps_honest(self):
         bw = ctypes.c_uint8(0xff)
@@ -611,6 +905,46 @@ int t_esp32_shutdown_restores_outer_rx(uint32_t *gain_ctrl_out, uint32_t *bb_clk
         # Scenario 4: valid frame -> returns 1 and sets rx_borrowed=1
         self.assertEqual(self.c3.t_c3_rx_scenarios(4, *args), 1)
         self.assertEqual(borrowed.value, 1)
+        # Scenario 5: full-ring unterminated span, tail OWNER=1 -> in flight (0)
+        active = ctypes.c_uint(0)
+        fault = ctypes.c_int(0)
+        d2 = ctypes.c_uint32(0)
+        d3 = ctypes.c_uint32(0)
+        self.assertEqual(self.c3.t_c3_rx_scenarios(5, *args), 0)
+        self.c3.t_c3_rx_state_after(ctypes.byref(active), ctypes.byref(fault), ctypes.byref(d2), ctypes.byref(d3))
+        self.assertEqual((active.value, fault.value, head.value, tail.value, bad.value), (1, 0, 0, 3, 0))
+        self.assertFalse(d0.value & 0x80000000)
+        self.assertFalse(d1.value & 0x80000000)
+        self.assertFalse(d2.value & 0x80000000)
+        # Scenario 6: full-ring unterminated span, tail !OWNER -> overrun faults & stops (-4)
+        self.assertEqual(self.c3.t_c3_rx_scenarios(6, *args), -4)
+        self.c3.t_c3_rx_state_after(ctypes.byref(active), ctypes.byref(fault), ctypes.byref(d2), ctypes.byref(d3))
+        self.assertEqual((active.value, fault.value, head.value, tail.value, bad.value), (0, -4, 0, 3, 1))
+        self.assertFalse(d0.value & 0x80000000)
+        self.assertFalse(d1.value & 0x80000000)
+        self.assertFalse(d2.value & 0x80000000)
+
+    def test_s3_rx_full_ring_unterminated_span(self):
+        active = ctypes.c_uint(0)
+        fault = ctypes.c_int(0)
+        head = ctypes.c_uint(0)
+        tail = ctypes.c_uint(0)
+        bad = ctypes.c_uint(0)
+        d0 = ctypes.c_uint32(0)
+        # Tail OWNER=1 -> returns 0, stays active, no recycling
+        r = self.s3_duplex.t_s3_rx_full_ring(0, ctypes.byref(active), ctypes.byref(fault),
+                                             ctypes.byref(head), ctypes.byref(tail),
+                                             ctypes.byref(bad), ctypes.byref(d0))
+        self.assertEqual(r, 0)
+        self.assertEqual((active.value, fault.value, head.value, tail.value, bad.value), (1, 0, 0, 3, 0))
+        self.assertFalse(d0.value & 0x80000000)
+        # Tail !OWNER -> returns -4, fault=-4, active=0, no recycling
+        r = self.s3_duplex.t_s3_rx_full_ring(1, ctypes.byref(active), ctypes.byref(fault),
+                                             ctypes.byref(head), ctypes.byref(tail),
+                                             ctypes.byref(bad), ctypes.byref(d0))
+        self.assertEqual(r, -4)
+        self.assertEqual((active.value, fault.value, head.value, tail.value, bad.value), (0, -4, 0, 3, 1))
+        self.assertFalse(d0.value & 0x80000000)
 
     def test_s3_dma_bounds_and_non_eof_append_and_analog(self):
         self.assertEqual(self.s3.t_s3_dma_addr(0x3fc80000, 64), 0)
@@ -625,6 +959,23 @@ int t_esp32_shutdown_restores_outer_rx(uint32_t *gain_ctrl_out, uint32_t *bb_clk
         self.assertEqual(self.s3.t_s3_rts_policy(0x02, 600), 9)
         # Dual-master wait: master 1 busy longer than budget -> timeout
         self.assertEqual(self.s3.t_s3_analog_waits_both_masters(100, 10), -1)
+        # Budget < 3 rejected immediately on S3
+        writes = ctypes.c_uint(99)
+        cfg = ctypes.c_uint32(0)
+        cfg2 = ctypes.c_uint32(0)
+        cmd0 = ctypes.c_uint32(0)
+        cmd1 = ctypes.c_uint32(0)
+        self.assertEqual(self.s3.t_s3_analog_budget_exhausted_no_writes(
+            0, 2, ctypes.byref(writes), ctypes.byref(cfg), ctypes.byref(cfg2),
+            ctypes.byref(cmd0), ctypes.byref(cmd1)), -2)
+        self.assertEqual(writes.value, 0)
+        # Budget == 3 exhausted across pre-polls (m0 idle=1, m1 busy+idle=2) -> -1, zero register writes
+        self.assertEqual(self.s3.t_s3_analog_budget_exhausted_no_writes(
+            1, 3, ctypes.byref(writes), ctypes.byref(cfg), ctypes.byref(cfg2),
+            ctypes.byref(cmd0), ctypes.byref(cmd1)), -1)
+        self.assertEqual(writes.value, 0)
+        self.assertEqual((cfg.value, cfg2.value, cmd0.value, cmd1.value),
+                         (0x11111111, 0x22222222, 0x31111111, 0x41111111))
 
     def test_c6_gain_table_pmu_and_cap_cal(self):
         w0 = (ctypes.c_uint32 * 80)()
@@ -649,6 +1000,15 @@ int t_esp32_shutdown_restores_outer_rx(uint32_t *gain_ctrl_out, uint32_t *bb_clk
 
         self.assertEqual(self.c6.t_c6_rfpll_cap_zero_valid(), -4)
 
+        started_fail = ctypes.c_uint8(0)
+        started_restore = ctypes.c_uint8(1)
+        low_seen.value = 0
+        self.assertEqual(self.c6.t_c6_bbpll_fail_rollback(
+            ctypes.byref(started_fail), ctypes.byref(started_restore), ctypes.byref(low_seen)), -1)
+        self.assertEqual(started_fail.value, 1)
+        self.assertEqual(started_restore.value, 0)
+        self.assertEqual(low_seen.value, 1)
+
     def test_c5_bb_restore_runs_all_regs_on_pbus_timeout(self):
         restored = ctypes.c_uint32(0)
         active = ctypes.c_uint8(1)
@@ -656,6 +1016,19 @@ int t_esp32_shutdown_restores_outer_rx(uint32_t *gain_ctrl_out, uint32_t *bb_clk
         self.assertEqual(r, -1)
         self.assertEqual(active.value, 0)
         self.assertEqual(restored.value, 0x12340000 + 84)
+
+    def test_c5_mac_tail_first_overrun_poisons_reason_2(self):
+        poisoned = ctypes.c_uint8(0)
+        reason = ctypes.c_uint8(0)
+        active = ctypes.c_uint8(0)
+        # Normal idle (head OWNER=1, tail OWNER=1) -> 0
+        self.assertEqual(self.c5_mac.t_c5_mac_tail_overrun(
+            0, ctypes.byref(poisoned), ctypes.byref(reason), ctypes.byref(active)), 0)
+        self.assertEqual((poisoned.value, reason.value, active.value), (0, 0, 1))
+        # Tail-first overrun (head OWNER=1, tail EOF=1) -> RX_INTEGRITY (-4), poison_reason=2
+        self.assertEqual(self.c5_mac.t_c5_mac_tail_overrun(
+            1, ctypes.byref(poisoned), ctypes.byref(reason), ctypes.byref(active)), -4)
+        self.assertEqual((poisoned.value, reason.value, active.value), (1, 2, 0))
 
     def test_esp32_tx_aifsn_and_shutdown_no_shortcircuit(self):
         got = ctypes.c_uint(0)
@@ -677,6 +1050,34 @@ int t_esp32_shutdown_restores_outer_rx(uint32_t *gain_ctrl_out, uint32_t *bb_clk
         self.assertEqual(self.esp32.t_esp32_shutdown_restores_outer_rx(
             ctypes.byref(gc), ctypes.byref(bc)), -1)
         self.assertEqual((gc.value, bc.value), (0x11223344, 0x55667788))
+
+    def test_esp32_2buf_unterminated_and_recycle_span_corruption(self):
+        active = ctypes.c_uint(0)
+        fault = ctypes.c_int(0)
+        head = ctypes.c_uint(0)
+        bad = ctypes.c_uint(0)
+        d0 = ctypes.c_uint32(0)
+        # 2-buffer ring, d0 !OWNER !EOF, d1 (tail) OWNER=1 -> returns 0, stays active
+        r = self.esp32_dup.t_esp32_rx_2buf_unterminated(
+            0, ctypes.byref(active), ctypes.byref(fault),
+            ctypes.byref(head), ctypes.byref(bad), ctypes.byref(d0))
+        self.assertEqual(r, 0)
+        self.assertEqual((active.value, fault.value, head.value, bad.value), (1, 0, 0, 0))
+        self.assertFalse(d0.value & 0x80000000)
+        # 2-buffer ring, d0 !OWNER !EOF, d1 (tail) !OWNER -> returns -4, fault=-4, active=0
+        r = self.esp32_dup.t_esp32_rx_2buf_unterminated(
+            1, ctypes.byref(active), ctypes.byref(fault),
+            ctypes.byref(head), ctypes.byref(bad), ctypes.byref(d0))
+        self.assertEqual(r, -4)
+        self.assertEqual((active.value, fault.value, head.value, bad.value), (0, -4, 0, 1))
+        self.assertFalse(d0.value & 0x80000000)
+        # Canary (before, after) and tail->next corruption set fault=-4 and stop radio
+        for kind in (0, 1, 2):
+            with self.subTest(kind=kind):
+                r = self.esp32_dup.t_esp32_recycle_span_corruption(
+                    kind, ctypes.byref(active), ctypes.byref(fault))
+                self.assertEqual(r, -4)
+                self.assertEqual((active.value, fault.value), (0, -4))
 
 
 if __name__ == '__main__':

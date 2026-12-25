@@ -148,6 +148,7 @@ static inline int fun_c6_clocks_start(fun_c6_clock_state *st, uint32_t cur_mhz,
         fun_c6_reg_update(0x6009601cu, 255u << 8, 5u << 8);
         FUN_MODERN_WRITE32(0x600b00ccu, (1u << 28) | (1u << 29) | (1u << 30));
         FUN_MODERN_WRITE32(0x600b00ccu, 1u << 25);
+        st->bbpll_started = 1u;
         fun_c6_reg_update(0x600af818u, 1u << 2, 1u << 3);
         int r = fun_c6_bbpll_i2c_write(2u, 7u, 0u, (uint8_t)((5u << 4) | 0u), polls);
         if (!r) r = fun_c6_bbpll_i2c_write(3u, 7u, 0u, 8u, polls);
@@ -165,7 +166,6 @@ static inline int fun_c6_clocks_start(fun_c6_clock_state *st, uint32_t cur_mhz,
         fun_c6_reg_update(0x60096118u, (255u << 8) | (1u << 16), 0u);
         fun_c6_reg_update(0x60096110u, 3u << 16, 1u << 16);
         if (set_mhz) set_mhz(160u);
-        st->bbpll_started = 1u;
     }
 
     /* Enable Wi-Fi & COEX LP clocks (RC_SLOW), PHY/I2C/FE/FE_ANAMODE/BB/480M/MAC/COEX clocks, reset BB/FE/MAC. */
@@ -629,10 +629,10 @@ static inline int fun_c6_rf_rx_init_hw(fun_c6_rf_rx_ctx *ctx, uint32_t cur_mhz,
     if (r) return r;
 
     fun_c6_reg_update(0x600b0154u, 0xf0000000u, 0u);
-    FUN_MODERN_WRITE32(0x600b00ccu, 1u << 3); /* TIE_LOW_XPD_BBPLL_I2C */
+    FUN_MODERN_WRITE32(0x600b00ccu, 1u << 3); /* TIE_LOW_XPD_BB_I2C */
     FUN_MODERN_DELAY_US(100);
     fun_c6_reg_update(0x600b0154u, 0u, 0xf0000000u);
-    FUN_MODERN_WRITE32(0x600b00ccu, 1u << 28); /* TIE_HIGH_XPD_BBPLL_I2C */
+    FUN_MODERN_WRITE32(0x600b00ccu, 1u << 28); /* TIE_HIGH_XPD_BB_I2C */
     if (!(FUN_MODERN_READ32(0x600b0154u) & 0x08000000u)) {
         fun_c6_reg_update(0x600b0154u, 0u, 0x08000000u);
         fun_c6_reg_update(0x600b0154u, 0x04000000u, 0u);

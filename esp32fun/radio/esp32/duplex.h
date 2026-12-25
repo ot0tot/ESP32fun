@@ -69,7 +69,7 @@ static inline int fun_d4_radio_recycle_span(fun_d4_radio *r,unsigned count)
         unsigned index=r->rx_head;
         if(index==r->rx_tail)return -2;
         esp32_mac_descriptor *d=rx+index,*tail=rx+r->rx_tail;
-        if(tail->next||rx_data[index].before!=0xc3d4a55au||rx_data[index].after!=0x5aa5d4c3u)return -4;
+        if(tail->next||rx_data[index].before!=0xc3d4a55au||rx_data[index].after!=0x5aa5d4c3u){r->fault=-4;fun_d4_radio_stop(r);return -4;}
         int result=esp32_radio_rx_append(tail,d,10000);
         if(result){r->fault=result;fun_d4_radio_stop(r);return result;}
         r->rx_tail=index;r->rx_head=(index+1u)%ESP32_RADIO_RX_BUFFERS;
@@ -91,14 +91,19 @@ static inline int fun_d4_radio_receive(fun_d4_radio *r,fun_d4_radio_packet *pack
     ESP32_RADIO_FENCE();esp32_mac_descriptor *d=rx+r->rx_head;
     if(d->flags&ESP32_MAC_DMA_OWNER)return 0;
     if(!(d->flags&ESP32_MAC_DMA_EOF)){
-        unsigned span=1u;
+        unsigned span=1u,found_eof=0u;
         while(span<ESP32_RADIO_RX_BUFFERS-1u){
             unsigned idx=(r->rx_head+span)%ESP32_RADIO_RX_BUFFERS;
             if(idx==r->rx_tail)break;
             ESP32_RADIO_FENCE();uint32_t f=rx[idx].flags;
             if(f&ESP32_MAC_DMA_OWNER)return 0;
             ++span;
-            if(f&ESP32_MAC_DMA_EOF)break;
+            if(f&ESP32_MAC_DMA_EOF){found_eof=1u;break;}
+        }
+        if(!found_eof){
+            ESP32_RADIO_FENCE();
+            if(rx[r->rx_tail].flags&ESP32_MAC_DMA_OWNER)return 0;
+            ++r->rx_bad;r->fault=-4;fun_d4_radio_stop(r);return -4;
         }
         ++r->rx_bad;
         int rc=fun_d4_radio_recycle_span(r,span);
